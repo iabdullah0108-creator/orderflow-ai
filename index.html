@@ -19410,6 +19410,7 @@ loadSubscriptionPlans();
 --ico-trend:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 7 13.5 15.5 8.5 10.5 2 17%22/%3E%3Cpath d=%22M16 7h6v6%22/%3E%3C/svg%3E");
 --ico-moon:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z%22/%3E%3C/svg%3E");
 --ico-sun:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224%22/%3E%3Cpath d=%22M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4%22/%3E%3C/svg%3E");
+--ico-pencil:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z%22/%3E%3Cpath d=%22m15 5 4 4%22/%3E%3C/svg%3E");
 --ico-flow:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h10a4 4 0 0 1 0 8H8%22/%3E%3Cpath d=%22m11 12-3 3 3 3%22/%3E%3Ccircle cx=%224%22 cy=%227%22 r=%221.2%22/%3E%3C/svg%3E");
 --ico-flow-light:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h10a4 4 0 0 1 0 8H8%22/%3E%3Cpath d=%22m11 12-3 3 3 3%22/%3E%3Ccircle cx=%224%22 cy=%227%22 r=%221.2%22/%3E%3C/svg%3E");
 }
@@ -19433,6 +19434,7 @@ loadSubscriptionPlans();
 .ico-trend{--i:var(--ico-trend);}
 .ico-moon{--i:var(--ico-moon);}
 .ico-sun{--i:var(--ico-sun);}
+.ico-pencil{--i:var(--ico-pencil);}
 .ico-flow{--i:var(--ico-flow);}
 /* =====================================================================
    OrderFlow AI — refined theme
@@ -19899,6 +19901,90 @@ html .subscription-modal-backdrop { --sub-modal-accent: var(--accent) !important
   .of-tool-icon { display: none; }
   .of-tool-toggle-wrap { width: calc(100% - 28px); }
 }
+
+/* ================= Round 3 fixes ================= */
+:root { --ok:#16a34a; --ok-ink:#15803d; --ok-soft:#e6f6ec; --ok-line:#b9e3c8; --bad-ink:#c62828; --bad-soft:#fff0f0; --bad-line:#f2c2c2; }
+:root[data-theme="dark"] { --ok:#4ade80; --ok-ink:#6ee7a0; --ok-soft:rgba(74,222,128,.14); --ok-line:rgba(74,222,128,.32); --bad-ink:#ffaaaa; --bad-soft:#482929; --bad-line:#754040; }
+
+/* Current plan card: soft blue in light theme */
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero {
+  background: var(--accent-soft); color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); box-shadow: var(--shadow);
+}
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero::before {
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 35px color-mix(in srgb, var(--accent) 6%, transparent), 0 0 0 70px color-mix(in srgb, var(--accent) 4%, transparent);
+}
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero h2,
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-price strong { color: var(--text); }
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-plan-label,
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-plan-icon { color: var(--accent-ink); opacity: 1; }
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-price span,
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-description,
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-side-caption span { color: var(--muted); opacity: 1; }
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-orbit,
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-orbit-inner { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscription-orbit-inner span { color: var(--accent); }
+
+/* Status badges: readable green in both themes */
+html .subscription-status.active { color: var(--ok-ink) !important; background: var(--ok-soft) !important; }
+html #view-subscriptions .subscription-hero .subscription-status.active { color: var(--ok-ink) !important; background: var(--ok-soft) !important; }
+
+/* Approval buttons: visible hover */
+.approval-actions .btn { transition: background .15s, color .15s, border-color .15s, transform .12s; }
+button.btn-approve { background: var(--ok-soft) !important; color: var(--ok-ink) !important; border: 1px solid var(--ok-line) !important; }
+button.btn-approve:hover:not(:disabled) { background: var(--ok) !important; color: #fff !important; border-color: var(--ok) !important; transform: translateY(-1px); }
+:root[data-theme="dark"] button.btn-approve:hover:not(:disabled) { color: #052e16 !important; }
+.approval-actions .btn-soft { border: 1px solid transparent; }
+.approval-actions .btn-soft:first-child:not(:last-child):hover { background: var(--accent) !important; color: var(--on-accent) !important; transform: translateY(-1px); }
+.approval-actions .btn-soft:last-child:not(:first-child):hover, .approval-actions .btn-soft:only-child:hover { background: var(--bad-soft) !important; color: var(--bad-ink) !important; border-color: var(--bad-line) !important; transform: translateY(-1px); }
+.approval-actions .btn:active:not(:disabled) { transform: translateY(0); }
+
+/* AI Provider: Test connection + Remove API key */
+#ai-test-connection-btn { background: var(--accent-soft); color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+#ai-test-connection-btn:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ai-provider-actions .ai-provider-danger { background: #fff0f0; color: #c62828; border-color: #f2c2c2; }
+.ai-provider-actions .ai-provider-danger:hover:not(:disabled) { background: #ffdddd; border-color: #e9a0a0; }
+:root[data-theme="dark"] .ai-provider-actions .ai-provider-danger { background: #482929; color: #ffaaaa; border-color: #754040; }
+:root[data-theme="dark"] .ai-provider-actions .ai-provider-danger:hover:not(:disabled) { background: #5a3030; border-color: #985050; }
+
+/* Orders: pencil icon for Edit */
+.of-order-action.edit { font-size: 0 !important; position: relative; }
+.of-order-action.edit::before { content: ""; width: 17px; height: 17px; background: currentColor;
+  -webkit-mask: var(--ico-pencil) center/contain no-repeat; mask: var(--ico-pencil) center/contain no-repeat; }
+
+/* Phone country picker: full-screen popup must sit above the auth overlay */
+.iti--container { z-index: 2147483000 !important; }
+.iti--container .iti__dropdown-content { background: #12151c; color: #e9ecf3; border: 1px solid #242936; border-radius: 12px; }
+.iti--container .iti__search-input { background: #0f111b; color: #e9ecf3; border: 1px solid #36394b; border-radius: 10px; font-size: 16px; }
+.iti--container .iti__country { color: #e9ecf3; }
+.iti--container .iti__country.iti__highlight, .iti--container .iti__country:hover { background: #29243f; }
+.iti--container .iti__dial-code { color: #a1a1b5; }
+
+/* Business country: one clean rounded field */
+/* The page forces the native select visible; keep it in the DOM (so required-validation still works) but invisible */
+#auth-screen #auth-business-field .auth-field .choices select#auth-country.choices__input {
+  opacity: 0 !important; pointer-events: none !important; position: absolute !important;
+  inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important;
+  padding: 0 !important; border: 0 !important; background: transparent !important;
+}
+#auth-screen .choices { position: relative; }
+#auth-screen .choices { margin: 0; border-radius: 10px; }
+#auth-screen .choices__inner {
+  display: flex; align-items: center; min-height: 48px; box-sizing: border-box;
+  padding: 0 40px 0 14px !important; border: 1px solid #36394b !important; border-radius: 10px !important; font-size: 15px;
+}
+#auth-screen .choices.is-focused .choices__inner, #auth-screen .choices.is-open .choices__inner { border-color: #7b9cff !important; box-shadow: 0 0 0 3px rgba(123,156,255,.2); }
+#auth-screen .choices.is-open .choices__inner { border-radius: 10px 10px 0 0 !important; }
+#auth-screen .choices__list--dropdown, #auth-screen .choices__list[aria-expanded] { border-radius: 0 0 10px 10px !important; border-color: #7b9cff !important; }
+#auth-screen .choices__list--single { flex: 1; min-width: 0; padding: 0 !important; }
+#auth-screen .choices__list--single .choices__item, #auth-screen .choices__list--dropdown .choices__item--choice { display: flex; align-items: center; gap: 10px; }
+#auth-screen .choices .fi { flex: 0 0 18px; margin-right: 0 !important; }
+#auth-screen .choices__item > span:not(.fi) { position: relative; z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#auth-screen .choices[data-type*="select-one"]::after { right: 16px; }
+#auth-screen .choices__input--cloned, #auth-screen .choices__list--dropdown .choices__input { font-size: 16px; border-radius: 8px; }
+#auth-screen .choices.is-open .choices__inner { box-shadow: none; }
 
 </style>
 <script>
