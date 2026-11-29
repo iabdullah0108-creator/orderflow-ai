@@ -19931,15 +19931,18 @@ html:not([data-theme="dark"]) #view-subscriptions .subscription-hero .subscripti
 html .subscription-status.active { color: var(--ok-ink) !important; background: var(--ok-soft) !important; }
 html #view-subscriptions .subscription-hero .subscription-status.active { color: var(--ok-ink) !important; background: var(--ok-soft) !important; }
 
-/* Approval buttons: visible hover */
-.approval-actions .btn { transition: background .15s, color .15s, border-color .15s, transform .12s; }
+/* Approval buttons: soft tints with a gentle hover (same strength as Extract Order) */
+.approval-actions .btn, #escalate-btn { transition: background .15s, border-color .15s, color .15s; }
+.approval-actions .btn:active, #escalate-btn:active { transform: scale(.98); }
+.approval-actions .btn-soft:first-child:not(:last-child) { background: var(--accent-soft) !important; color: var(--accent) !important; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent) !important; }
+.approval-actions .btn-soft:first-child:not(:last-child):hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, var(--accent-soft)) !important; border-color: color-mix(in srgb, var(--accent) 50%, transparent) !important; }
 button.btn-approve { background: var(--ok-soft) !important; color: var(--ok-ink) !important; border: 1px solid var(--ok-line) !important; }
-button.btn-approve:hover:not(:disabled) { background: var(--ok) !important; color: #fff !important; border-color: var(--ok) !important; transform: translateY(-1px); }
-:root[data-theme="dark"] button.btn-approve:hover:not(:disabled) { color: #052e16 !important; }
-.approval-actions .btn-soft { border: 1px solid transparent; }
-.approval-actions .btn-soft:first-child:not(:last-child):hover { background: var(--accent) !important; color: var(--on-accent) !important; transform: translateY(-1px); }
-.approval-actions .btn-soft:last-child:not(:first-child):hover, .approval-actions .btn-soft:only-child:hover { background: var(--bad-soft) !important; color: var(--bad-ink) !important; border-color: var(--bad-line) !important; transform: translateY(-1px); }
-.approval-actions .btn:active:not(:disabled) { transform: translateY(0); }
+button.btn-approve:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 16%, var(--ok-soft)) !important; color: var(--ok-ink) !important; border-color: color-mix(in srgb, var(--ok) 55%, transparent) !important; transform: none; }
+.approval-actions .btn-soft:last-child:not(:first-child), .approval-actions .btn-soft:only-child { background: var(--bad-soft) !important; color: var(--bad-ink) !important; border: 1px solid var(--bad-line) !important; }
+.approval-actions .btn-soft:last-child:not(:first-child):hover:not(:disabled), .approval-actions .btn-soft:only-child:hover:not(:disabled) { background: color-mix(in srgb, var(--bad-ink) 12%, var(--bad-soft)) !important; border-color: color-mix(in srgb, var(--bad-ink) 45%, transparent) !important; }
+/* Send to review */
+#escalate-btn { border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent) !important; }
+#escalate-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--orange) 16%, var(--orange-soft)) !important; border-color: color-mix(in srgb, var(--orange) 55%, transparent) !important; }
 
 /* AI Provider: Test connection + Remove API key */
 #ai-test-connection-btn { background: var(--accent-soft); color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
@@ -19985,6 +19988,14 @@ button.btn-approve:hover:not(:disabled) { background: var(--ok) !important; colo
 #auth-screen .choices[data-type*="select-one"]::after { right: 16px; }
 #auth-screen .choices__input--cloned, #auth-screen .choices__list--dropdown .choices__input { font-size: 16px; border-radius: 8px; }
 #auth-screen .choices.is-open .choices__inner { box-shadow: none; }
+
+/* Signup: placeholder options look like the other placeholders */
+#auth-screen #auth-business-field .auth-field select:has(option[value=""]:checked) { color: #696e83 !important; }
+#auth-screen #auth-business-field .auth-field select option { color: #f3f4f6; }
+#auth-screen .choices__list--single .choices__item.choices__placeholder,
+#auth-screen .choices__list--single .choices__item.choices__placeholder span { color: #696e83 !important; opacity: 1 !important; }
+#auth-screen .choices__list--single .choices__item[data-value=""],
+#auth-screen .choices__list--single .choices__item[data-value=""] span { color: #696e83 !important; }
 
 </style>
 <script>
