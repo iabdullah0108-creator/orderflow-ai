@@ -7952,7 +7952,7 @@ button.btn-approve {
 
 
 
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -7963,7 +7963,7 @@ button.btn-approve {
 
 <div id="auth-screen" class="auth-screen" style="display: none;">
   <div class="auth-brand">
-    <div class="auth-logo">O</div>
+    <div class="auth-logo"><span class="ico ico-flow"></span></div>
     <span>OrderFlow <strong>AI</strong></span>
   </div>
 
@@ -8187,34 +8187,34 @@ button.btn-approve {
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">O</div>
+      <div class="brand-icon"><span class="ico ico-flow"></span></div>
       <div><div class="brand-name">OrderFlow AI</div><div class="brand-sub">Business operations</div></div>
     </div>
     <nav>
       <div class="nav-label">Workspace</div>
       <div class="nav">
-        <button data-view="overview"><span class="nav-icon">◫</span>Overview</button>
-        <button data-view="inbox" class="active"><span class="nav-icon">✉</span>Smart Inbox <span class="nav-count" id="inbox-count">3</span></button>
-        <button data-view="orders"><span class="nav-icon">▤</span>Orders</button>
-        <button data-view="customers"><span class="nav-icon">♙</span>Customers</button>
-        <button data-view="invoices"><span class="nav-icon">▧</span>Invoices</button>
+        <button data-view="overview"><span class="nav-icon ico ico-overview"></span>Overview</button>
+        <button data-view="inbox" class="active"><span class="nav-icon ico ico-inbox"></span>Smart Inbox <span class="nav-count" id="inbox-count">3</span></button>
+        <button data-view="orders"><span class="nav-icon ico ico-orders"></span>Orders</button>
+        <button data-view="customers"><span class="nav-icon ico ico-customers"></span>Customers</button>
+        <button data-view="invoices"><span class="nav-icon ico ico-invoices"></span>Invoices</button>
       </div>
       <div class="nav-label" style="margin-top:23px">Manage</div>
       <div class="nav">
-        <button data-view="approvals"><span class="nav-icon">◉</span>Approval Queue <span class="nav-count" id="approval-count">2</span></button>
-        <button data-view="analytics"><span class="nav-icon">▥</span>Analytics</button>
+        <button data-view="approvals"><span class="nav-icon ico ico-approvals"></span>Approval Queue <span class="nav-count" id="approval-count">2</span></button>
+        <button data-view="analytics"><span class="nav-icon ico ico-analytics"></span>Analytics</button>
 
 
         <button data-view="knowledge">
-  <span class="nav-icon">✧</span>Business Knowledge
+  <span class="nav-icon ico ico-knowledge"></span>Business Knowledge
 </button>
 
 <button data-view="subscriptions">
-  <span class="nav-icon">◇</span>Subscriptions
+  <span class="nav-icon ico ico-subscriptions"></span>Subscriptions
 </button>
 
 <button data-view="settings">
-  <span class="nav-icon">⚙</span>Settings
+  <span class="nav-icon ico ico-settings"></span>Settings
 </button>
 
         
@@ -8222,7 +8222,7 @@ button.btn-approve {
     </nav>
     <div class="sidebar-bottom">
       <div class="plan-card">
-        <strong>✧ Your AI workspace</strong>
+        <strong>Your AI workspace</strong>
         <p>Prototype mode is active. No real customer messages are connected.</p>
         <span class="pill purple">Demo environment</span>
       </div>
@@ -8272,21 +8272,21 @@ button.btn-approve {
       <div class="demo-note"><strong>Prototype only.</strong> AI drafts and actions are simulated in your browser. Nothing is sent to customers, and order updates are not saved to a real database.</div>
 
       <section class="view" id="view-overview">
-        <div class="page-heading"><div><div class="eyebrow">Business overview</div><h1>Good afternoon 👋</h1><p class="subtitle">Here's what's happening in your demo workspace.</p></div><button class="btn btn-primary" onclick="showView('inbox')">✧ Open Smart Inbox</button></div>
+        <div class="page-heading"><div><div class="eyebrow">Business overview</div><h1>Good afternoon 👋</h1><p class="subtitle">Here's what's happening in your demo workspace.</p></div><button class="btn btn-primary" onclick="showView('inbox')">Open Smart Inbox</button></div>
         <div class="metrics">
-          <div class="metric"><div class="metric-top">Total orders <span>▤</span></div><div class="metric-number" id="metric-orders">128</div><div class="metric-foot"><span>↑ 12%</span> vs. last period (demo)</div></div>
-          <div class="metric"><div class="metric-top">Revenue <span>↗</span></div><div class="metric-number">Rs. 284k</div><div class="metric-foot"><span>↑ 8.4%</span> vs. last period (demo)</div></div>
-          <div class="metric"><div class="metric-top">Inbox conversations <span>✉</span></div><div class="metric-number" id="metric-inbox">6</div><div class="metric-foot">Across all demo channels</div></div>
-          <div class="metric"><div class="metric-top">Needs human review <span>◉</span></div><div class="metric-number" id="metric-approval">2</div><div class="metric-foot">Sensitive or uncertain cases</div></div>
+          <div class="metric"><div class="metric-top">Total orders <span class="mi"><span class="ico ico-orders"></span></span></div><div class="metric-number" id="metric-orders">128</div><div class="metric-foot"><span>↑ 12%</span> vs. last period (demo)</div></div>
+          <div class="metric"><div class="metric-top">Revenue <span class="mi"><span class="ico ico-trend"></span></span></div><div class="metric-number">Rs. 284k</div><div class="metric-foot"><span>↑ 8.4%</span> vs. last period (demo)</div></div>
+          <div class="metric"><div class="metric-top">Inbox conversations <span class="mi"><span class="ico ico-inbox"></span></span></div><div class="metric-number" id="metric-inbox">6</div><div class="metric-foot">Across all demo channels</div></div>
+          <div class="metric"><div class="metric-top">Needs human review <span class="mi"><span class="ico ico-approvals"></span></span></div><div class="metric-number" id="metric-approval">2</div><div class="metric-foot">Sensitive or uncertain cases</div></div>
         </div>
         <div class="dashboard-grid">
           <div class="panel"><div class="panel-heading"><h2>Order activity</h2><span class="pill purple">Illustrative data</span></div><div class="chart">
             <div class="bar-col"><div class="bar" style="height:35%"></div>Mon</div><div class="bar-col"><div class="bar" style="height:52%"></div>Tue</div><div class="bar-col"><div class="bar" style="height:44%"></div>Wed</div><div class="bar-col"><div class="bar" style="height:76%"></div>Thu</div><div class="bar-col"><div class="bar" style="height:58%"></div>Fri</div><div class="bar-col"><div class="bar" style="height:90%"></div>Sat</div><div class="bar-col"><div class="bar" style="height:68%"></div>Sun</div>
           </div></div>
           <div class="panel"><div class="panel-heading"><h2>Recent activity</h2></div><div class="activity">
-            <div class="activity-item"><div class="activity-icon">✧</div><p>AI drafted a delivery reply<small>Smart Inbox · Demo event</small></p></div>
-            <div class="activity-item"><div class="activity-icon">◉</div><p>Refund request flagged for review<small>Approval Queue · Demo event</small></p></div>
-            <div class="activity-item"><div class="activity-icon">▤</div><p>Order #OF-1042 created<small>Orders · Fictional record</small></p></div>
+            <div class="activity-item"><div class="activity-icon"><span class="ico ico-sparkles"></span></div><p>AI drafted a delivery reply<small>Smart Inbox · Demo event</small></p></div>
+            <div class="activity-item"><div class="activity-icon"><span class="ico ico-approvals"></span></div><p>Refund request flagged for review<small>Approval Queue · Demo event</small></p></div>
+            <div class="activity-item"><div class="activity-icon"><span class="ico ico-orders"></span></div><p>Order #OF-1042 created<small>Orders · Fictional record</small></p></div>
           </div></div>
         </div>
       </section>
@@ -8294,7 +8294,7 @@ button.btn-approve {
       <section class="view active" id="view-inbox">
         <div class="page-heading">
           <div><div class="eyebrow">Customer communications</div><h1>Smart Inbox</h1><p class="subtitle">Understand messages, prepare replies, and route sensitive cases to a human.</p></div>
-          <button class="btn btn-primary" id="new-message-btn">＋ Demo conversation</button>
+          <button class="btn btn-primary" id="new-message-btn">Demo conversation</button>
         </div>
         <div class="inbox-layout">
           <div class="inbox-list">
@@ -8314,14 +8314,14 @@ button.btn-approve {
           <div class="chat-panel">
             <div class="chat-header">
               <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp · Demo</small></div></div>
-              <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read">✓</button><button class="icon-btn" id="resolve-btn" title="Resolve conversation" aria-label="Resolve conversation">✓✓</button></div>
+              <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read"><span class="ico ico-check"></span></button><button class="icon-btn" id="resolve-btn" title="Resolve conversation" aria-label="Resolve conversation"><span class="ico ico-checks"></span></button></div>
             </div>
             <div class="messages" id="messages"><div class="empty-state">Choose a conversation to view messages.</div></div>
             <div class="composer">
               <div class="composer-label"><span>Reply composer</span><span class="pill purple">Simulated AI</span></div>
               <textarea id="reply-draft" placeholder="Generate a draft or write a reply..." aria-label="Reply draft"></textarea>
               <div class="composer-actions">
-                <button class="btn btn-soft" id="draft-btn">✧ Generate draft</button>
+                <button class="btn btn-soft" id="draft-btn">Generate draft</button>
                 <button class="btn btn-primary" id="approve-send-btn">Approve draft</button>
                 
                 <!-- <button class="btn" id="escalate-btn">Send to review</button> -->
@@ -8329,7 +8329,7 @@ button.btn-approve {
                 <button class="btn orange" id="escalate-btn">Send to review</button>
 
                 <button class="btn btn-soft" id="extract-live-order-btn" >
-  ✧ Extract Order
+  Extract Order
 </button>
                 
               </div>
@@ -8406,7 +8406,7 @@ button.btn-approve {
 
   <div>
     <button class="btn btn-primary" id="extract-order-btn" type="button">
-      ✧ Extract order with AI
+      Extract order with AI
     </button>
   </div>
 
@@ -8443,7 +8443,7 @@ button.btn-approve {
       <p class="subtitle">Search and manage orders saved in your workspace.</p>
     </div>
     <button class="btn btn-primary" id="add-order-btn" type="button">
-      ＋ Create order
+      Create order
     </button>
   </div>
 
@@ -8760,7 +8760,7 @@ button.btn-approve {
     </div>
 
     <button class="btn btn-primary" id="subscription-manage-btn">
-      ⚙ Manage subscription
+      Manage subscription
     </button>
   </div>
 
@@ -17155,7 +17155,7 @@ await selectLiveConversation(selectedLive);
   event.stopImmediatePropagation();
 
   const button = $("extract-live-order-btn");
-  const originalLabel = button?.textContent || "✧ Extract Order";
+  const originalLabel = button?.textContent || "Extract Order";
 
   if (button) {
     button.disabled = true;
@@ -19386,315 +19386,406 @@ loadSubscriptionPlans();
 
 
 <style id="orderflow-modern-ui">
+:root{
+--ico-overview:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%227%22 height=%229%22 rx=%221.5%22/%3E%3Crect x=%2214%22 y=%223%22 width=%227%22 height=%225%22 rx=%221.5%22/%3E%3Crect x=%2214%22 y=%2212%22 width=%227%22 height=%229%22 rx=%221.5%22/%3E%3Crect x=%223%22 y=%2216%22 width=%227%22 height=%225%22 rx=%221.5%22/%3E%3C/svg%3E");
+--ico-inbox:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 12h-6l-2 3h-4l-2-3H2%22/%3E%3Cpath d=%22M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z%22/%3E%3C/svg%3E");
+--ico-orders:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m7.5 4.3 9 5.2%22/%3E%3Cpath d=%22M21 8v8a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.7l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8z%22/%3E%3Cpath d=%22m3.3 7 8.7 5 8.7-5%22/%3E%3Cpath d=%22M12 22V12%22/%3E%3C/svg%3E");
+--ico-customers:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2%22/%3E%3Ccircle cx=%229%22 cy=%227%22 r=%224%22/%3E%3Cpath d=%22M22 21v-2a4 4 0 0 0-3-3.9%22/%3E%3Cpath d=%22M16 3.1a4 4 0 0 1 0 7.8%22/%3E%3C/svg%3E");
+--ico-invoices:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z%22/%3E%3Cpath d=%22M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8%22/%3E%3Cpath d=%22M12 17.5v-11%22/%3E%3C/svg%3E");
+--ico-approvals:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 13c0 5-3.5 7.5-7.7 8.9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z%22/%3E%3Cpath d=%22m9 12 2 2 4-4%22/%3E%3C/svg%3E");
+--ico-analytics:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3v16a2 2 0 0 0 2 2h16%22/%3E%3Cpath d=%22M18 17V9%22/%3E%3Cpath d=%22M13 17V5%22/%3E%3Cpath d=%22M8 17v-3%22/%3E%3C/svg%3E");
+--ico-knowledge:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 7v14%22/%3E%3Cpath d=%22M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z%22/%3E%3C/svg%3E");
+--ico-subscriptions:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2220%22 height=%2214%22 x=%222%22 y=%225%22 rx=%222%22/%3E%3Cpath d=%22M2 10h20%22/%3E%3Cpath d=%22M6 15h4%22/%3E%3C/svg%3E");
+--ico-settings:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 4h-7%22/%3E%3Cpath d=%22M10 4H3%22/%3E%3Cpath d=%22M21 12h-9%22/%3E%3Cpath d=%22M8 12H3%22/%3E%3Cpath d=%22M21 20h-5%22/%3E%3Cpath d=%22M12 20H3%22/%3E%3Cpath d=%22M14 2v4%22/%3E%3Cpath d=%22M8 10v4%22/%3E%3Cpath d=%22M16 18v4%22/%3E%3C/svg%3E");
+--ico-sliders:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 4h-7%22/%3E%3Cpath d=%22M10 4H3%22/%3E%3Cpath d=%22M21 12h-9%22/%3E%3Cpath d=%22M8 12H3%22/%3E%3Cpath d=%22M21 20h-5%22/%3E%3Cpath d=%22M12 20H3%22/%3E%3Cpath d=%22M14 2v4%22/%3E%3Cpath d=%22M8 10v4%22/%3E%3Cpath d=%22M16 18v4%22/%3E%3C/svg%3E");
+--ico-plus:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5v14M5 12h14%22/%3E%3C/svg%3E");
+--ico-sparkles:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9.9 3.5 11.3 8l4.5 1.4-4.5 1.4-1.4 4.5-1.4-4.5L4 9.4 8.5 8z%22/%3E%3Cpath d=%22M18 14.5l.8 2.7 2.7.8-2.7.8-.8 2.7-.8-2.7-2.7-.8 2.7-.8z%22/%3E%3C/svg%3E");
+--ico-send:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m22 2-7 20-4-9-9-4z%22/%3E%3Cpath d=%22M22 2 11 13%22/%3E%3C/svg%3E");
+--ico-check:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E");
+--ico-checks:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18 6 7 17l-5-5%22/%3E%3Cpath d=%22m22 10-7.5 7.5L13 16%22/%3E%3C/svg%3E");
+--ico-flag:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.6 2a6 6 0 0 0 3.2-.9 1 1 0 0 1 1.2.8v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 15c-3 0-5-2-8-2a6 6 0 0 0-4 1.5%22/%3E%3C/svg%3E");
+--ico-trend:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 7 13.5 15.5 8.5 10.5 2 17%22/%3E%3Cpath d=%22M16 7h6v6%22/%3E%3C/svg%3E");
+--ico-moon:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z%22/%3E%3C/svg%3E");
+--ico-sun:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224%22/%3E%3Cpath d=%22M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4%22/%3E%3C/svg%3E");
+--ico-flow:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h10a4 4 0 0 1 0 8H8%22/%3E%3Cpath d=%22m11 12-3 3 3 3%22/%3E%3Ccircle cx=%224%22 cy=%227%22 r=%221.2%22/%3E%3C/svg%3E");
+--ico-flow-light:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h10a4 4 0 0 1 0 8H8%22/%3E%3Cpath d=%22m11 12-3 3 3 3%22/%3E%3Ccircle cx=%224%22 cy=%227%22 r=%221.2%22/%3E%3C/svg%3E");
+}
+.ico-overview{--i:var(--ico-overview);}
+.ico-inbox{--i:var(--ico-inbox);}
+.ico-orders{--i:var(--ico-orders);}
+.ico-customers{--i:var(--ico-customers);}
+.ico-invoices{--i:var(--ico-invoices);}
+.ico-approvals{--i:var(--ico-approvals);}
+.ico-analytics{--i:var(--ico-analytics);}
+.ico-knowledge{--i:var(--ico-knowledge);}
+.ico-subscriptions{--i:var(--ico-subscriptions);}
+.ico-settings{--i:var(--ico-settings);}
+.ico-sliders{--i:var(--ico-sliders);}
+.ico-plus{--i:var(--ico-plus);}
+.ico-sparkles{--i:var(--ico-sparkles);}
+.ico-send{--i:var(--ico-send);}
+.ico-check{--i:var(--ico-check);}
+.ico-checks{--i:var(--ico-checks);}
+.ico-flag{--i:var(--ico-flag);}
+.ico-trend{--i:var(--ico-trend);}
+.ico-moon{--i:var(--ico-moon);}
+.ico-sun{--i:var(--ico-sun);}
+.ico-flow{--i:var(--ico-flow);}
 /* =====================================================================
-   OrderFlow AI — Modern UI layer (additive, no logic changes)
-   Loaded last so it refines every existing component.
+   OrderFlow AI — "Studio" theme
+   Warm paper + deep forest ink, marigold & vermilion accents.
+   Serif display type, solid colours, tactile buttons. No gradients.
+   Additive layer: no logic touched.
    ===================================================================== */
 
 :root {
-  --bg: #f4f5fb;
-  --surface: #ffffff;
-  --surface2: #f1f2fa;
-  --text: #141a2e;
-  --muted: #6b7491;
-  --border: #e6e8f3;
-  --accent: #6d5efc;
-  --accent-2: #a855f7;
-  --accent-soft: #efedff;
-  --grad: linear-gradient(135deg, #6d5efc 0%, #a855f7 100%);
-  --grad-soft: linear-gradient(135deg, rgba(109,94,252,.12), rgba(168,85,247,.10));
-  --shadow: 0 1px 2px rgba(20,26,46,.04), 0 10px 30px -12px rgba(52,44,140,.14);
-  --shadow-lg: 0 24px 60px -20px rgba(52,44,140,.28);
-  --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
-  --ease: cubic-bezier(.2,.8,.2,1);
+  --bg: #f2ede2;
+  --surface: #fffdf7;
+  --surface2: #ebe5d6;
+  --panel: #fffdf7;
+  --text: #1c2824;
+  --muted: #69726b;
+  --border: #ddd5c2;
+  --accent: #0d6a55;
+  --accent-ink: #0a5443;
+  --accent-soft: #dcebe3;
+  --on-accent: #ffffff;
+  --gold: #e49b2c;
+  --coral: #d2512f;
+  --green: #2c7a4b; --green-soft: #dbeedd;
+  --orange: #a9610f; --orange-soft: #fbe9c9;
+  --red: #b83e2a;   --red-soft: #fadcd3;
+  --shadow: 0 1px 0 rgba(60,45,10,.04), 0 8px 24px -14px rgba(60,45,10,.22);
+  --shadow-lg: 0 2px 0 rgba(60,45,10,.04), 0 28px 60px -24px rgba(40,30,5,.38);
+  --r-sm: 9px; --r-md: 12px; --r-lg: 18px;
+  --ease: cubic-bezier(.22,.8,.2,1);
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
 }
 :root[data-theme="dark"] {
-  --bg: #0b0e1a;
-  --surface: #131830;
-  --surface2: #1a2040;
-  --text: #eef1fc;
-  --muted: #9aa4c4;
-  --border: #252c4d;
-  --accent: #8b7dff;
-  --accent-2: #c084fc;
-  --accent-soft: #272352;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 32px -14px rgba(0,0,0,.6);
-  --shadow-lg: 0 28px 70px -20px rgba(0,0,0,.75);
+  --bg: #0e1513;
+  --surface: #151e1b;
+  --surface2: #1d2925;
+  --panel: #151e1b;
+  --text: #ece7da;
+  --muted: #92a199;
+  --border: #283631;
+  --accent: #55d3a8;
+  --accent-ink: #7be3be;
+  --accent-soft: #19342c;
+  --on-accent: #07201a;
+  --gold: #f2b552;
+  --coral: #ff8a68;
+  --green: #6fdc9f; --green-soft: #1b3a2a;
+  --orange: #f3b45a; --orange-soft: #3d2f15;
+  --red: #ff9a86;   --red-soft: #432420;
+  --shadow: 0 1px 0 rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.65);
+  --shadow-lg: 0 30px 70px -24px rgba(0,0,0,.8);
 }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgba(109,94,252,.10), transparent 60%),
-    radial-gradient(700px 420px at -5% 105%, rgba(168,85,247,.08), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px; -webkit-font-smoothing: antialiased;
+  background: var(--bg);
 }
-::selection { background: var(--accent); color: #fff; }
+/* paper grain */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 99998; pointer-events: none; opacity: .06;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] body::before { mix-blend-mode: screen; opacity: .05; }
+::selection { background: var(--gold); color: #1c2824; }
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
-/* ---------- Views: smooth entrance ---------- */
-.view.active { animation: ofViewIn .45s var(--ease) both; }
-@keyframes ofViewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* ---------- Icon system (mask based, inherits currentColor) ---------- */
+.ico, .nav-icon.ico {
+  display: inline-block; flex: none; width: 1.15em; height: 1.15em;
+  background: currentColor; vertical-align: -.2em;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+}
+#new-message-btn::before, #draft-btn::before, #extract-live-order-btn::before, #add-order-btn::before,
+#extract-order-btn::before, #approve-send-btn::before, #escalate-btn::before,
+#subscription-manage-btn::before, button[onclick="showView('inbox')"]::before {
+  content: ""; flex: none; width: 1.2em; height: 1.2em; background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+}
+#new-message-btn::before, #add-order-btn::before { --i: var(--ico-plus); }
+#draft-btn::before, #extract-live-order-btn::before, #extract-order-btn::before { --i: var(--ico-sparkles); }
+#approve-send-btn::before { --i: var(--ico-send); }
+#escalate-btn::before { --i: var(--ico-flag); }
+#subscription-manage-btn::before { --i: var(--ico-sliders); }
+button[onclick="showView('inbox')"]::before { --i: var(--ico-inbox); }
+
+/* Theme toggle icon (JS sets a glyph; we hide it and draw our own) */
+#theme-icon {
+  font-size: 0; width: 18px; height: 18px; display: inline-block; background: currentColor;
+  -webkit-mask: var(--ico-moon) center / contain no-repeat; mask: var(--ico-moon) center / contain no-repeat;
+}
+:root[data-theme="dark"] #theme-icon {
+  -webkit-mask: var(--ico-sun) center / contain no-repeat; mask: var(--ico-sun) center / contain no-repeat;
+}
+
+/* ---------- Views ---------- */
+.view.active { animation: ofViewIn .4s var(--ease) both; }
+@keyframes ofViewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Sidebar ---------- */
-.app { grid-template-columns: 260px minmax(0,1fr); }
+.app { grid-template-columns: 252px minmax(0,1fr); }
 .sidebar {
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border-right: 1px solid var(--border);
-  padding: 22px 16px;
+  background: var(--surface); border-right: 1px solid var(--border); padding: 24px 14px;
 }
 .brand-icon {
-  background: var(--grad); border-radius: 13px; width: 40px; height: 40px;
-  box-shadow: 0 8px 20px -6px rgba(109,94,252,.6);
+  background: var(--accent); color: var(--on-accent); border-radius: 12px; width: 40px; height: 40px;
+  font-size: 0; box-shadow: 0 3px 0 var(--accent-ink);
 }
-.brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.5px; }
-.nav-label { font-weight: 700; letter-spacing: 1.4px; opacity: .8; }
+.brand-icon .ico { width: 22px; height: 22px; }
+.brand-name { font-family: var(--display); font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+.brand-sub { letter-spacing: .02em; }
+.nav-label {
+  font-weight: 700; letter-spacing: .16em; color: var(--muted);
+  display: flex; align-items: center; gap: 10px;
+}
+.nav-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.nav { gap: 2px; }
 .nav button {
-  position: relative; font-weight: 550; font-size: 13.5px; padding: 11px 12px;
-  border-radius: 12px; transition: background .2s, color .2s, transform .2s var(--ease);
+  position: relative; font-weight: 550; font-size: 13.5px; padding: 10px 12px; border-radius: 10px;
+  transition: background .18s, color .18s, transform .2s var(--ease);
 }
-.nav button:hover { transform: translateX(3px); }
-.nav button.active {
-  background: var(--grad-soft); color: var(--accent); font-weight: 700;
-}
+.nav button:hover { background: var(--surface2); color: var(--text); transform: translateX(2px); }
+.nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .nav button.active::before {
-  content: ""; position: absolute; left: -16px; top: 20%; bottom: 20%; width: 4px;
-  border-radius: 0 4px 4px 0; background: var(--grad);
+  content: ""; position: absolute; left: -14px; top: 18%; bottom: 18%; width: 4px;
+  border-radius: 0 4px 4px 0; background: var(--gold);
 }
-.nav .nav-icon { font-size: 17px; }
+.nav .nav-icon { width: 20px; height: 20px; font-size: 20px; }
 .nav-count {
-  background: var(--grad); color: #fff; font-weight: 700; min-width: 20px;
-  text-align: center; box-shadow: 0 4px 10px -3px rgba(109,94,252,.6);
+  background: var(--coral); color: #fff; font-weight: 700; min-width: 20px; text-align: center; font-size: 10.5px;
 }
-.plan-card {
-  background: var(--grad-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-  border-radius: var(--r-md);
-}
+:root[data-theme="dark"] .nav-count { color: #2a0f08; }
+.plan-card { background: var(--surface2); border: 1px dashed var(--border); border-radius: var(--r-md); }
+.plan-card strong { font-family: var(--display); font-weight: 650; }
 
 /* ---------- Topbar ---------- */
 .topbar {
-  position: sticky; top: 0; z-index: 50; height: 68px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  position: sticky; top: 0; z-index: 50; height: 66px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
+.breadcrumb strong { font-family: var(--display); font-size: 15px; font-weight: 650; }
 .theme-toggle, .icon-btn {
-  border-radius: 12px; transition: all .2s var(--ease); background: var(--surface);
+  border-radius: 10px; background: var(--surface); transition: all .18s var(--ease);
+  box-shadow: 0 2px 0 var(--border);
 }
-.theme-toggle:hover, .icon-btn:hover {
-  border-color: var(--accent); color: var(--accent); transform: translateY(-1px);
-}
+.theme-toggle:hover, .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle:active, .icon-btn:active { transform: translateY(2px); box-shadow: none; }
 .avatar {
-  background: var(--grad); color: #fff; border: 0; width: 38px; height: 38px;
-  box-shadow: 0 6px 16px -4px rgba(109,94,252,.55); cursor: pointer;
-  transition: transform .2s var(--ease);
+  background: var(--gold); color: #2a1c05; border: 0; width: 38px; height: 38px; border-radius: 12px;
+  font-family: var(--display); font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.2);
+  transition: transform .18s var(--ease);
 }
-.avatar:hover { transform: scale(1.06); }
-.profile-dropdown {
-  border-radius: var(--r-md); box-shadow: var(--shadow-lg);
-  animation: ofViewIn .22s var(--ease) both;
-}
+.avatar:hover { transform: rotate(-4deg) scale(1.05); }
+.profile-dropdown { border-radius: var(--r-md); box-shadow: var(--shadow-lg); animation: ofViewIn .2s var(--ease) both; }
 
-/* ---------- Page layout ---------- */
-.content { padding: 30px 34px 60px; }
-h1 { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+/* ---------- Page layout & type ---------- */
+.content { padding: 30px 36px 70px; }
+h1 { font-family: var(--display); font-size: 34px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+h2 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
 .eyebrow {
-  font-weight: 700; letter-spacing: 1.4px; color: var(--accent);
-  display: inline-block;
+  display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 11px;
+  letter-spacing: .16em; color: var(--accent);
 }
-.subtitle { font-size: 14px; }
+.eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--gold); border-radius: 2px; }
+.subtitle { font-size: 14px; max-width: 62ch; }
 .demo-note {
-  background: var(--grad-soft); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
-  border-radius: var(--r-md);
+  background: var(--orange-soft); border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
+  border-radius: var(--r-md); color: var(--orange);
 }
+.demo-note strong { color: var(--orange); }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons: tactile, solid ---------- */
 .btn {
-  border-radius: 12px; font-weight: 650; padding: 10px 16px;
-  transition: transform .2s var(--ease), box-shadow .2s, filter .2s, background .2s;
+  border-radius: 10px; font-weight: 650; padding: 10px 16px; gap: 8px;
+  box-shadow: 0 2px 0 var(--border);
+  transition: transform .15s var(--ease), box-shadow .15s, background .18s, border-color .18s;
 }
-.btn:hover { filter: none; transform: translateY(-1px); }
-.btn:active { transform: translateY(0) scale(.98); }
-.btn-primary {
-  background: var(--grad); border: 0; color: #fff;
-  box-shadow: 0 10px 22px -10px rgba(109,94,252,.7);
-}
-.btn-primary:hover { box-shadow: 0 14px 28px -10px rgba(109,94,252,.85); filter: brightness(1.05); }
-.btn-soft { background: var(--accent-soft); color: var(--accent); }
-.btn-soft:hover { background: color-mix(in srgb, var(--accent) 20%, var(--accent-soft)); }
+.btn:hover { filter: none; border-color: var(--accent); }
+.btn:active { transform: translateY(2px); box-shadow: none; }
+.btn-primary { background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn-primary:active { box-shadow: none; }
+.btn-soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; box-shadow: none; }
+.btn-soft:hover { background: color-mix(in srgb, var(--accent) 18%, var(--accent-soft)); }
+button.btn-approve { box-shadow: none; }
 
-/* ---------- Cards / panels / metrics ---------- */
-.panel, .metric {
-  border-radius: var(--r-lg); border: 1px solid var(--border);
-  box-shadow: var(--shadow); background: var(--surface);
+/* ---------- Cards & metrics ---------- */
+.panel, .metric { border-radius: var(--r-lg); border: 1px solid var(--border); box-shadow: var(--shadow); background: var(--surface); }
+.metrics .metric:nth-child(1) { --tint: var(--accent); }
+.metrics .metric:nth-child(2) { --tint: var(--gold); }
+.metrics .metric:nth-child(3) { --tint: var(--coral); }
+.metrics .metric:nth-child(4) { --tint: var(--text); }
+.metric { border-top: 4px solid var(--tint, var(--accent)); transition: transform .25s var(--ease), box-shadow .25s; }
+.metric:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.metric-top { font-weight: 600; color: var(--muted); }
+.mi {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  background: color-mix(in srgb, var(--tint, var(--accent)) 14%, transparent); color: var(--tint, var(--accent));
 }
-.metric {
-  position: relative; overflow: hidden;
-  transition: transform .3s var(--ease), box-shadow .3s;
-}
-.metric::after {
-  content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px;
-  border-radius: 50%; background: var(--grad-soft);
-}
-.metric:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-.metric-top { font-weight: 600; position: relative; z-index: 1; }
-.metric-number {
-  font-size: 32px; font-weight: 800; position: relative; z-index: 1;
-  background: var(--grad); -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.bar { background: var(--grad); opacity: 1; border-radius: 8px 8px 3px 3px; transition: height .5s var(--ease); }
-.bar:hover { filter: brightness(1.15); }
+.mi .ico { width: 18px; height: 18px; }
+.metric-number { font-family: var(--display); font-size: 36px; font-weight: 600; letter-spacing: -.03em; }
+.metric-foot span { color: var(--green); }
+.bar { background: var(--accent); opacity: 1; border-radius: 7px 7px 2px 2px; transition: height .5s var(--ease), filter .2s; }
+.bar-col:nth-child(6) .bar { background: var(--gold); }
+.bar:hover { filter: brightness(1.12); }
 .pill { font-weight: 700; }
 .pill.purple { background: var(--accent-soft); color: var(--accent); }
-.activity-icon { background: var(--grad-soft); color: var(--accent); border-radius: 12px; }
+.activity-icon { background: var(--accent-soft); color: var(--accent); border-radius: 10px; }
+.activity-icon .ico { width: 17px; height: 17px; }
 
 /* ---------- Form controls ---------- */
-input, select, textarea { transition: border-color .2s, box-shadow .2s, background .2s; }
 .search, .of-record-search, #orders-status-filter, #invoices-status-filter {
-  border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
 }
 .search:focus, .of-record-search:focus, #orders-status-filter:focus, #invoices-status-filter:focus,
 .composer textarea:focus, #ai-order-panel textarea:focus {
   outline: none; border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 /* ---------- Smart Inbox ---------- */
-.inbox-layout {
-  border-radius: var(--r-lg); box-shadow: var(--shadow-lg); border: 1px solid var(--border);
-}
-.inbox-list-header { background: color-mix(in srgb, var(--surface2) 55%, var(--surface)); }
-.filter-chip {
-  border-radius: 999px; padding: 7px 12px; font-weight: 600; transition: all .2s var(--ease);
-}
+.inbox-layout { border-radius: var(--r-lg); box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+.inbox-list-header { background: var(--surface2); }
+.filter-chip { border-radius: 999px; padding: 7px 12px; font-weight: 600; transition: all .18s var(--ease); background: var(--surface); }
 .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
-.filter-chip.active { background: var(--grad); color: #fff; box-shadow: 0 6px 14px -6px rgba(109,94,252,.7); }
-.conversation { transition: background .2s, transform .2s var(--ease); position: relative; }
-.conversation:hover { transform: translateX(2px); }
+.filter-chip.active { background: var(--accent); color: var(--on-accent); }
+.conversation { position: relative; transition: background .18s, transform .2s var(--ease); }
 .conversation.selected::before {
-  content: ""; position: absolute; left: 0; top: 12%; bottom: 12%; width: 3px;
-  border-radius: 0 3px 3px 0; background: var(--grad);
+  content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 3px; border-radius: 0 3px 3px 0; background: var(--gold);
 }
-.person-avatar { background: var(--grad-soft); color: var(--accent); font-weight: 800; }
-.unread { background: var(--grad); box-shadow: 0 3px 8px -2px rgba(109,94,252,.6); }
-.messages {
-  background:
-    radial-gradient(500px 240px at 100% 0, rgba(109,94,252,.07), transparent 70%),
-    var(--bg);
-}
-.message-bubble {
-  border-radius: 18px; box-shadow: 0 2px 8px -4px rgba(20,26,46,.12);
-  animation: ofBubble .3s var(--ease) both;
-}
-.message.customer .message-bubble { border-bottom-left-radius: 6px; }
-.message.business .message-bubble { border-bottom-right-radius: 6px; }
-@keyframes ofBubble { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
-.composer { background: var(--surface); }
-.composer textarea { border-radius: 14px; }
-.ai-card { border-radius: var(--r-md); background: var(--grad-soft); }
-.details-section { transition: background .2s; }
-
-/* Channel connector cards */
+.person-avatar { background: var(--accent-soft); color: var(--accent); font-family: var(--display); font-weight: 700; }
+.unread { background: var(--coral); color: #fff; }
+:root[data-theme="dark"] .unread { color: #2a0f08; }
+.messages { background: var(--bg); }
+.message-bubble { border-radius: 16px; box-shadow: 0 1px 0 rgba(60,45,10,.06); animation: ofBubble .28s var(--ease) both; }
+.message.customer .message-bubble { border-bottom-left-radius: 4px; }
+.message.business .message-bubble { border-bottom-right-radius: 4px; }
+@keyframes ofBubble { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.composer textarea { border-radius: 12px; }
+.ai-card { border-radius: var(--r-md); background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.ai-card strong { color: var(--accent); }
+#intent-explanation.of-human-review-warning { border-left: 3px solid var(--gold) !important; }
+#mark-read-btn .ico, #resolve-btn .ico { width: 17px; height: 17px; vertical-align: middle; }
 .of-channel-card { border-radius: var(--r-lg) !important; }
-.of-channel-card button { border-radius: 12px !important; }
-.of-inbox-toolbar button { border-radius: 12px !important; }
+.of-channel-card button { border-radius: 10px !important; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.of-inbox-toolbar button { border-radius: 10px !important; }
 
-/* ---------- Orders / invoices rows ---------- */
-.of-order-row {
-  border-radius: var(--r-md); box-shadow: var(--shadow);
-  transition: transform .25s var(--ease), border-color .2s, box-shadow .25s;
-}
-.of-order-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-.of-order-action { border-radius: 10px; transition: all .2s var(--ease); }
+/* ---------- Orders / invoices / customers ---------- */
+.of-order-row { border-radius: var(--r-md); box-shadow: var(--shadow); transition: transform .22s var(--ease), border-color .18s, box-shadow .22s; }
+.of-order-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+.of-order-action { border-radius: 9px; transition: all .18s var(--ease); }
 .of-order-action:hover { transform: translateY(-2px); }
+.of-record-card, #customers-card-list > .of-customer-card { border-radius: var(--r-lg); box-shadow: var(--shadow); transition: transform .25s var(--ease), box-shadow .25s, border-color .2s; }
+#customers-card-list > .of-customer-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+.of-customer-avatar { background: var(--accent); color: var(--on-accent); font-family: var(--display); font-size: 16px; border-radius: 14px; }
+.of-orders-progress-bar, .of-customers-progress-bar, .of-invoices-progress-bar { background: var(--accent); }
+.of-orders-load-more, .of-customers-load-more, .of-invoices-load-more { border-radius: 10px; box-shadow: 0 2px 0 var(--border); }
 
-/* ---------- Customers ---------- */
-.of-record-card, #customers-card-list > .of-customer-card {
-  border-radius: var(--r-lg); box-shadow: var(--shadow);
-  transition: transform .3s var(--ease), box-shadow .3s;
+/* ---------- Dialogs ---------- */
+.modal-overlay, .of-order-dialog, .subscription-modal-backdrop, .of-confirm-overlay, .of-plan-confirm-overlay {
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-#customers-card-list > .of-customer-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-.of-customer-avatar { background: var(--grad); color: #fff; box-shadow: 0 6px 14px -4px rgba(109,94,252,.55); }
-
-/* ---------- Pagination ---------- */
-.of-orders-load-more, .of-customers-load-more, .of-invoices-load-more { border-radius: 12px; }
-.of-orders-progress-bar, .of-customers-progress-bar, .of-invoices-progress-bar { background: var(--grad); }
-
-/* ---------- Modals / dialogs ---------- */
-.modal-overlay, .of-order-dialog, .subscription-modal-backdrop, .of-confirm-overlay {
-  backdrop-filter: blur(8px) saturate(120%); -webkit-backdrop-filter: blur(8px) saturate(120%);
+.modal-card, .of-order-dialog-card, .subscription-modal, .of-confirm-modal, .of-customer-dialog, .of-plan-confirm-modal {
+  border-radius: 20px !important; box-shadow: var(--shadow-lg) !important; animation: ofModalIn .28s var(--ease) both;
 }
-.modal-card, .of-order-dialog-card, .subscription-modal, .of-confirm-modal,
-.of-customer-dialog, .of-plan-confirm-modal {
-  border-radius: 24px !important; box-shadow: var(--shadow-lg) !important;
-  animation: ofModalIn .3s var(--ease) both;
-}
-@keyframes ofModalIn { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ofModalIn { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.of-order-dialog-card h2, .modal-card h2 { font-family: var(--display); }
+.of-customer-dialog .of-dialog-primary { background: var(--accent) !important; border-color: var(--accent-ink) !important; color: var(--on-accent) !important; }
+.of-plan-confirm-continue { background: var(--accent) !important; color: var(--on-accent) !important; }
+.of-plan-confirm-price { color: var(--accent) !important; font-family: var(--display); }
+:root[data-theme="dark"] .of-plan-confirm-price { color: var(--accent) !important; }
 
-/* ---------- Approval queue / knowledge / settings ---------- */
-.approval-item { border-radius: var(--r-md); transition: transform .25s var(--ease), box-shadow .25s; }
+/* ---------- Approvals / knowledge / settings ---------- */
+.approval-item { border-radius: var(--r-md); border-left: 4px solid var(--gold); transition: transform .22s var(--ease), box-shadow .22s; }
 .approval-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-.knowledge-workspace { overflow: hidden; }
-.knowledge-header { background: var(--grad-soft); border-bottom: 1px solid var(--border); }
+.knowledge-header { background: var(--surface2); border-bottom: 1px solid var(--border); }
 .knowledge-count { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 700; }
 .knowledge-section { border-bottom: 1px solid var(--border); }
-#knowledge-save-btn { background: var(--grad); border-radius: 12px; box-shadow: 0 10px 22px -10px rgba(109,94,252,.7); }
-.ai-provider-panel { border-radius: var(--r-lg); }
-.ai-provider-icon, .of-ai-avatar { background: var(--grad); }
-.ai-provider-actions .ai-provider-primary { background: var(--grad); border: 0; }
+.knowledge-section h3, .knowledge-header h2 { font-family: var(--display); font-weight: 600; }
+#knowledge-save-btn { background: var(--accent); color: var(--on-accent); border-radius: 10px; box-shadow: 0 3px 0 var(--accent-ink); }
+.ai-provider-panel { --ai-accent: var(--accent); --ai-accent-hover: var(--accent-ink); border-radius: var(--r-lg); }
+.ai-provider-hero { background: var(--accent-soft); }
+.ai-provider-icon { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-ink); }
+.ai-provider-actions .ai-provider-primary { background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); }
 
 /* ---------- Subscriptions ---------- */
-.subscription-hero { border-radius: 26px; box-shadow: var(--shadow-lg); }
-.subscription-usage-card, .subscription-info-card, .subscription-plan-card { border-radius: var(--r-lg); }
-.subscription-progress > div { background: var(--grad); }
-
-/* ---------- Smart Assistant widget ---------- */
-.of-ai-launcher {
-  background: var(--grad) !important; border-radius: 22px;
-  box-shadow: 0 14px 34px -8px rgba(109,94,252,.65);
+#view-subscriptions { --sub-accent: var(--accent); --sub-violet: var(--gold); }
+.subscription-hero {
+  border-radius: 24px; box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+  background: var(--accent); color: var(--on-accent);
 }
-.of-ai-panel { border-radius: 24px; box-shadow: var(--shadow-lg); }
-.of-ai-message.user .of-ai-message-bubble { background: var(--grad); }
-.of-ai-send { background: var(--grad); border-radius: 12px; }
-.of-ai-suggestion { border-radius: 16px; transition: transform .2s var(--ease), border-color .2s, background .2s; }
-.of-ai-suggestion:hover { transform: translateY(-3px); }
+.subscription-hero::before { border-color: rgba(255,255,255,.18); box-shadow: 0 0 0 35px rgba(255,255,255,.04), 0 0 0 70px rgba(255,255,255,.03); }
+.subscription-hero * { color: inherit; }
+.subscription-hero .subscription-plan-title h2, .subscription-hero .subscription-price strong { color: var(--on-accent); font-family: var(--display); }
+.subscription-hero .btn-primary { background: var(--gold); border-color: #b97a14; color: #2a1c05; box-shadow: 0 3px 0 #b97a14; }
+.subscription-hero .subscription-description, .subscription-hero .subscription-price span,
+.subscription-hero .subscription-plan-label, .subscription-hero .subscription-side-caption span { opacity: .85; }
+html[data-theme="dark"] #view-subscriptions .subscription-hero { background: var(--accent-soft); color: var(--text); border: 1px solid var(--border); }
+html[data-theme="dark"] #view-subscriptions .subscription-hero h2,
+html[data-theme="dark"] #view-subscriptions .subscription-hero strong { color: var(--accent); }
+html[data-theme="dark"] #view-subscriptions .subscription-hero p,
+html[data-theme="dark"] #view-subscriptions .subscription-hero span { color: var(--muted); }
+.subscription-usage-card, .subscription-info-card, .subscription-plan-card { border-radius: var(--r-lg); }
+.subscription-progress > div { background: var(--accent); }
+.subscription-info-icon, .subscription-action-icon { background: var(--accent-soft); color: var(--accent); }
+.subscription-usage-symbol { color: var(--gold); }
+html .subscription-modal-backdrop { --sub-modal-accent: var(--accent) !important; }
 
-/* Legacy test panel (kept, restyled to match the theme) */
+/* ---------- Smart Assistant ---------- */
+.of-ai-sparkle { display: none !important; }
+.of-ai-launcher {
+  background: var(--accent) !important; color: var(--on-accent); border-radius: 18px;
+  box-shadow: 0 4px 0 var(--accent-ink), 0 16px 30px -10px rgba(13,106,85,.6);
+}
+.of-ai-launcher:hover { transform: translateY(-3px) rotate(-3deg); }
+.of-ai-panel { border-radius: 22px; box-shadow: var(--shadow-lg); }
+.of-ai-avatar { background: var(--accent); color: var(--on-accent); }
+.of-ai-message.user .of-ai-message-bubble { background: var(--accent); color: var(--on-accent); }
+.of-ai-send { background: var(--accent); color: var(--on-accent); border-radius: 10px; }
+.of-ai-suggestion { border-radius: 14px; transition: transform .18s var(--ease), border-color .18s, background .18s; }
+.of-ai-suggestion:hover { transform: translateY(-3px); }
+.of-ai-welcome h3 { font-family: var(--display); }
+.of-ai-greeting { border-radius: 14px 14px 4px 14px; border-color: var(--border); }
+
+/* legacy test panel */
 #ai-test-panel {
-  background: var(--surface) !important; color: var(--text) !important;
-  border: 1px solid var(--border) !important; border-radius: var(--r-lg) !important;
-  box-shadow: var(--shadow) !important; font-family: inherit !important;
+  background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--border) !important;
+  border-radius: var(--r-lg) !important; box-shadow: var(--shadow) !important; font-family: inherit !important;
   width: calc(100% - 40px); margin: 30px auto 110px !important;
 }
 #ai-test-panel p { color: var(--muted) !important; }
-#ai-test-panel textarea {
-  background: var(--bg) !important; color: var(--text) !important;
-  border: 1px solid var(--border) !important; border-radius: 12px !important;
-}
-#ai-test-panel #ai-test-run { background: var(--grad) !important; border-radius: 12px !important; }
+#ai-test-panel textarea { background: var(--bg) !important; color: var(--text) !important; border: 1px solid var(--border) !important; border-radius: 10px !important; }
+#ai-test-panel #ai-test-run { background: var(--accent) !important; color: var(--on-accent) !important; border-radius: 10px !important; box-shadow: 0 3px 0 var(--accent-ink); }
 
-/* ---------- Toast ---------- */
-.toast {
-  border-radius: 14px; box-shadow: var(--shadow-lg); font-weight: 550;
-  animation: ofViewIn .3s var(--ease) both;
-}
+.toast { border-radius: 12px; box-shadow: var(--shadow-lg); font-weight: 550; animation: ofViewIn .28s var(--ease) both; }
 
-/* ---------- Auth screen ---------- */
-.auth-card { border-radius: 26px; box-shadow: var(--shadow-lg); backdrop-filter: blur(16px); }
-.auth-logo, .auth-submit { background: var(--grad) !important; }
-.auth-submit { border-radius: 12px !important; box-shadow: 0 12px 26px -10px rgba(109,94,252,.8); }
+/* ---------- Auth (always dark forest) ---------- */
+.auth-screen { background: radial-gradient(ellipse at 50% 0, rgba(85,211,168,.10), transparent 55%), #0e1513 !important; font-family: "DM Sans", sans-serif; }
+.auth-card { background: #151e1b !important; border-color: #283631 !important; border-radius: 22px; }
+.auth-heading h1 { font-family: var(--display); font-weight: 600; letter-spacing: -.03em; }
+.auth-brand { font-family: var(--display); }
+.auth-brand strong, .auth-switch button { color: #55d3a8 !important; }
+.auth-logo { background: #55d3a8 !important; color: #07201a !important; font-size: 0; box-shadow: 0 3px 0 #2f9a78 !important; }
+.auth-logo .ico { width: 22px; height: 22px; }
+.auth-field input:focus, #auth-screen .auth-field select:focus, #auth-screen .auth-field input:focus { border-color: #55d3a8 !important; box-shadow: 0 0 0 3px rgba(85,211,168,.18) !important; }
+.auth-submit { background: #55d3a8 !important; color: #07201a !important; border-radius: 10px !important; box-shadow: 0 3px 0 #2f9a78; }
+.auth-submit:hover { background: #7be3be !important; }
+#forgot-password-btn, #auth-recovery-cancel { color: #55d3a8 !important; }
+.auth-message { color: #7be3be; }
+.auth-security-dot { background: #55d3a8; }
 
 /* =====================================================================
    TABLET
@@ -19702,130 +19793,106 @@ input, select, textarea { transition: border-color .2s, box-shadow .2s, backgrou
 @media (max-width: 1150px) {
   .app { grid-template-columns: 220px minmax(0,1fr); }
   .content { padding: 24px 22px 50px; }
+  h1 { font-size: 30px; }
 }
 
 /* =====================================================================
-   MOBILE — bottom tab bar, bottom-sheet dialogs, touch-friendly sizing
+   MOBILE
    ===================================================================== */
 @media (max-width: 760px) {
-  body { font-size: 15px; background-attachment: scroll; }
+  body { font-size: 15px; }
   .app { display: block; }
-  .main { padding-bottom: 92px; }
+  .main { padding-bottom: 96px; }
 
-  /* Sidebar becomes a floating bottom tab bar */
   .sidebar {
     position: fixed; left: 10px; right: 10px; bottom: 10px; top: auto; z-index: 900;
     height: auto; padding: 6px; gap: 0; overflow: visible;
-    border: 1px solid var(--border); border-radius: 22px;
-    box-shadow: 0 18px 44px -10px rgba(20,26,60,.35);
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 16px 40px -12px rgba(30,25,5,.4);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
   }
   .sidebar .brand, .sidebar-bottom, .nav-label { display: none !important; }
-  .sidebar nav {
-    display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
-    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
-  }
+  .sidebar nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
   .sidebar nav::-webkit-scrollbar { display: none; }
   .sidebar .nav { display: contents; }
   .nav button {
-    flex: 0 0 auto; flex-direction: column; gap: 3px; width: 70px; min-width: 70px;
-    padding: 8px 4px; font-size: 10px; font-weight: 650; text-align: center;
-    border-radius: 16px; scroll-snap-align: center; white-space: normal; line-height: 1.15;
-    justify-content: center; align-items: center;
+    flex: 0 0 auto; flex-direction: column; gap: 4px; width: 68px; min-width: 68px; padding: 9px 4px 8px;
+    font-size: 10px; font-weight: 650; text-align: center; border-radius: 14px; scroll-snap-align: center;
+    white-space: normal; line-height: 1.15; justify-content: center; align-items: center;
   }
   .nav button:hover { transform: none; }
-  .nav button.active { background: var(--grad); color: #fff; box-shadow: 0 8px 18px -6px rgba(109,94,252,.7); }
+  .nav button.active { background: var(--accent); color: var(--on-accent); }
   .nav button.active::before { display: none; }
-  .nav .nav-icon { font-size: 19px; width: auto; }
-  .nav-count {
-    position: absolute; top: 3px; right: 10px; margin: 0; padding: 1px 6px; font-size: 9px;
-    background: #ef4444; color: #fff;
-  }
+  .nav .nav-icon { width: 22px; height: 22px; font-size: 22px; }
+  .nav-count { position: absolute; top: 3px; right: 9px; margin: 0; padding: 1px 6px; font-size: 9px; }
 
-  /* Topbar */
-  .topbar { height: 60px; padding: 0 14px; }
+  .topbar { height: 58px; padding: 0 14px; }
   .breadcrumb { font-size: 0; display: flex; align-items: center; gap: 10px; }
   .breadcrumb::before {
-    content: "O"; display: grid; place-items: center; width: 32px; height: 32px;
-    border-radius: 10px; background: var(--grad); color: #fff; font-weight: 800; font-size: 16px;
+    content: ""; width: 32px; height: 32px; border-radius: 10px; background: var(--accent);
+    box-shadow: 0 3px 0 var(--accent-ink);
+    background-image: var(--ico-flow-light); background-size: 20px; background-position: center; background-repeat: no-repeat;
   }
   .breadcrumb > span { display: none; }
-  .breadcrumb strong { font-size: 17px; font-weight: 800; letter-spacing: -.4px; }
-  .theme-toggle { padding: 9px 11px; }
+  .breadcrumb strong { font-size: 18px; }
+  .theme-label { display: none; }
 
   .content { padding: 18px 14px 30px; }
-  h1 { font-size: 25px; }
+  h1 { font-size: 28px; }
   .page-heading { margin-bottom: 18px; }
   .page-heading .btn { width: 100%; }
   .demo-note { font-size: 12px; padding: 10px 12px; }
 
-  /* Metrics: 2-up compact */
   .metrics { gap: 10px; }
-  .metric { padding: 15px; border-radius: 18px; }
-  .metric-number { font-size: 25px; margin: 10px 0 6px; }
+  .metric { padding: 15px; border-radius: 16px; }
+  .metric-number { font-size: 28px; margin: 10px 0 6px; }
+  .mi { width: 30px; height: 30px; }
   .chart { height: 150px; gap: 8px; }
 
-  /* Inbox: stacked, tidy */
-  .inbox-layout { border-radius: 20px; }
+  .inbox-layout { border-radius: 18px; }
   .conversation-list { max-height: 300px; }
-  .conversation { padding: 13px; }
   .messages { max-height: 55vh; padding: 14px 12px; }
   .message { max-width: 92%; }
   .composer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .composer-actions .btn { width: 100%; padding: 12px 8px; font-size: 13px; }
-  .composer textarea { min-height: 110px; font-size: 16px; } /* 16px stops iOS zoom */
+  .composer textarea { min-height: 110px; }
   .search, input, select, textarea { font-size: 16px; }
-  .of-channel-connectors { gap: 10px; }
   .of-inbox-toolbar button { flex: 1 1 auto; }
 
-  /* Orders / customers / invoices */
-  .of-order-row { padding: 14px; box-shadow: var(--shadow); }
+  .of-order-row { padding: 14px; }
   .of-order-action { width: 40px; height: 40px; }
   #customers-card-list, .of-record-grid { grid-template-columns: 1fr !important; }
 
-  /* Dialogs become bottom sheets */
-  .modal-overlay, .of-order-dialog, .subscription-modal-backdrop, .of-confirm-overlay,
-  .of-plan-confirm-overlay { align-items: flex-end !important; padding: 0 !important; }
-  .modal-card, .of-order-dialog-card, .subscription-modal, .of-confirm-modal,
-  .of-plan-confirm-modal {
+  .modal-overlay, .of-order-dialog, .subscription-modal-backdrop, .of-confirm-overlay, .of-plan-confirm-overlay { align-items: flex-end !important; padding: 0 !important; }
+  .modal-card, .of-order-dialog-card, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal {
     width: 100% !important; max-width: 100% !important; margin: 0 !important;
     border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
     max-height: 92vh !important; padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
-    animation: ofSheetIn .35s var(--ease) both;
+    animation: ofSheetIn .34s var(--ease) both;
   }
   @keyframes ofSheetIn { from { transform: translateY(100%); } to { transform: none; } }
   dialog.of-customer-dialog, #live-order-review-dialog {
     width: 100vw !important; max-width: 100vw !important; margin: auto 0 0 0 !important;
-    border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
-    max-height: 92vh !important;
+    border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; max-height: 92vh !important;
   }
 
-  /* Floating assistant sits above the tab bar */
-  .of-ai-launcher { right: 14px; bottom: 96px; width: 52px; height: 52px; border-radius: 18px; }
-  .of-ai-greeting { right: 14px; bottom: 156px; }
-  .of-ai-panel {
-    right: 0; left: 0; bottom: 0; width: 100%; height: 88dvh; max-height: 88dvh;
-    border-radius: 24px 24px 0 0; z-index: 1000;
-  }
-  .toast { left: 14px; right: 14px; bottom: 100px; max-width: none; text-align: center; }
-
-  /* Subscription */
-  .subscription-hero { padding: 24px 20px; border-radius: 22px; }
+  .of-ai-launcher { right: 14px; bottom: 98px; width: 52px; height: 52px; border-radius: 16px; }
+  .of-ai-greeting { right: 14px; bottom: 158px; }
+  .of-ai-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 88dvh; max-height: 88dvh; border-radius: 22px 22px 0 0; z-index: 1000; }
+  .toast { left: 14px; right: 14px; bottom: 104px; max-width: none; text-align: center; }
+  .subscription-hero { padding: 24px 20px; border-radius: 20px; }
 }
-
 @media (max-width: 380px) {
-  .nav button { width: 62px; min-width: 62px; }
-  .metric-number { font-size: 22px; }
+  .nav button { width: 60px; min-width: 60px; }
+  .metric-number { font-size: 24px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
 </style>
 <script>
-/* Modern UI helper: keep the active mobile tab visible */
 document.addEventListener("click", e => {
   const b = e.target.closest(".sidebar [data-view]");
   if (b) setTimeout(() => b.scrollIntoView({inline:"center", block:"nearest", behavior:"smooth"}), 30);
