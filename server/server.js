@@ -6306,16 +6306,21 @@ async function sendNativeGmailReply(workspaceId, conversation, body) {
     throw new Error("Could not identify the connected Gmail account.");
   }
 
-  let thread;
+  const threadId = conversation?.external_thread_id;
 
-const { data: thread } = await gmail.users.threads.get({
-  userId: "me",
-  id: threadItem.id,
-  format: "full"
-});
+  if (!threadId) {
+    throw new Error("The Gmail conversation is missing its thread ID.");
+  }
 
-  
-  const inboundMessages = (thread.messages || [])
+  // Retrieve the original Gmail conversation.
+  const { data: gmailThread } =
+    await gmail.users.threads.get({
+      userId: "me",
+      id: threadId,
+      format: "full"
+    });
+
+  const inboundMessages = (gmailThread.messages || [])
     .filter(message => {
       const sender = parseGmailAddress(
         getGmailHeader(message, "From")
@@ -6329,7 +6334,8 @@ const { data: thread } = await gmail.users.threads.get({
         Number(b.internalDate || 0)
     );
 
-  const originalMessage = inboundMessages[inboundMessages.length - 1];
+  const originalMessage =
+    inboundMessages[inboundMessages.length - 1];
 
   if (!originalMessage) {
     throw new Error("Could not find an incoming email to reply to.");
@@ -6407,7 +6413,7 @@ const { data: thread } = await gmail.users.threads.get({
       userId: "me",
       requestBody: {
         raw,
-        threadId: conversation.external_thread_id
+        threadId
       }
     });
 
@@ -6418,8 +6424,6 @@ const { data: thread } = await gmail.users.threads.get({
     recipientEmail: recipient.email
   };
 }
-
-
 
 
 
@@ -7750,72 +7754,84 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
     throw new Error("Could not identify the connected Gmail account.");
   }
 
+  const checkpointHistoryId =
+    options.checkpointHistoryId || profile.historyId;
 
- 
-const checkpointHistoryId =
-  options.checkpointHistoryId || profile.historyId;
+  if (!checkpointHistoryId) {
+    throw new Error("Gmail did not return a history checkpoint.");
+  }
 
-if (!checkpointHistoryId) {
-  throw new Error("Gmail did not return a history checkpoint.");
-}
+  const savedMetadata =
+    connection.metadata &&
+    typeof connection.metadata === "object" &&
+    !Array.isArray(connection.metadata)
+      ? connection.metadata
+      : {};
 
-const savedMetadata =
-  connection.metadata &&
-  typeof connection.metadata === "object" &&
-  !Array.isArray(connection.metadata)
-    ? connection.metadata
-    : {};
+  const previousHistoryId = savedMetadata.gmail_history_id;
 
-const previousHistoryId = savedMetadata.gmail_history_id;
+  let threadItems;
 
-let threadItems;
+  if (Array.isArray(options.threadIds)) {
+    const uniqueThreadIds = [
+      ...new Set(options.threadIds.filter(Boolean))
+    ];
 
-if (Array.isArray(options.threadIds)) {
-  const uniqueThreadIds = [
-    ...new Set(options.threadIds.filter(Boolean))
-  ];
+    threadItems = uniqueThreadIds.map(id => ({ id }));
 
-  threadItems = uniqueThreadIds.map(id => ({ id }));
+  } else if (previousHistoryId) {
+    // Retrieve only Gmail threads containing newly added messages.
+    const newThreadIds = new Set();
+    let pageToken;
 
-} else if (previousHistoryId) {
-  // Retrieve only Gmail threads containing newly added messages.
-  const newThreadIds = new Set();
-  let pageToken;
+    try {
+      do {
+        const { data: historyPage } =
+          await gmail.users.history.list({
+            userId: "me",
+            startHistoryId: previousHistoryId,
+            historyTypes: ["messageAdded"],
+            pageToken
+          });
 
-  try {
-    do {
-      const { data: historyPage } =
-        await gmail.users.history.list({
-          userId: "me",
-          startHistoryId: previousHistoryId,
-          historyTypes: ["messageAdded"],
-          pageToken
-        });
-
-      for (const record of historyPage.history || []) {
-        for (const added of record.messagesAdded || []) {
-          if (added.message?.threadId) {
-            newThreadIds.add(added.message.threadId);
+        for (const record of historyPage.history || []) {
+          for (const added of record.messagesAdded || []) {
+            if (added.message?.threadId) {
+              newThreadIds.add(added.message.threadId);
+            }
           }
         }
+
+        pageToken = historyPage.nextPageToken;
+
+      } while (pageToken);
+
+      threadItems = [...newThreadIds].map(id => ({ id }));
+
+    } catch (error) {
+      const status = error.code || error.response?.status;
+
+      if (Number(status) !== 404) {
+        throw error;
       }
 
-      pageToken = historyPage.nextPageToken;
+      // Gmail history expired. Fall back to a recent inbox scan.
+      console.warn(
+        "Gmail history checkpoint expired; performing fallback sync."
+      );
 
-    } while (pageToken);
+      const { data: threadList } =
+        await gmail.users.threads.list({
+          userId: "me",
+          q: "in:inbox",
+          maxResults: 25
+        });
 
-    threadItems = [...newThreadIds].map(id => ({ id }));
-
-  } catch (error) {
-    const status = error.code || error.response?.status;
-
-    if (Number(status) !== 404) {
-      throw error;
+      threadItems = threadList.threads || [];
     }
 
-    // Gmail history expired. Fall back to a recent inbox scan.
-    console.warn("Gmail history checkpoint expired; performing fallback sync.");
-
+  } else {
+    // First sync: import recent inbox threads.
     const { data: threadList } =
       await gmail.users.threads.list({
         userId: "me",
@@ -7826,36 +7842,43 @@ if (Array.isArray(options.threadIds)) {
     threadItems = threadList.threads || [];
   }
 
-} else {
-  // First sync: import recent inbox threads.
-  const { data: threadList } =
-    await gmail.users.threads.list({
-      userId: "me",
-      q: "in:inbox",
-      maxResults: 25
-    });
-
-  threadItems = threadList.threads || [];
-}
-
-  
-
   let importedThreads = 0;
-let importedMessages = 0;
-let skippedMessages = 0;
+  let importedMessages = 0;
+  let skippedMessages = 0;
+  let skippedThreads = 0;
 
-const newlyImportedInboundMessages = [];
-
-  
+  const newlyImportedInboundMessages = [];
 
   for (const threadItem of threadItems) {
-    const { data: thread } = await gmail.users.threads.get({
-      userId: "me",
-      id: threadItem.id,
-      format: "full"
-    });
+    // Retrieve each Gmail thread independently.
+    let gmailThread;
 
-    const gmailMessages = thread.messages || [];
+    try {
+      const { data } = await gmail.users.threads.get({
+        userId: "me",
+        id: threadItem.id,
+        format: "full"
+      });
+
+      gmailThread = data;
+
+    } catch (error) {
+      const status = error.code || error.response?.status;
+
+      if (Number(status) === 404) {
+        console.warn(
+          "Gmail thread no longer available; skipping:",
+          threadItem.id
+        );
+
+        skippedThreads++;
+        continue;
+      }
+
+      throw error;
+    }
+
+    const gmailMessages = gmailThread.messages || [];
 
     if (!gmailMessages.length) continue;
 
@@ -7921,7 +7944,7 @@ const newlyImportedInboundMessages = [];
         .select("id")
         .eq("workspace_id", workspaceId)
         .eq("channel", "gmail")
-        .eq("external_thread_id", thread.id)
+        .eq("external_thread_id", gmailThread.id)
         .maybeSingle();
 
     if (lookupError) {
@@ -7934,7 +7957,7 @@ const newlyImportedInboundMessages = [];
     const conversationData = {
       workspace_id: workspaceId,
       channel: "gmail",
-      external_thread_id: thread.id,
+      external_thread_id: gmailThread.id,
       external_account_id: ownEmail,
       customer_name: customerName,
       customer_email: customerEmail,
@@ -7962,6 +7985,7 @@ const newlyImportedInboundMessages = [];
       }
 
       conversation = data;
+
     } else {
       const { data, error } = await supabase
         .from("inbox_conversations")
@@ -7977,7 +8001,7 @@ const newlyImportedInboundMessages = [];
             .select("id")
             .eq("workspace_id", workspaceId)
             .eq("channel", "gmail")
-            .eq("external_thread_id", thread.id)
+            .eq("external_thread_id", gmailThread.id)
             .single();
 
           if (retryError || !existing) {
@@ -7987,6 +8011,7 @@ const newlyImportedInboundMessages = [];
           }
 
           conversation = existing;
+
         } else {
           console.error("Gmail conversation insert failed:", {
             code: error.code,
@@ -7997,6 +8022,7 @@ const newlyImportedInboundMessages = [];
 
           throw new Error("Could not create a Gmail conversation.");
         }
+
       } else {
         conversation = data;
         importedThreads++;
@@ -8017,13 +8043,13 @@ const newlyImportedInboundMessages = [];
             body_text: message.bodyText,
             body_html: null,
             delivery_status: message.direction === "inbound"
-  ? "received"
-  : "sent",
-ai_processing_status: message.direction === "inbound"
-  ? "pending"
-  : "not_required",
-is_ai_draft: false,
-requires_review: false,
+              ? "received"
+              : "sent",
+            ai_processing_status: message.direction === "inbound"
+              ? "pending"
+              : "not_required",
+            is_ai_draft: false,
+            requires_review: false,
             provider_payload: {
               provider: "gmail",
               thread_id: message.threadId,
@@ -8045,106 +8071,96 @@ requires_review: false,
       }
 
       if (data?.length) {
-  importedMessages += data.length;
+        importedMessages += data.length;
 
-  if (message.direction === "inbound") {
-    newlyImportedInboundMessages.push({
-      id: data[0].id,
-      conversationId: conversation.id,
-      senderName: message.sender.name || null,
-      senderEmail: message.sender.email || null,
-      subject: message.subject || null,
-      bodyText: message.bodyText,
-      timestamp: message.timestamp,
-      threadId: message.threadId
-    });
-  }
-} else {
-  skippedMessages++;
-}
-      
+        if (message.direction === "inbound") {
+          newlyImportedInboundMessages.push({
+            id: data[0].id,
+            conversationId: conversation.id,
+            senderName: message.sender.name || null,
+            senderEmail: message.sender.email || null,
+            subject: message.subject || null,
+            bodyText: message.bodyText,
+            timestamp: message.timestamp,
+            threadId: message.threadId
+          });
+        }
+
+      } else {
+        skippedMessages++;
+      }
     }
   }
 
-
-
   // Process only newly imported inbound customer messages.
-for (const message of newlyImportedInboundMessages) {
-  await processInboundInboxMessage(workspaceId, message);
-}
-
+  for (const message of newlyImportedInboundMessages) {
+    await processInboundInboxMessage(workspaceId, message);
+  }
 
   // Recover messages left pending or interrupted by an earlier sync.
-try {
-  const recoveryResult =
-    await recoverPendingInboxMessages(workspaceId);
+  try {
+    const recoveryResult =
+      await recoverPendingInboxMessages(workspaceId);
 
-  if (recoveryResult.checked > 0) {
-    console.log("Gmail AI message recovery:", recoveryResult);
+    if (recoveryResult.checked > 0) {
+      console.log("Gmail AI message recovery:", recoveryResult);
+    }
+
+  } catch (recoveryError) {
+    // Recovery must not prevent Gmail from saving its history checkpoint.
+    console.error(
+      "Gmail AI message recovery failed:",
+      recoveryError.message
+    );
   }
-} catch (recoveryError) {
-  // Recovery must not prevent Gmail from saving its history checkpoint.
-  console.error(
-    "Gmail AI message recovery failed:",
-    recoveryError.message
-  );
-}
-
-  
-
 
   // Save the Gmail history checkpoint for future incremental sync.
-const { data: currentConnection, error: metadataReadError } =
-  await supabase
+  const { data: currentConnection, error: metadataReadError } =
+    await supabase
+      .from("provider_connections")
+      .select("metadata")
+      .eq("id", connection.id)
+      .eq("workspace_id", workspaceId)
+      .single();
+
+  if (metadataReadError || !currentConnection) {
+    throw new Error("Could not retrieve Gmail connection metadata.");
+  }
+
+  const existingMetadata =
+    currentConnection.metadata &&
+    typeof currentConnection.metadata === "object" &&
+    !Array.isArray(currentConnection.metadata)
+      ? currentConnection.metadata
+      : {};
+
+  const { error: metadataUpdateError } = await supabase
     .from("provider_connections")
-    .select("metadata")
+    .update({
+      metadata: {
+        ...existingMetadata,
+        gmail_history_id: String(checkpointHistoryId),
+        gmail_history_synced_at: new Date().toISOString()
+      },
+      updated_at: new Date().toISOString()
+    })
     .eq("id", connection.id)
-    .eq("workspace_id", workspaceId)
-    .single();
+    .eq("workspace_id", workspaceId);
 
-if (metadataReadError || !currentConnection) {
-  throw new Error("Could not retrieve Gmail connection metadata.");
-}
-
-const existingMetadata =
-  currentConnection.metadata &&
-  typeof currentConnection.metadata === "object" &&
-  !Array.isArray(currentConnection.metadata)
-    ? currentConnection.metadata
-    : {};
-
-const { error: metadataUpdateError } = await supabase
-  .from("provider_connections")
-  .update({
-    metadata: {
-      ...existingMetadata,
-      gmail_history_id: String(checkpointHistoryId),
-      gmail_history_synced_at: new Date().toISOString()
-    },
-    updated_at: new Date().toISOString()
-  })
-  .eq("id", connection.id)
-  .eq("workspace_id", workspaceId);
-
-if (metadataUpdateError) {
-  throw new Error("Could not save the Gmail history checkpoint.");
-}
-  
-
-
-
-  
+  if (metadataUpdateError) {
+    throw new Error("Could not save the Gmail history checkpoint.");
+  }
 
   return {
     success: true,
     account: ownEmail,
     threads_checked: threadItems.length,
     threads_imported: importedThreads,
+    threads_skipped: skippedThreads,
     messages_imported: importedMessages,
     messages_skipped: skippedMessages
   };
 }
-
 
 
 
