@@ -6308,26 +6308,13 @@ async function sendNativeGmailReply(workspaceId, conversation, body) {
 
   let thread;
 
-try {
-  const { data } = await gmail.users.threads.get({
-    userId: "me",
-    id: threadItem.id,
-    format: "full"
-  });
+const { data: thread } = await gmail.users.threads.get({
+  userId: "me",
+  id: threadItem.id,
+  format: "full"
+});
 
-  thread = data;
-
-} catch (error) {
-  const status = error.code || error.response?.status;
-
-  if (Number(status) === 404) {
-    console.warn("Gmail thread no longer available; skipping:", threadItem.id);
-    skippedMessages++;
-    continue;
-  }
-
-  throw error;
-}
+  
   const inboundMessages = (thread.messages || [])
     .filter(message => {
       const sender = parseGmailAddress(
