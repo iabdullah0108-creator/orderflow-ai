@@ -6306,12 +6306,28 @@ async function sendNativeGmailReply(workspaceId, conversation, body) {
     throw new Error("Could not identify the connected Gmail account.");
   }
 
-  const { data: thread } = await gmail.users.threads.get({
+  let thread;
+
+try {
+  const { data } = await gmail.users.threads.get({
     userId: "me",
-    id: conversation.external_thread_id,
+    id: threadItem.id,
     format: "full"
   });
 
+  thread = data;
+
+} catch (error) {
+  const status = error.code || error.response?.status;
+
+  if (Number(status) === 404) {
+    console.warn("Gmail thread no longer available; skipping:", threadItem.id);
+    skippedMessages++;
+    continue;
+  }
+
+  throw error;
+}
   const inboundMessages = (thread.messages || [])
     .filter(message => {
       const sender = parseGmailAddress(
