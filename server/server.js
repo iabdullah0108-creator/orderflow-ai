@@ -1124,9 +1124,11 @@ app.post(
 app.use(express.json({
   limit: "20kb",
   verify: (req, res, buf) => {
+    const webhookPath = req.originalUrl?.split("?")[0];
+
     if (
-      req.originalUrl?.split("?")[0] ===
-      "/api/integrations/instagram/webhook"
+      webhookPath === "/api/integrations/instagram/webhook" ||
+      webhookPath === "/api/integrations/whatsapp/webhook"
     ) {
       req.rawBody = Buffer.from(buf);
     }
@@ -9650,6 +9652,399 @@ const receivedAt =
     }
   }
 );
+
+
+
+
+
+
+app.get(
+  "/api/integrations/whatsapp/webhook",
+  (req, res) => {
+    try {
+      const mode = req.query["hub.mode"];
+      const token = req.query["hub.verify_token"];
+      const challenge = req.query["hub.challenge"];
+
+      const expectedToken =
+        process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+
+      if (!expectedToken) {
+        console.error(
+          "WhatsApp webhook verification token is not configured."
+        );
+
+        return res.status(503).send("Webhook not configured.");
+      }
+
+      if (
+        mode === "subscribe" &&
+        typeof token === "string" &&
+        token === expectedToken &&
+        typeof challenge === "string"
+      ) {
+        console.log("WhatsApp webhook verified.");
+
+        return res
+          .status(200)
+          .type("text/plain")
+          .send(challenge);
+      }
+
+      console.warn(
+        "WhatsApp webhook verification rejected."
+      );
+
+      return res.sendStatus(403);
+
+    } catch (error) {
+      console.error(
+        "WhatsApp webhook verification error:",
+        error.message
+      );
+
+      return res.sendStatus(500);
+    }
+  }
+);
+
+
+
+
+
+// WhatsApp webhook receiver (Meta POST events).
+app.post(
+  "/api/integrations/whatsapp/webhook",
+  async (req, res) => {
+    try {
+      const appSecret = process.env.META_APP_SECRET;
+      const signature = req.get("x-hub-signature-256") || "";
+
+      // Verify Meta's signature against the original request body.
+      if (!appSecret || !Buffer.isBuffer(req.rawBody)) {
+        console.error(
+          "WhatsApp webhook signature verification is not configured."
+        );
+        return res.sendStatus(503);
+      }
+
+      const expectedSignature = crypto
+        .createHmac("sha256", appSecret)
+        .update(req.rawBody)
+        .digest("hex");
+
+      const suppliedSignature = signature.startsWith("sha256=")
+        ? signature.slice(7)
+        : "";
+
+      const expectedBuffer = Buffer.from(expectedSignature, "hex");
+      const suppliedBuffer = Buffer.from(suppliedSignature, "hex");
+
+      if (
+        !/^[a-f0-9]{64}$/i.test(suppliedSignature) ||
+        expectedBuffer.length !== suppliedBuffer.length ||
+        !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)
+      ) {
+        console.warn("WhatsApp webhook signature rejected.");
+        return res.sendStatus(401);
+      }
+
+      const payload = req.body || {};
+
+      if (payload.object !== "whatsapp_business_account") {
+        return res.sendStatus(404);
+      }
+
+      const entries = Array.isArray(payload.entry)
+        ? payload.entry
+        : [];
+
+      for (const entry of entries) {
+        const changes = Array.isArray(entry.changes)
+          ? entry.changes
+          : [];
+
+        for (const change of changes) {
+          if (change.field !== "messages") continue;
+
+          const value = change.value || {};
+          const phoneNumberId = String(
+            value.metadata?.phone_number_id || ""
+          );
+
+          if (!phoneNumberId) continue;
+
+          // Identify the exact connected workspace using its WhatsApp
+          // Business phone number ID. Never guess between workspaces.
+          const { data: connections, error: connectionError } =
+            await supabase
+              .from("provider_connections")
+              .select("id, workspace_id, external_account_id")
+              .eq("channel", "whatsapp")
+              .eq("status", "connected")
+              .eq("external_account_id", phoneNumberId)
+              .limit(2);
+
+          if (connectionError) {
+            throw new Error("WHATSAPP_CONNECTION_LOOKUP_FAILED");
+          }
+
+          if (!connections || connections.length !== 1) {
+            console.warn(
+              "WhatsApp event ignored: no unique connected workspace found."
+            );
+            continue;
+          }
+
+          const connection = connections[0];
+          const workspaceId = connection.workspace_id;
+          const accountId = connection.external_account_id;
+
+          const messages = Array.isArray(value.messages)
+            ? value.messages
+            : [];
+
+          const contacts = Array.isArray(value.contacts)
+            ? value.contacts
+            : [];
+
+          for (const incoming of messages) {
+            if (!incoming?.id || !incoming?.from) continue;
+
+            const senderId = String(incoming.from);
+            const externalMessageId = String(incoming.id);
+
+            // Get the customer's WhatsApp profile name when available.
+            const contact = contacts.find(
+              item => String(item.wa_id || "") === senderId
+            );
+
+            const customerName =
+              inboxText(
+                contact?.profile?.name || "WhatsApp customer",
+                200
+              ) || "WhatsApp customer";
+
+            // Convert supported WhatsApp message types into inbox text.
+            let rawBody = "";
+
+            switch (incoming.type) {
+              case "text":
+                rawBody = incoming.text?.body || "";
+                break;
+
+              case "image":
+                rawBody =
+                  incoming.image?.caption ||
+                  "Customer sent a WhatsApp image.";
+                break;
+
+              case "document":
+                rawBody =
+                  incoming.document?.caption ||
+                  "Customer sent a WhatsApp document.";
+                break;
+
+              case "audio":
+                rawBody = "Customer sent a WhatsApp audio message.";
+                break;
+
+              case "video":
+                rawBody =
+                  incoming.video?.caption ||
+                  "Customer sent a WhatsApp video.";
+                break;
+
+              case "sticker":
+                rawBody = "Customer sent a WhatsApp sticker.";
+                break;
+
+              case "interactive":
+                rawBody =
+                  incoming.interactive?.button_reply?.title ||
+                  incoming.interactive?.list_reply?.title ||
+                  "Customer sent an interactive WhatsApp response.";
+                break;
+
+              case "button":
+                rawBody =
+                  incoming.button?.text ||
+                  "Customer clicked a WhatsApp button.";
+                break;
+
+              case "location":
+                rawBody = incoming.location
+                  ? `Customer shared a location: ${incoming.location.latitude}, ${incoming.location.longitude}`
+                  : "Customer shared a WhatsApp location.";
+                break;
+
+              case "contacts":
+                rawBody = "Customer shared contact information.";
+                break;
+
+              default:
+                rawBody =
+                  `Customer sent a WhatsApp message (${incoming.type || "unknown"}).`;
+            }
+
+            const bodyText = inboxText(rawBody, 20000);
+
+            if (!bodyText) continue;
+
+            // Convert WhatsApp's Unix timestamp into ISO format.
+            const timestamp = Number(incoming.timestamp);
+
+            const receivedAt =
+              Number.isFinite(timestamp) && timestamp > 0
+                ? new Date(timestamp * 1000).toISOString()
+                : new Date().toISOString();
+
+            // Ignore duplicate webhook deliveries.
+            const { data: existingMessage, error: duplicateError } =
+              await supabase
+                .from("inbox_messages")
+                .select("id")
+                .eq("workspace_id", workspaceId)
+                .eq("external_message_id", externalMessageId)
+                .maybeSingle();
+
+            if (duplicateError) {
+              throw new Error("WHATSAPP_DUPLICATE_LOOKUP_FAILED");
+            }
+
+            if (existingMessage) continue;
+
+            // Find or create the customer's WhatsApp conversation.
+            let { data: conversation, error: conversationError } =
+              await supabase
+                .from("inbox_conversations")
+                .select("id, unread_count")
+                .eq("workspace_id", workspaceId)
+                .eq("channel", "whatsapp")
+                .eq("external_thread_id", senderId)
+                .maybeSingle();
+
+            if (conversationError) {
+              throw new Error("WHATSAPP_CONVERSATION_LOOKUP_FAILED");
+            }
+
+            if (!conversation) {
+              const inserted = await supabase
+                .from("inbox_conversations")
+                .insert({
+                  workspace_id: workspaceId,
+                  channel: "whatsapp",
+                  external_thread_id: senderId,
+                  external_account_id: accountId,
+                  customer_name: customerName,
+                  customer_phone: senderId,
+                  status: "open",
+                  last_message_at: receivedAt,
+                  unread_count: 1
+                })
+                .select("id, unread_count")
+                .single();
+
+              if (inserted.error) {
+                // Another webhook may have created this conversation.
+                const retry = await supabase
+                  .from("inbox_conversations")
+                  .select("id, unread_count")
+                  .eq("workspace_id", workspaceId)
+                  .eq("channel", "whatsapp")
+                  .eq("external_thread_id", senderId)
+                  .maybeSingle();
+
+                if (retry.error || !retry.data) {
+                  throw new Error("WHATSAPP_CONVERSATION_CREATE_FAILED");
+                }
+
+                conversation = retry.data;
+              } else {
+                conversation = inserted.data;
+              }
+            } else {
+              const { error: updateError } = await supabase
+                .from("inbox_conversations")
+                .update({
+                  customer_name: customerName,
+                  customer_phone: senderId,
+                  external_account_id: accountId,
+                  last_message_at: receivedAt,
+                  unread_count: (conversation.unread_count || 0) + 1
+                })
+                .eq("id", conversation.id)
+                .eq("workspace_id", workspaceId);
+
+              if (updateError) {
+                throw new Error("WHATSAPP_CONVERSATION_UPDATE_FAILED");
+              }
+            }
+
+            // Save the incoming WhatsApp message.
+            const { data: savedMessage, error: saveError } =
+              await supabase
+                .from("inbox_messages")
+                .insert({
+                  workspace_id: workspaceId,
+                  conversation_id: conversation.id,
+                  external_message_id: externalMessageId,
+                  direction: "inbound",
+                  sender_name: customerName,
+                  sender_address: senderId,
+                  body_text: bodyText,
+                  delivery_status: "received",
+                  ai_processing_status: "pending",
+                  provider_payload: {
+                    provider: "whatsapp",
+                    phone_number_id: accountId,
+                    waba_id: entry.id
+                      ? String(entry.id)
+                      : null,
+                    thread_id: senderId,
+                    timestamp: receivedAt,
+                    message_type: incoming.type || null,
+                    message: incoming
+                  }
+                })
+                .select("id")
+                .single();
+
+            if (saveError) {
+              if (saveError.code === "23505") continue;
+
+              throw new Error("WHATSAPP_MESSAGE_SAVE_FAILED");
+            }
+
+            // Run the existing OrderFlow AI workflow.
+            // This creates drafts or approval cases, never auto-sends.
+            await processInboundInboxMessage(workspaceId, {
+              id: savedMessage.id,
+              conversationId: conversation.id,
+              senderName: customerName,
+              senderEmail: null,
+              subject: null,
+              bodyText,
+              timestamp: receivedAt,
+              threadId: senderId
+            });
+          }
+        }
+      }
+
+      return res.status(200).send("EVENT_RECEIVED");
+
+    } catch (error) {
+      console.error(
+        "WhatsApp webhook processing failed:",
+        error.message
+      );
+
+      return res.sendStatus(500);
+    }
+  }
+);
+
 
 
 
