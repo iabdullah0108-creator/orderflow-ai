@@ -9082,14 +9082,20 @@ app.post(
 
       return res.json(result);
 
-    } catch (error) {
-      console.error("Gmail sync failed:", error.message);
+   } catch (error) {
+  console.error("Gmail sync failed:", {
+    message: error.message,
+    code: error.code,
+    status: error.response?.status,
+    response: error.response?.data,
+    stack: error.stack
+  });
 
-      return res.status(500).json({
-        success: false,
-        error: "Gmail synchronization failed. Please try again."
-      });
-    }
+  return res.status(500).json({
+    success: false,
+    error: "Gmail synchronization failed. Please try again."
+  });
+}
   }
 );
 
