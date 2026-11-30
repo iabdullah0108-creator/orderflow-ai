@@ -19965,6 +19965,22 @@ html .subscription-modal-backdrop { --sub-modal-accent: var(--accent) !important
 .aq-who-text { min-width: 0; }
 .aq-name { font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
 .aq-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; text-transform: capitalize; }
+
+  .aq-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aq-sub img,
+.aq-sub svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  object-fit: contain;
+  display: block;
+}
+  
 .aq-badges { display: flex; gap: 8px; flex-wrap: wrap; }
 .aq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 18px; }
 .aq-block { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
