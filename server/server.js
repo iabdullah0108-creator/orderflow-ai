@@ -7159,7 +7159,263 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
   }
 
 
+
+
+
+
   
+  // WhatsApp replies are sent directly through the connected WhatsApp Cloud API account.
+  if (conversation.channel === "whatsapp") {
+    const phoneNumberId = conversation.external_account_id;
+
+    if (!phoneNumberId || !conversation.external_thread_id) {
+      return res.status(400).json({
+        success: false,
+        error: "WhatsApp phone number or customer ID is missing."
+      });
+    }
+
+    // Find this workspace's connected WhatsApp account.
+    const { data: connection, error: connectionError } = await supabase
+      .from("provider_connections")
+      .select("id, external_account_id, display_name, metadata")
+      .eq("workspace_id", workspace.id)
+      .eq("channel", "whatsapp")
+      .eq("status", "connected")
+      .eq("external_account_id", phoneNumberId)
+      .maybeSingle();
+
+    if (connectionError || !connection) {
+      return res.status(409).json({
+        success: false,
+        error: "The WhatsApp account is not connected. Reconnect it in Settings."
+      });
+    }
+
+    // Retrieve this connection's encrypted credentials.
+    const { data: credentials, error: credentialsError } = await supabase
+      .from("provider_credentials")
+      .select("access_token_encrypted, token_expires_at")
+      .eq("workspace_id", workspace.id)
+      .eq("provider_connection_id", connection.id)
+      .maybeSingle();
+
+    if (credentialsError || !credentials?.access_token_encrypted) {
+      return res.status(409).json({
+        success: false,
+        error: "WhatsApp credentials were not found. Reconnect the account."
+      });
+    }
+
+    if (
+      credentials.token_expires_at &&
+      new Date(credentials.token_expires_at).getTime() <= Date.now()
+    ) {
+      return res.status(409).json({
+        success: false,
+        error: "The WhatsApp access token has expired. Reconnect the account."
+      });
+    }
+
+    let accessToken;
+
+    try {
+      accessToken = decryptToken(credentials.access_token_encrypted);
+    } catch (error) {
+      console.error("WhatsApp token decryption failed:", error.message);
+      return res.status(500).json({
+        success: false,
+        error: "Could not access the WhatsApp connection. Please reconnect it."
+      });
+    }
+
+    if (!accessToken) {
+      return res.status(409).json({
+        success: false,
+        error: "WhatsApp access token is unavailable. Reconnect the account."
+      });
+    }
+
+    // Save the outgoing message before attempting delivery.
+    const { data: outgoingMessage, error: insertError } = await supabase
+      .from("inbox_messages")
+      .insert({
+        workspace_id: workspace.id,
+        conversation_id: conversation.id,
+        direction: "outbound",
+        sender_name: connection.display_name || "Business",
+        body_text: body,
+        delivery_status: "sending",
+        is_ai_draft: false,
+        requires_review: false
+      })
+      .select("id, direction, body_text, delivery_status, created_at")
+      .single();
+
+    if (insertError || !outgoingMessage) {
+      console.error("WhatsApp outgoing message insert failed:", insertError);
+      return res.status(500).json({
+        success: false,
+        error: "Could not save the reply."
+      });
+    }
+
+    let whatsappResponse;
+
+    try {
+      whatsappResponse = await fetch(
+        `https://graph.facebook.com/v27.0/${encodeURIComponent(phoneNumberId)}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            recipient_type: "individual",
+            to: conversation.external_thread_id,
+            type: "text",
+            text: {
+              preview_url: false,
+              body
+            }
+          })
+        }
+      );
+    } catch (error) {
+      console.error("WhatsApp send request failed:", error.message);
+
+      await supabase
+        .from("inbox_messages")
+        .update({ delivery_status: "unknown" })
+        .eq("id", outgoingMessage.id)
+        .eq("workspace_id", workspace.id);
+
+      return res.status(502).json({
+        success: false,
+        delivery_status: "unknown",
+        error: "WhatsApp's response could not be confirmed. Check the conversation before retrying."
+      });
+    }
+
+    let sentData = {};
+
+    try {
+      sentData = await whatsappResponse.json();
+    } catch {
+      sentData = {};
+    }
+
+    if (!whatsappResponse.ok) {
+      const definiteRejection =
+        whatsappResponse.status >= 400 &&
+        whatsappResponse.status < 500;
+
+      await supabase
+        .from("inbox_messages")
+        .update({
+          delivery_status: definiteRejection ? "failed" : "unknown",
+          provider_payload: {
+            provider: "whatsapp",
+            http_status: whatsappResponse.status,
+            error: sentData.error || null
+          }
+        })
+        .eq("id", outgoingMessage.id)
+        .eq("workspace_id", workspace.id);
+
+      console.error("WhatsApp API rejected reply:", {
+        status: whatsappResponse.status,
+        error: sentData.error || null
+      });
+
+      return res.status(502).json({
+        success: false,
+        delivery_status: definiteRejection ? "failed" : "unknown",
+        error: sentData.error?.message ||
+          "WhatsApp could not confirm delivery. Check the conversation before retrying."
+      });
+    }
+
+    const whatsappMessageId = sentData.messages?.[0]?.id;
+
+    if (!whatsappMessageId) {
+      await supabase
+        .from("inbox_messages")
+        .update({
+          delivery_status: "unknown",
+          provider_payload: {
+            provider: "whatsapp",
+            response: sentData
+          }
+        })
+        .eq("id", outgoingMessage.id)
+        .eq("workspace_id", workspace.id);
+
+      return res.status(502).json({
+        success: false,
+        delivery_status: "unknown",
+        error: "WhatsApp returned no message ID. Check the conversation before retrying."
+      });
+    }
+
+    const sentAt = new Date().toISOString();
+
+    const { data: savedMessage, error: updateError } = await supabase
+      .from("inbox_messages")
+      .update({
+        external_message_id: whatsappMessageId,
+        sender_address: phoneNumberId,
+        delivery_status: "sent",
+        sent_at: sentAt,
+        provider_payload: {
+          provider: "whatsapp",
+          phone_number_id: phoneNumberId,
+          recipient_id: sentData.contacts?.[0]?.wa_id ||
+            conversation.external_thread_id
+        }
+      })
+      .eq("id", outgoingMessage.id)
+      .eq("workspace_id", workspace.id)
+      .select("id, direction, body_text, delivery_status, created_at, sent_at")
+      .single();
+
+    if (updateError || !savedMessage) {
+      console.error("WhatsApp sent message could not be updated:", updateError);
+
+      return res.status(200).json({
+        success: true,
+        sent: true,
+        saved: false,
+        message: outgoingMessage,
+        warning: "WhatsApp accepted the reply, but the inbox record could not be fully updated. Do not resend it."
+      });
+    }
+
+    const { error: conversationUpdateError } = await supabase
+      .from("inbox_conversations")
+      .update({
+        last_message_at: sentAt,
+        updated_at: sentAt
+      })
+      .eq("id", conversation.id)
+      .eq("workspace_id", workspace.id);
+
+    if (conversationUpdateError) {
+      console.error(
+        "Could not update WhatsApp conversation timestamp:",
+        conversationUpdateError.message
+      );
+    }
+
+    return res.json({
+      success: true,
+      sent: true,
+      message: savedMessage
+    });
+  }
+
 
 
 
