@@ -16191,6 +16191,42 @@ const whatsappEmbeddedSignup = (() => {
   if (!window.__orderflowWhatsAppListenerAdded) {
     window.addEventListener("message", event => {
 
+
+
+
+
+      let parsedData = event.data;
+
+if (typeof parsedData === "string") {
+  try {
+    parsedData = JSON.parse(parsedData);
+  } catch {
+    parsedData = null;
+  }
+}
+
+console.log("[WhatsApp] Message structure:", {
+  origin: event.origin,
+  parsed: !!parsedData,
+  type: parsedData?.type || null,
+  event: parsedData?.event || null,
+  topLevelKeys:
+    parsedData && typeof parsedData === "object"
+      ? Object.keys(parsedData)
+      : [],
+  dataKeys:
+    parsedData?.data && typeof parsedData.data === "object"
+      ? Object.keys(parsedData.data)
+      : []
+});
+
+
+      
+
+
+
+      
+
       console.log("[WhatsApp] Incoming browser message:", {
   origin: event.origin,
   dataType: typeof event.data,
