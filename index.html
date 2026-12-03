@@ -16333,11 +16333,14 @@ async function start(connectButton) {
         completeIfReady();
       },
       {
-        config_id: config.configId,
-        response_type: "code",
-        override_default_response_type: true,
-        extras: {}
-      }
+  config_id: config.configId,
+  response_type: "code",
+  override_default_response_type: true,
+  extras: {
+    version: "v4",
+    sessionInfoVersion: "3"
+  }
+}
     );
 
   } catch (error) {
