@@ -16188,143 +16188,88 @@ const whatsappEmbeddedSignup = (() => {
   }
 
   // Listen for Meta Embedded Signup session events.
-  if (!window.__orderflowWhatsAppListenerAdded) {
-    window.addEventListener("message", event => {
-      
-    console.log("[WhatsApp] Raw Facebook message:", event.data);
 
 
+  // Listen for Meta Embedded Signup session events.
+if (!window.__orderflowWhatsAppListenerAdded) {
+  window.addEventListener("message", event => {
+    const hostname = (() => {
+      try {
+        return new URL(event.origin).hostname;
+      } catch {
+        return "";
+      }
+    })();
 
+    if (
+      hostname !== "facebook.com" &&
+      !hostname.endsWith(".facebook.com")
+    ) {
+      return;
+    }
 
+    let message = event.data;
 
-      let parsedData = event.data;
-
-if (typeof parsedData === "string") {
-  try {
-    parsedData = JSON.parse(parsedData);
-  } catch {
-    parsedData = null;
-  }
-}
-
-console.log("[WhatsApp] Message structure:", {
-  origin: event.origin,
-  parsed: !!parsedData,
-  type: parsedData?.type || null,
-  event: parsedData?.event || null,
-  topLevelKeys:
-    parsedData && typeof parsedData === "object"
-      ? Object.keys(parsedData)
-      : [],
-  dataKeys:
-    parsedData?.data && typeof parsedData.data === "object"
-      ? Object.keys(parsedData.data)
-      : []
-});
-
-
-      
-
-
-
-      
-
-      console.log("[WhatsApp] Incoming browser message:", {
-  origin: event.origin,
-  dataType: typeof event.data,
-  isWhatsAppEvent:
-    typeof event.data === "string"
-      ? event.data.includes("WA_EMBEDDED_SIGNUP")
-      : event.data?.type === "WA_EMBEDDED_SIGNUP"
-});
-
-  
-      const hostname = (() => {
-        try {
-          return new URL(event.origin).hostname;
-        } catch {
-          return "";
-        }
-      })();
-
-      if (
-        hostname !== "facebook.com" &&
-        !hostname.endsWith(".facebook.com")
-      ) {
+    if (typeof message === "string") {
+      try {
+        message = JSON.parse(message);
+      } catch {
         return;
       }
+    }
 
-      let message = event.data;
+    if (
+      !message ||
+      message.type !== "WA_EMBEDDED_SIGNUP" ||
+      !active
+    ) {
+      return;
+    }
 
-      if (typeof message === "string") {
-        try {
-          message = JSON.parse(message);
-        } catch {
-          return;
-        }
-      }
-
-      if (
-        !message ||
-        message.type !== "WA_EMBEDDED_SIGNUP" ||
-        !active
-      ) {
-        return;
-      }
-
-
-      console.log("[WhatsApp] Signup event:", {
-  event: message.event,
-  hasWabaId: !!message.data?.waba_id,
-  hasPhoneNumberId: !!message.data?.phone_number_id,
-  currentStep: message.data?.current_step,
-  error: message.data?.error_message
-});
-
-      
-
-      if (message.event === "FINISH") {
-        const data = message.data || {};
-
-        if (!data.waba_id || !data.phone_number_id) {
-          notifyUser(
-            "Meta did not return the WhatsApp account details. Please try again."
-          );
-          reset();
-          return;
-        }
-
-        pendingSession = data;
-        completeIfReady();
-        return;
-      }
-
-      if (message.event === "CANCEL") {
-        console.info(
-          "WhatsApp signup cancelled:",
-          message.data
-        );
-
-        notifyUser("WhatsApp account connection was cancelled.");
-        reset();
-        return;
-      }
-
-      if (message.event === "ERROR") {
-        console.error(
-          "WhatsApp Embedded Signup error:",
-          message.data
-        );
-
-        notifyUser(
-          "Meta reported an error during WhatsApp signup. Please try again."
-        );
-        reset();
-      }
+    console.log("[WhatsApp] Signup event:", {
+      event: message.event,
+      hasWabaId: !!message.data?.waba_id,
+      hasPhoneNumberId: !!message.data?.phone_number_id,
+      currentStep: message.data?.current_step,
+      error: message.data?.error_message
     });
 
-    window.__orderflowWhatsAppListenerAdded = true;
-  }
+    if (message.event === "FINISH") {
+      const data = message.data || {};
+
+      if (!data.waba_id || !data.phone_number_id) {
+        notifyUser(
+          "Meta did not return the WhatsApp account details. Please try again."
+        );
+        reset();
+        return;
+      }
+
+      pendingSession = data;
+      completeIfReady();
+      return;
+    }
+
+    if (message.event === "CANCEL") {
+      notifyUser("WhatsApp account connection was cancelled.");
+      reset();
+      return;
+    }
+
+    if (message.event === "ERROR") {
+      console.error("WhatsApp Embedded Signup error:", message.data);
+      notifyUser(
+        "Meta reported an error during WhatsApp signup. Please try again."
+      );
+      reset();
+    }
+  });
+
+  window.__orderflowWhatsAppListenerAdded = true;
+}
+
+
+  
 
   async function start(connectButton) {
     if (active) return;
