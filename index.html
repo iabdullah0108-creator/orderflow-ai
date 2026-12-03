@@ -16312,6 +16312,10 @@ async function start(connectButton) {
 
     window.FB.login(
       (response) => {
+
+        console.log("[WhatsApp] FB.login callback:", response);
+
+        
         if (!active) return;
 
         const code = response?.authResponse?.code;
