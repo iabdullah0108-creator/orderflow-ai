@@ -4897,6 +4897,299 @@ app.get(
 
 
 
+app.post(
+  "/api/integrations/whatsapp/complete",
+  authenticateUser,
+  async (req, res) => {
+    let connectionId = null;
+
+    try {
+      const workspace = await requireWorkspace(req, res);
+      if (!workspace) return;
+
+      const { code, wabaId, phoneNumberId, businessId } =
+        req.body || {};
+
+      if (
+        typeof code !== "string" ||
+        !code ||
+        typeof wabaId !== "string" ||
+        !wabaId ||
+        typeof phoneNumberId !== "string" ||
+        !phoneNumberId
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: "WhatsApp signup information is incomplete."
+        });
+      }
+
+      const appId = process.env.META_APP_ID;
+      const appSecret = process.env.META_APP_SECRET;
+
+      if (!appId || !appSecret) {
+        throw new Error("Meta app credentials are not configured.");
+      }
+
+      const graphVersion = "v27.0";
+      const graphBase =
+        `https://graph.facebook.com/${graphVersion}`;
+
+      // Exchange the short-lived Embedded Signup code.
+      const tokenUrl = new URL(
+        `${graphBase}/oauth/access_token`
+      );
+
+      tokenUrl.search = new URLSearchParams({
+        client_id: appId,
+        client_secret: appSecret,
+        code
+      }).toString();
+
+      const tokenResponse = await fetch(tokenUrl.toString());
+      const tokenData = await tokenResponse.json();
+
+      if (!tokenResponse.ok || !tokenData.access_token) {
+        console.error(
+          "WhatsApp authorization code exchange failed:",
+          tokenData.error?.message || tokenResponse.status
+        );
+
+        return res.status(400).json({
+          success: false,
+          error: "Meta could not authorize this WhatsApp account. Please try connecting again."
+        });
+      }
+
+      const accessToken = tokenData.access_token;
+
+      // Verify that the selected phone number belongs to this WABA.
+      const phoneUrl = new URL(
+        `${graphBase}/${encodeURIComponent(wabaId)}/phone_numbers`
+      );
+
+      phoneUrl.search = new URLSearchParams({
+        fields: "id,display_phone_number,verified_name",
+        limit: "100"
+      }).toString();
+
+      const phoneResponse = await fetch(phoneUrl.toString(), {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      });
+
+      const phoneData = await phoneResponse.json();
+
+      if (!phoneResponse.ok) {
+        console.error(
+          "WhatsApp phone verification failed:",
+          phoneData.error?.message || phoneResponse.status
+        );
+
+        throw new Error("Could not verify the WhatsApp phone number.");
+      }
+
+      const phone = (phoneData.data || []).find(
+        item => item.id === phoneNumberId
+      );
+
+      if (!phone) {
+        throw new Error(
+          "The selected phone number does not belong to the authorized WhatsApp account."
+        );
+      }
+
+      // Subscribe our Meta app to this customer's WABA.
+      const subscribeResponse = await fetch(
+        `${graphBase}/${encodeURIComponent(wabaId)}/subscribed_apps`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`
+          }
+        }
+      );
+
+      const subscribeData = await subscribeResponse.json();
+
+      if (!subscribeResponse.ok || subscribeData.success !== true) {
+        console.error(
+          "WhatsApp WABA subscription failed:",
+          subscribeData.error?.message || subscribeResponse.status
+        );
+
+        throw new Error("Could not subscribe to WhatsApp webhooks.");
+      }
+
+      const displayName =
+        phone.verified_name ||
+        phone.display_phone_number ||
+        phoneNumberId;
+
+      // Preserve existing connection metadata.
+      const { data: existingConnection, error: existingError } =
+        await supabase
+          .from("provider_connections")
+          .select("metadata")
+          .eq("workspace_id", workspace.id)
+          .eq("channel", "whatsapp")
+          .eq("external_account_id", phoneNumberId)
+          .maybeSingle();
+
+      if (existingError) {
+        throw new Error("Could not retrieve existing WhatsApp connection.");
+      }
+
+      const existingMetadata =
+        existingConnection?.metadata &&
+        typeof existingConnection.metadata === "object" &&
+        !Array.isArray(existingConnection.metadata)
+          ? existingConnection.metadata
+          : {};
+
+      const metadata = {
+        ...existingMetadata,
+        waba_id: wabaId,
+        phone_number_id: phoneNumberId,
+        business_id: businessId || null,
+        verified_name: phone.verified_name || null,
+        display_phone_number: phone.display_phone_number || null,
+        graph_api_version: graphVersion,
+        login_method: "embedded_signup"
+      };
+
+      // Save the connection as pending until credentials are stored.
+      const { data: connection, error: connectionError } =
+        await supabase
+          .from("provider_connections")
+          .upsert(
+            {
+              workspace_id: workspace.id,
+              channel: "whatsapp",
+              external_account_id: phoneNumberId,
+              display_name: displayName,
+              status: "pending",
+              last_error: null,
+              metadata,
+              connected_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            },
+            {
+              onConflict:
+                "workspace_id,channel,external_account_id"
+            }
+          )
+          .select("id")
+          .single();
+
+      if (connectionError || !connection) {
+        console.error(
+          "WhatsApp connection storage failed:",
+          connectionError?.message
+        );
+
+        throw new Error("Could not save WhatsApp connection.");
+      }
+
+      connectionId = connection.id;
+
+      const expiresIn = Number(tokenData.expires_in);
+
+      const tokenExpiresAt =
+        Number.isFinite(expiresIn) && expiresIn > 0
+          ? new Date(
+              Date.now() + expiresIn * 1000
+            ).toISOString()
+          : null;
+
+      // Encrypt and store the customer's access token.
+      const { error: credentialsError } = await supabase
+        .from("provider_credentials")
+        .upsert(
+          {
+            workspace_id: workspace.id,
+            provider_connection_id: connection.id,
+            access_token_encrypted: encryptToken(accessToken),
+            refresh_token_encrypted: null,
+            token_expires_at: tokenExpiresAt,
+            scopes: [
+              "whatsapp_business_management",
+              "whatsapp_business_messaging"
+            ],
+            updated_at: new Date().toISOString()
+          },
+          {
+            onConflict: "provider_connection_id"
+          }
+        );
+
+      if (credentialsError) {
+        console.error(
+          "WhatsApp credential storage failed:",
+          credentialsError.message
+        );
+
+        throw new Error("Could not securely save WhatsApp credentials.");
+      }
+
+      // Mark connected only after credentials are saved.
+      const { error: statusError } = await supabase
+        .from("provider_connections")
+        .update({
+          status: "connected",
+          last_error: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", connection.id)
+        .eq("workspace_id", workspace.id);
+
+      if (statusError) {
+        throw new Error("Could not finalize WhatsApp connection.");
+      }
+
+      return res.json({
+        success: true,
+        message: "WhatsApp Business account connected successfully.",
+        connection: {
+          id: connection.id,
+          display_name: displayName,
+          phone_number_id: phoneNumberId
+        }
+      });
+
+    } catch (error) {
+      console.error(
+        "WhatsApp signup completion failed:",
+        error.message
+      );
+
+      if (connectionId) {
+        await supabase
+          .from("provider_connections")
+          .update({
+            status: "error",
+            last_error: "WhatsApp connection setup failed.",
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", connectionId);
+      }
+
+      return res.status(500).json({
+        success: false,
+        error: "WhatsApp connection could not be completed. Please try again."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
+
 
 
 
