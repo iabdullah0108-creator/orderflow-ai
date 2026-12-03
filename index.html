@@ -16271,71 +16271,54 @@ if (!window.__orderflowWhatsAppListenerAdded) {
 
   
 
-  async function start(connectButton) {
-    if (active) return;
 
-    button = connectButton;
-    active = true;
+async function start(connectButton) {
+  if (active) return;
 
-    if (button) {
-      button.disabled = true;
-      button.textContent = "Connecting…";
+  button = connectButton;
+  active = true;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Connecting…";
+  }
+
+  try {
+    const config = await api(
+      "/api/integrations/whatsapp/config"
+    );
+
+    console.log("[WhatsApp] Launch configuration:", {
+      sdkAppId: "1096078640101474",
+      serverAppId: config.appId,
+      configId: config.configId,
+      appIdMatches: config.appId === "1096078640101474"
+    });
+
+    if (!config.appId || !config.configId) {
+      throw new Error(
+        "WhatsApp Embedded Signup configuration is incomplete."
+      );
     }
 
-    try {
-      const config = await api(
-        "/api/integrations/whatsapp/config"
+    if (
+      !window.FB ||
+      typeof window.FB.login !== "function"
+    ) {
+      throw new Error(
+        "Meta SDK is not loaded. Please refresh the page and try again."
       );
+    }
 
-
-
-      console.log("[WhatsApp] Launch configuration:", {
-  sdkAppId: "1096078640101474",
-  serverAppId: config.appId,
-  configId: config.configId,
-  appIdMatches: config.appId === "1096078640101474"
-});
-
-      
-      
-      
-
-      if (!config.appId || !config.configId) {
-        throw new Error(
-          "WhatsApp Embedded Signup configuration is incomplete."
-        );
-      }
-
-      if (
-        !window.FB ||
-        typeof window.FB.login !== "function"
-      ) {
-        throw new Error(
-          "Meta SDK is not loaded. Please refresh the page and try again."
-        );
-      }
-
-      window.FB.login(response => {
-
-
-        console.log("[WhatsApp] Facebook callback:", {
-  status: response?.status,
-  hasAuthResponse: !!response?.authResponse,
-  hasCode: !!response?.authResponse?.code,
-  error: response?.error?.message || null
-});
-
-        
-
-        
+    window.FB.login(
+      (response) => {
         if (!active) return;
 
         const code = response?.authResponse?.code;
 
         if (!code) {
           console.error(
-            "Meta login did not return an authorization code:",
-            response
+            "Meta login did not return an authorization code."
           );
 
           notifyUser(
@@ -16348,27 +16331,29 @@ if (!window.__orderflowWhatsAppListenerAdded) {
 
         pendingCode = code;
         completeIfReady();
+      },
+      {
+        config_id: config.configId,
+        response_type: "code",
+        override_default_response_type: true,
+        extras: {}
+      }
+    );
 
-      }, {
-          config_id: config.configId,
-          auth_type: "rerequest",
-          response_type: "code",
-          override_default_response_type: true,
-          extras: {
-            setup: {}
-          }
-      });
+  } catch (error) {
+    console.error(
+      "WhatsApp signup could not start:",
+      error
+    );
 
-    } catch (error) {
-      console.error("WhatsApp signup could not start:", error);
+    notifyUser(
+      "WhatsApp connection could not start: " + error.message
+    );
 
-      notifyUser(
-        "WhatsApp connection could not start: " + error.message
-      );
-
-      reset();
-    }
+    reset();
   }
+}
+
 
   return { start };
 })();
