@@ -4851,6 +4851,53 @@ app.get(
 
 
 
+app.get(
+  "/api/integrations/whatsapp/config",
+  authenticateUser,
+  async (req, res) => {
+    try {
+      const workspace = await requireWorkspace(req, res);
+      if (!workspace) return;
+
+      const appId = process.env.META_APP_ID;
+      const configId = process.env.META_WHATSAPP_CONFIG_ID;
+
+      if (!appId || !configId) {
+        return res.status(500).json({
+          success: false,
+          error: "WhatsApp Embedded Signup is not configured."
+        });
+      }
+
+      return res.json({
+        success: true,
+        appId,
+        configId,
+        graphApiVersion: "v27.0"
+      });
+
+    } catch (error) {
+      console.error(
+        "WhatsApp configuration request failed:",
+        error.message
+      );
+
+      return res.status(500).json({
+        success: false,
+        error: "Could not load WhatsApp configuration."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
 
 
 
