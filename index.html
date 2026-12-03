@@ -16313,7 +16313,12 @@ async function start(connectButton) {
     window.FB.login(
       (response) => {
 
-        console.log("[WhatsApp] FB.login callback:", response);
+        console.log("[WhatsApp] Callback diagnostics:", {
+  status: response?.status,
+  hasAuthResponse: !!response?.authResponse,
+  hasCode: !!response?.authResponse?.code,
+  authResponseKeys: Object.keys(response?.authResponse || {})
+});
 
         
         if (!active) return;
