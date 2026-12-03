@@ -16223,6 +16223,17 @@ const whatsappEmbeddedSignup = (() => {
         return;
       }
 
+
+      console.log("[WhatsApp] Signup event:", {
+  event: message.event,
+  hasWabaId: !!message.data?.waba_id,
+  hasPhoneNumberId: !!message.data?.phone_number_id,
+  currentStep: message.data?.current_step,
+  error: message.data?.error_message
+});
+
+      
+
       if (message.event === "FINISH") {
         const data = message.data || {};
 
@@ -16298,6 +16309,18 @@ const whatsappEmbeddedSignup = (() => {
       }
 
       window.FB.login(response => {
+
+
+        console.log("[WhatsApp] Facebook callback:", {
+  status: response?.status,
+  hasAuthResponse: !!response?.authResponse,
+  hasCode: !!response?.authResponse?.code,
+  error: response?.error?.message || null
+});
+
+        
+
+        
         if (!active) return;
 
         const code = response?.authResponse?.code;
@@ -16320,12 +16343,13 @@ const whatsappEmbeddedSignup = (() => {
         completeIfReady();
 
       }, {
-        config_id: config.configId,
-        response_type: "code",
-        override_default_response_type: true,
-        extras: {
-          setup: {}
-        }
+          config_id: config.configId,
+          auth_type: "rerequest",
+          response_type: "code",
+          override_default_response_type: true,
+          extras: {
+            setup: {}
+          }
       });
 
     } catch (error) {
