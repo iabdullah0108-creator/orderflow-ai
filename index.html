@@ -16120,6 +16120,236 @@ function channelKey(value) {
 
 
 
+
+
+  
+const whatsappEmbeddedSignup = (() => {
+  let active = false;
+  let pendingCode = null;
+  let pendingSession = null;
+  let completing = false;
+  let button = null;
+
+  function reset() {
+    active = false;
+    pendingCode = null;
+    pendingSession = null;
+    completing = false;
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Connect WhatsApp";
+    }
+
+    button = null;
+  }
+
+  async function completeIfReady() {
+    if (
+      !active ||
+      completing ||
+      !pendingCode ||
+      !pendingSession
+    ) {
+      return;
+    }
+
+    completing = true;
+
+    try {
+      const result = await api(
+        "/api/integrations/whatsapp/complete",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            code: pendingCode,
+            wabaId: pendingSession.waba_id,
+            phoneNumberId: pendingSession.phone_number_id,
+            businessId: pendingSession.business_id || null
+          })
+        }
+      );
+
+      await refreshConnectionStatus();
+
+      notifyUser(
+        result.message ||
+        "WhatsApp Business account connected successfully."
+      );
+
+    } catch (error) {
+      console.error("WhatsApp connection failed:", error);
+      notifyUser(
+        "WhatsApp connection failed: " + error.message
+      );
+    } finally {
+      reset();
+    }
+  }
+
+  // Listen for Meta Embedded Signup session events.
+  if (!window.__orderflowWhatsAppListenerAdded) {
+    window.addEventListener("message", event => {
+      const hostname = (() => {
+        try {
+          return new URL(event.origin).hostname;
+        } catch {
+          return "";
+        }
+      })();
+
+      if (
+        hostname !== "facebook.com" &&
+        !hostname.endsWith(".facebook.com")
+      ) {
+        return;
+      }
+
+      let message = event.data;
+
+      if (typeof message === "string") {
+        try {
+          message = JSON.parse(message);
+        } catch {
+          return;
+        }
+      }
+
+      if (
+        !message ||
+        message.type !== "WA_EMBEDDED_SIGNUP" ||
+        !active
+      ) {
+        return;
+      }
+
+      if (message.event === "FINISH") {
+        const data = message.data || {};
+
+        if (!data.waba_id || !data.phone_number_id) {
+          notifyUser(
+            "Meta did not return the WhatsApp account details. Please try again."
+          );
+          reset();
+          return;
+        }
+
+        pendingSession = data;
+        completeIfReady();
+        return;
+      }
+
+      if (message.event === "CANCEL") {
+        console.info(
+          "WhatsApp signup cancelled:",
+          message.data
+        );
+
+        notifyUser("WhatsApp account connection was cancelled.");
+        reset();
+        return;
+      }
+
+      if (message.event === "ERROR") {
+        console.error(
+          "WhatsApp Embedded Signup error:",
+          message.data
+        );
+
+        notifyUser(
+          "Meta reported an error during WhatsApp signup. Please try again."
+        );
+        reset();
+      }
+    });
+
+    window.__orderflowWhatsAppListenerAdded = true;
+  }
+
+  async function start(connectButton) {
+    if (active) return;
+
+    button = connectButton;
+    active = true;
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Connecting…";
+    }
+
+    try {
+      const config = await api(
+        "/api/integrations/whatsapp/config"
+      );
+
+      if (!config.appId || !config.configId) {
+        throw new Error(
+          "WhatsApp Embedded Signup configuration is incomplete."
+        );
+      }
+
+      if (
+        !window.FB ||
+        typeof window.FB.login !== "function"
+      ) {
+        throw new Error(
+          "Meta SDK is not loaded. Please refresh the page and try again."
+        );
+      }
+
+      window.FB.login(response => {
+        if (!active) return;
+
+        const code = response?.authResponse?.code;
+
+        if (!code) {
+          console.error(
+            "Meta login did not return an authorization code:",
+            response
+          );
+
+          notifyUser(
+            "Meta authorization was not completed. Please try again."
+          );
+
+          reset();
+          return;
+        }
+
+        pendingCode = code;
+        completeIfReady();
+
+      }, {
+        config_id: config.configId,
+        response_type: "code",
+        override_default_response_type: true,
+        extras: {
+          setup: {}
+        }
+      });
+
+    } catch (error) {
+      console.error("WhatsApp signup could not start:", error);
+
+      notifyUser(
+        "WhatsApp connection could not start: " + error.message
+      );
+
+      reset();
+    }
+  }
+
+  return { start };
+})();
+
+
+
+  
+
+  
+
+
+
   
 async function showConnectInfo(channel) {
   const c = CHANNELS[channel];
@@ -16186,18 +16416,115 @@ async function showConnectInfo(channel) {
     return;
   }
 
-  const docs = {
-    whatsapp: "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
-  };
+  if (channel === "whatsapp") {
+    const button = document.querySelector(
+      '[data-connect-channel="whatsapp"]'
+    );
 
-  notifyUser(
-    `${c.label} connection is not implemented yet. No account has been connected.`
-  );
+    await whatsappEmbeddedSignup.start(button);
+    return;
+  }
 
-  if (docs[channel]) {
-    window.open(docs[channel], "_blank", "noopener,noreferrer");
+  if (c) {
+    notifyUser(
+      `${c.label} connection is not implemented yet.`
+    );
   }
 }
+
+
+
+
+  
+
+
+
+
+  
+
+
+  
+
+
+
+  
+// async function showConnectInfo(channel) {
+//   const c = CHANNELS[channel];
+
+//   if (channel === "gmail") {
+//     const button = document.querySelector(
+//       '[data-connect-channel="gmail"]'
+//     );
+
+//     try {
+//       if (button) {
+//         button.disabled = true;
+//         button.textContent = "Connecting…";
+//       }
+
+//       const data = await api("/api/integrations/gmail/connect");
+
+//       if (!data.url) {
+//         throw new Error("Google authorization URL was not returned.");
+//       }
+
+//       window.location.href = data.url;
+//       return;
+//     } catch (error) {
+//       notifyUser("Gmail connection could not start: " + error.message);
+//     } finally {
+//       if (button) {
+//         button.disabled = false;
+//         button.textContent = "Connect Gmail";
+//       }
+//     }
+
+//     return;
+//   }
+
+//   if (channel === "instagram") {
+//     const button = document.querySelector(
+//       '[data-connect-channel="instagram"]'
+//     );
+
+//     try {
+//       if (button) {
+//         button.disabled = true;
+//         button.textContent = "Connecting…";
+//       }
+
+//       const data = await api("/api/integrations/instagram/connect");
+
+//       if (!data.url) {
+//         throw new Error("Instagram authorization URL was not returned.");
+//       }
+
+//       window.location.href = data.url;
+//       return;
+//     } catch (error) {
+//       notifyUser("Instagram connection could not start: " + error.message);
+//     } finally {
+//       if (button) {
+//         button.disabled = false;
+//         button.textContent = "Connect Instagram";
+//       }
+//     }
+
+//     return;
+//   }
+
+//   const docs = {
+//     whatsapp: "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
+//   };
+
+//   notifyUser(
+//     `${c.label} connection is not implemented yet. No account has been connected.`
+//   );
+
+//   if (docs[channel]) {
+//     window.open(docs[channel], "_blank", "noopener,noreferrer");
+//   }
+// }
 
 
   
