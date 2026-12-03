@@ -16287,6 +16287,19 @@ if (!window.__orderflowWhatsAppListenerAdded) {
         "/api/integrations/whatsapp/config"
       );
 
+
+
+      console.log("[WhatsApp] Launch configuration:", {
+  sdkAppId: "1096078640101474",
+  serverAppId: config.appId,
+  configId: config.configId,
+  appIdMatches: config.appId === "1096078640101474"
+});
+
+      
+      
+      
+
       if (!config.appId || !config.configId) {
         throw new Error(
           "WhatsApp Embedded Signup configuration is incomplete."
