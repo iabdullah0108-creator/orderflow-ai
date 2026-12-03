@@ -16190,6 +16190,17 @@ const whatsappEmbeddedSignup = (() => {
   // Listen for Meta Embedded Signup session events.
   if (!window.__orderflowWhatsAppListenerAdded) {
     window.addEventListener("message", event => {
+
+      console.log("[WhatsApp] Incoming browser message:", {
+  origin: event.origin,
+  dataType: typeof event.data,
+  isWhatsAppEvent:
+    typeof event.data === "string"
+      ? event.data.includes("WA_EMBEDDED_SIGNUP")
+      : event.data?.type === "WA_EMBEDDED_SIGNUP"
+});
+
+  
       const hostname = (() => {
         try {
           return new URL(event.origin).hostname;
