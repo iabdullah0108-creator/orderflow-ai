@@ -8228,8 +8228,8 @@ button.btn-approve {
     <div class="sidebar-bottom">
       <div class="plan-card">
         <strong>Your AI workspace</strong>
-        <p>Prototype mode is active. No real customer messages are connected.</p>
-        <span class="pill purple">Demo environment</span>
+        <p>Connect Gmail, WhatsApp or Instagram in Settings to receive customer messages and reply with AI help.</p>
+        <span class="pill green">Live workspace</span>
       </div>
     </div>
   </aside>
@@ -8274,32 +8274,23 @@ button.btn-approve {
     </header>
 
     <div class="content">
-      <div class="demo-note"><strong>Prototype only.</strong> AI drafts and actions are simulated in your browser. Nothing is sent to customers, and order updates are not saved to a real database.</div>
+      <div class="demo-note"><strong>You stay in control.</strong> The AI prepares drafts and flags sensitive requests. Nothing is sent to a customer until you review and approve it.</div>
 
       <section class="view" id="view-overview">
-        <div class="page-heading"><div><div class="eyebrow">Business overview</div><h1>Good afternoon 👋</h1><p class="subtitle">Here's what's happening in your demo workspace.</p></div><button class="btn btn-primary" onclick="showView('inbox')">Open Smart Inbox</button></div>
-        <div class="metrics">
-          <div class="metric"><div class="metric-top">Total orders <span class="mi"><span class="ico ico-orders"></span></span></div><div class="metric-number" id="metric-orders">128</div><div class="metric-foot"><span>↑ 12%</span> vs. last period (demo)</div></div>
-          <div class="metric"><div class="metric-top">Revenue <span class="mi"><span class="ico ico-trend"></span></span></div><div class="metric-number">Rs. 284k</div><div class="metric-foot"><span>↑ 8.4%</span> vs. last period (demo)</div></div>
-          <div class="metric"><div class="metric-top">Inbox conversations <span class="mi"><span class="ico ico-inbox"></span></span></div><div class="metric-number" id="metric-inbox">6</div><div class="metric-foot">Across all demo channels</div></div>
-          <div class="metric"><div class="metric-top">Needs human review <span class="mi"><span class="ico ico-approvals"></span></span></div><div class="metric-number" id="metric-approval">2</div><div class="metric-foot">Sensitive or uncertain cases</div></div>
-        </div>
+        <div class="page-heading"><div><div class="eyebrow">Business overview</div><h1 id="ov-greeting">Welcome back</h1><p class="subtitle">Here's how your business is doing.</p></div><button class="btn btn-primary" onclick="showView('inbox')">Open Smart Inbox</button></div>
+        <div class="metrics ofx-metrics" id="ov-metrics"></div>
         <div class="dashboard-grid">
-          <div class="panel"><div class="panel-heading"><h2>Order activity</h2><span class="pill purple">Illustrative data</span></div><div class="chart">
-            <div class="bar-col"><div class="bar" style="height:35%"></div>Mon</div><div class="bar-col"><div class="bar" style="height:52%"></div>Tue</div><div class="bar-col"><div class="bar" style="height:44%"></div>Wed</div><div class="bar-col"><div class="bar" style="height:76%"></div>Thu</div><div class="bar-col"><div class="bar" style="height:58%"></div>Fri</div><div class="bar-col"><div class="bar" style="height:90%"></div>Sat</div><div class="bar-col"><div class="bar" style="height:68%"></div>Sun</div>
-          </div></div>
-          <div class="panel"><div class="panel-heading"><h2>Recent activity</h2></div><div class="activity">
-            <div class="activity-item"><div class="activity-icon"><span class="ico ico-sparkles"></span></div><p>AI drafted a delivery reply<small>Smart Inbox · Demo event</small></p></div>
-            <div class="activity-item"><div class="activity-icon"><span class="ico ico-approvals"></span></div><p>Refund request flagged for review<small>Approval Queue · Demo event</small></p></div>
-            <div class="activity-item"><div class="activity-icon"><span class="ico ico-orders"></span></div><p>Order #OF-1042 created<small>Orders · Fictional record</small></p></div>
-          </div></div>
+          <div class="panel"><div class="panel-heading"><h2>Order activity</h2><span class="pill purple">Last 7 days</span></div><div id="ov-chart" class="ofx-chart-host"><div class="ofx-empty">Loading your orders…</div></div></div>
+          <div class="panel"><div class="panel-heading"><h2>Recent activity</h2></div><div class="activity" id="ov-activity"><div class="ofx-empty">Loading activity…</div></div></div>
         </div>
+        <div class="panel ofx-channels-panel"><div class="panel-heading"><h2>Connected channels</h2><button class="btn btn-soft" type="button" onclick="showView('inbox')">Manage channels</button></div><div class="ofx-channels" id="ov-channels"></div></div>
+        <span hidden id="metric-orders"></span><span hidden id="metric-inbox"></span><span hidden id="metric-approval"></span>
       </section>
 
       <section class="view active" id="view-inbox">
         <div class="page-heading">
           <div><div class="eyebrow">Customer communications</div><h1>Smart Inbox</h1><p class="subtitle">Understand messages, prepare replies, and route sensitive cases to a human.</p></div>
-          <button class="btn btn-primary" id="new-message-btn">Demo conversation</button>
+          <button class="btn btn-primary" id="new-message-btn">Test conversation</button>
         </div>
         <div class="inbox-layout">
           <div class="inbox-list">
@@ -8318,12 +8309,12 @@ button.btn-approve {
 
           <div class="chat-panel">
             <div class="chat-header">
-              <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp · Demo</small></div></div>
+              <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp</small></div></div>
               <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read"><span class="ico ico-check"></span></button><button class="icon-btn" id="resolve-btn" title="Resolve conversation" aria-label="Resolve conversation"><span class="ico ico-checks"></span></button></div>
             </div>
             <div class="messages" id="messages"><div class="empty-state">Choose a conversation to view messages.</div></div>
             <div class="composer">
-              <div class="composer-label"><span>Reply composer</span><span class="pill purple">Simulated AI</span></div>
+              <div class="composer-label"><span>Reply composer</span><span class="pill purple">AI assistant</span></div>
               <textarea id="reply-draft" placeholder="Generate a draft or write a reply..." aria-label="Reply draft"></textarea>
               <div class="composer-actions">
                 <button class="btn btn-soft" id="draft-btn">Generate draft</button>
@@ -8343,25 +8334,25 @@ button.btn-approve {
 
           <aside class="details-panel">
             <div class="details-section">
-              <div class="details-title"><h3>Customer details</h3><span class="pill">Demo</span></div>
+              <div class="details-title"><h3>Customer details</h3><span class="pill">Profile</span></div>
               <div class="detail-row"><span>Customer</span><span id="detail-name">Sarah Ahmed</span></div>
               <div class="detail-row"><span>Channel</span><span id="detail-channel">WhatsApp</span></div>
               <div class="detail-row"><span>Customer status</span><span id="detail-customer-status">Returning</span></div>
               <div class="detail-row"><span>Last order</span><span id="detail-order">#OF-1042</span></div>
             </div>
             <div class="details-section">
-              <div class="details-title"><h3>Intent detection</h3><span class="pill purple">Simulated</span></div>
+              <div class="details-title"><h3>Intent detection</h3><span class="pill purple">AI</span></div>
               <div class="detail-row"><span>Category</span><span id="detail-intent">Delivery question</span></div>
               <div class="detail-row"><span>Priority</span><span id="detail-priority">Normal</span></div>
               <div class="detail-row"><span>Confidence</span><span id="detail-confidence">High</span></div>
-              <div class="ai-card" id="intent-explanation"><strong>✧ Suggested next step</strong>Generate a reply using the sample business policies.</div>
+              <div class="ai-card" id="intent-explanation"><strong>✧ Suggested next step</strong>Generate a reply using your business knowledge.</div>
             </div>
             <div class="details-section">
               <div class="details-title"><h3>Linked order</h3><span class="pill" id="order-status">In transit</span></div>
               <div class="detail-row"><span>Order ID</span><span id="linked-order-id">#OF-1042</span></div>
               <div class="detail-row"><span>Items</span><span id="linked-order-items">2 items</span></div>
               <div class="detail-row"><span>Amount</span><span id="linked-order-amount">Rs. 4,500</span></div>
-              <button class="btn" style="width:100%;margin-top:6px" id="view-order-btn">View demo order</button>
+              <button class="btn" style="width:100%;margin-top:6px" id="view-order-btn">View linked order</button>
             </div>
           </aside>
         </div>
@@ -8441,7 +8432,7 @@ button.btn-approve {
 
 
 
-        <p class="footer-note">No real AI model, messaging API, or order database is connected. Drafts use simple demo rules and sample policies. Review sensitive requests before taking action in a real product.</p>
+        <p class="footer-note">AI suggestions are drafts. Always review sensitive requests such as refunds, cancellations and complaints before taking action.</p>
       </section>
 
       
@@ -8677,7 +8668,21 @@ button.btn-approve {
     <div class="of-record-empty">Your invoices will appear here.</div>
   </div>
 </section>
-      <section class="view" id="view-analytics"><div class="page-heading"><div><div class="eyebrow">Business insights</div><h1>Analytics</h1><p class="subtitle">Illustrative metrics only; not connected to real business data.</p></div></div><div class="metrics"><div class="metric"><div class="metric-top">Demo conversations</div><div class="metric-number" id="analytics-conversations">6</div></div><div class="metric"><div class="metric-top">Pending reviews</div><div class="metric-number" id="analytics-reviews">2</div></div><div class="metric"><div class="metric-top">Resolved demos</div><div class="metric-number" id="analytics-resolved">0</div></div><div class="metric"><div class="metric-top">Drafts prepared</div><div class="metric-number" id="analytics-drafts">0</div></div></div></section>
+      <section class="view" id="view-analytics">
+        <div class="page-heading"><div><div class="eyebrow">Business insights</div><h1>Analytics</h1><p class="subtitle">Live numbers from your orders, conversations and AI usage.</p></div>
+          <div class="ofx-toolbar"><div class="ofx-seg" id="an-range" role="group" aria-label="Date range"><button type="button" data-range="7">7 days</button><button type="button" data-range="30" class="active">30 days</button><button type="button" data-range="90">90 days</button></div><button class="btn btn-soft" type="button" id="an-refresh">Refresh</button></div></div>
+        <div class="ofx-kpis" id="an-kpis"><div class="ofx-empty">Loading analytics…</div></div>
+        <div class="ofx-grid-2">
+          <div class="panel"><div class="panel-heading"><h2 id="an-trend-title">Orders over time</h2><div class="ofx-seg small" id="an-trend-tabs"><button type="button" data-trend="orders" class="active">Orders</button><button type="button" data-trend="revenue">Revenue</button><button type="button" data-trend="convs">Conversations</button></div></div><div id="an-trend" class="ofx-chart-host"></div></div>
+          <div class="panel"><div class="panel-heading"><h2>Conversations by channel</h2></div><div id="an-channels"></div></div>
+        </div>
+        <div class="ofx-grid-3">
+          <div class="panel"><div class="panel-heading"><h2>Order status</h2></div><div id="an-status"></div></div>
+          <div class="panel"><div class="panel-heading"><h2>Human review</h2><span class="pill orange" id="an-review-pill">Safety net</span></div><div id="an-review"></div></div>
+          <div class="panel"><div class="panel-heading"><h2>AI &amp; plan usage</h2><span class="pill purple" id="an-plan-pill">This period</span></div><div id="an-usage"></div></div>
+        </div>
+        <span hidden id="analytics-conversations"></span><span hidden id="analytics-reviews"></span><span hidden id="analytics-resolved"></span><span hidden id="analytics-drafts"></span>
+      </section>
 
 
 
@@ -9176,7 +9181,7 @@ button.btn-approve {
 
 
 
-      <section class="view" id="view-settings"><div class="page-heading"><div><div class="eyebrow">Workspace preferences</div><h1>Settings</h1><p class="subtitle">Prototype configuration and future automation controls.</p></div></div><div class="panel"><h2>Automation mode</h2><p class="subtitle" style="margin:8px 0 16px">Live sending is not enabled in this prototype.</p><div class="detail-row"><span>Reply mode</span><span>Draft only</span></div><div class="detail-row"><span>Human review for refunds</span><span class="pill green">Required by design</span></div><div class="detail-row"><span>Live integrations</span><span class="pill orange">Not connected</span></div><div class="detail-row"><span>Authentication / database</span><span class="pill orange">Not implemented</span></div></div>
+      <section class="view" id="view-settings"><div class="page-heading"><div><div class="eyebrow">Workspace preferences</div><h1>Settings</h1><p class="subtitle">Automation, channels and AI preferences for your workspace.</p></div></div><div class="panel"><h2>Automation mode</h2><p class="subtitle" style="margin:8px 0 16px">Replies are only sent after a person approves them.</p><div class="detail-row"><span>Reply mode</span><span>Draft only</span></div><div class="detail-row"><span>Human review for refunds</span><span class="pill green">Required by design</span></div><div class="detail-row"><span>Live integrations</span><span class="pill green">Gmail · WhatsApp · Instagram</span></div><div class="detail-row"><span>Authentication / database</span><span class="pill green">Secure sign-in active</span></div></div>
 
 
 
@@ -9531,7 +9536,7 @@ async function loadLiveConversations() {
         items: "—",
         amount: "—",
         unread: Number(c.unread_count || 0) > 0,
-        review: c.status === "needs_review",
+        review: c.status === "needs_review" || approvalsByConversation.has(c.id),
         resolved: c.status === "resolved",
         messages: [],
 latestMessagePreview: c.latest_message_preview || "",
@@ -9539,6 +9544,17 @@ customerEmail: c.customer_email,
         customerId: c.customer_id
       };
     });
+
+    // A conversation the person is looking at right now is already read.
+    const openNow = liveConversations.find(c => c.id === previousSelectedId);
+    if (
+      openNow && openNow.unread &&
+      document.getElementById("view-inbox")?.classList.contains("active")
+    ) {
+      openNow.unread = false;
+      openNow.unread_count = 0;
+      window.ofMarkConversationRead?.(openNow.id);
+    }
 
     conversations = liveConversations;
 
@@ -9827,7 +9843,10 @@ const preview = make("div", "convo-preview", previewText);
 
     button.addEventListener("click", async () => {
   selectedId = c.id;
+  const wasUnread = c.unread;
   c.unread = false;
+  c.unread_count = 0;
+  if (wasUnread && typeof c.id === "string") window.ofMarkConversationRead?.(c.id);
   $("reply-draft").value = "";
 
   renderInbox();
@@ -10077,7 +10096,7 @@ channelLabel.classList.remove(
     channelLabel.classList.remove(
       "gmail", "whatsapp", "instagram", "of-header-platform"
     );
-    channelLabel.textContent = c.channel + " · Demo";
+    channelLabel.textContent = c.channel;
   }
 
   // Customer details and live AI analysis
@@ -13688,9 +13707,11 @@ $("mark-read-btn").addEventListener("click",() => {
   const c = selectedConversation();
   if (!c) return;
   c.unread = false;
+  c.unread_count = 0;
+  if (typeof c.id === "string") window.ofMarkConversationRead?.(c.id);
   renderInbox();
   updateCounts();
-  notify("Marked as read in the demo.");
+  notify("Marked as read.");
 });
 
 $("resolve-btn").addEventListener("click",() => {
@@ -13705,17 +13726,17 @@ $("resolve-btn").addEventListener("click",() => {
   renderInbox();
   renderSelected();
   updateCounts();
-  notify("Conversation marked resolved in the demo.");
+  notify("Conversation marked as resolved.");
 });
 
 $("view-order-btn").addEventListener("click",() => {
   const c = selectedConversation();
   if (!c || c.order === "—") {
-    notify("There is no linked demo order for this conversation.");
+    notify("No order is linked to this conversation yet.");
     return;
   }
   showView("orders");
-  notify("Showing fictional order records.");
+  notify("Opening orders.");
 });
 
 $("inbox-search").addEventListener("input",renderInbox);
@@ -13728,7 +13749,7 @@ document.querySelectorAll("[data-filter]").forEach(button => {
 });
 
 $("new-message-btn").addEventListener("click",() => {
-  const name = "Demo Customer " + (conversations.length + 1);
+  const name = "Test Customer " + (conversations.length + 1);
   const c = {
     id:Math.max(0,...conversations.map(x=>x.id))+1,
     name,initials:"DC",channel:"Website chat",time:"now",category:"New inquiry",
@@ -13742,7 +13763,7 @@ $("new-message-btn").addEventListener("click",() => {
   renderInbox();
   renderSelected();
   updateCounts();
-  notify("Created a fictional conversation.");
+  notify("Created a local test conversation. It is not saved.");
 });
 
 
@@ -16098,7 +16119,7 @@ function channelKey(value) {
 
     const demo = document.createElement("button");
     demo.type = "button";
-    demo.textContent = "Return to demo inbox";
+    demo.textContent = "Show sample inbox";
     demo.addEventListener("click", () => {
       liveMode = false;
       selectedLive = null;
@@ -16108,7 +16129,7 @@ function channelKey(value) {
     const state = document.createElement("span");
     state.id = "orderflow-live-state";
     state.className = "of-live-state";
-    state.textContent = "Demo conversations are shown until live data is loaded.";
+    state.textContent = "Your saved conversations load automatically.";
 
     toolbar.append(live, demo, state);
     wrap.insertAdjacentElement("afterend", toolbar);
@@ -16129,6 +16150,7 @@ const whatsappEmbeddedSignup = (() => {
   let pendingSession = null;
   let completing = false;
   let button = null;
+  let pendingOnboarding = "new_number";
 
   function reset() {
     active = false;
@@ -16165,7 +16187,8 @@ const whatsappEmbeddedSignup = (() => {
             code: pendingCode,
             wabaId: pendingSession.waba_id,
             phoneNumberId: pendingSession.phone_number_id,
-            businessId: pendingSession.business_id || null
+            businessId: pendingSession.business_id || null,
+            onboarding: pendingOnboarding
           })
         }
       );
@@ -16243,7 +16266,7 @@ if (!window.__orderflowWhatsAppListenerAdded) {
       error: message.data?.error_message
     });
 
-    if (message.event === "FINISH") {
+    if (["FINISH", "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING"].includes(message.event)) {
       const data = message.data || {};
 
       if (!data.waba_id || !data.phone_number_id) {
@@ -16281,8 +16304,9 @@ if (!window.__orderflowWhatsAppListenerAdded) {
   
 
 
-async function start(connectButton) {
+async function start(connectButton, onboardingMode = "new_number") {
   if (active) return;
+  pendingOnboarding = onboardingMode === "business_app" ? "business_app" : "new_number";
 
   button = connectButton;
   active = true;
@@ -16354,11 +16378,12 @@ async function start(connectButton) {
   config_id: config.configId,
   response_type: "code",
   override_default_response_type: true,
-  extras: {
-    version: "v4",
-    sessionInfoVersion: "3",
-    featureType: "whatsapp_business_app_onboarding"
-  }
+  extras: Object.assign(
+    { setup: {}, version: "v4", sessionInfoVersion: "3" },
+    pendingOnboarding === "business_app"
+      ? { featureType: "whatsapp_business_app_onboarding" }
+      : {}
+  )
 }
     );
 
@@ -16459,7 +16484,10 @@ async function showConnectInfo(channel) {
       '[data-connect-channel="whatsapp"]'
     );
 
-    await whatsappEmbeddedSignup.start(button);
+    const waMode = await window.ofChooseWhatsAppMode();
+    if (!waMode) return;
+
+    await whatsappEmbeddedSignup.start(button, waMode);
     return;
   }
 
@@ -17156,13 +17184,13 @@ function startInboxRealtime() {
 
   function restoreDemoUI() {
     const state = $("orderflow-live-state");
-    if (state) state.textContent = "Demo conversations are shown. Live database mode is off.";
+    if (state) state.textContent = "Sample conversations are shown. Live database mode is off.";
 
     const list = $("conversation-list");
     if (list && originalListMarkup !== null) list.innerHTML = originalListMarkup;
     if (list) decorateExistingRows();
 
-    notifyUser("Returned to the original demo conversation list.");
+    notifyUser("Showing the sample conversation list.");
   }
 
 
@@ -20484,7 +20512,7 @@ document.querySelectorAll(".of-tool-toggle").forEach(btn => {
     const on = btn.getAttribute("aria-checked") !== "true";
     btn.setAttribute("aria-checked", String(on));
     btn.classList.toggle("on", on);
-    panel.hidden = !on;
+    window.ofCollapse(panel, on);
     const state = btn.querySelector(".of-switch-state");
     if (state) state.textContent = on ? "On" : "Off";
     if (on) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -20525,5 +20553,622 @@ document.querySelectorAll(".of-tool-toggle").forEach(btn => {
 
 
   
+<style id="orderflow-r5">
+/* ===================== Round 5 ===================== */
+:root { --violet:#7c5cff; --amber:#d98a06; --rose:#e5484d; }
+:root[data-theme="dark"] { --violet:#a78bfa; --amber:#f5b942; --rose:#ff7b80; }
+
+/* Gmail: same multicolour M everywhere (lists, approvals) */
+.of-list-channel-logo.gmail svg { display: none; }
+.of-list-channel-logo.gmail {
+  background: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M3%2018V6%22%20fill=%22none%22%20stroke=%22%234285F4%22%20stroke-width=%223%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M3%206L12%2013L21%206%22%20fill=%22none%22%20stroke=%22%23EA4335%22%20stroke-width=%223%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3Cpath%20d=%22M21%206V18%22%20fill=%22none%22%20stroke=%22%2334A853%22%20stroke-width=%223%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M3%2018V6%22%20fill=%22none%22%20stroke=%22%23FBBC04%22%20stroke-width=%221.2%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.aq-sub { display: flex; align-items: center; gap: 7px; }
+.aq-sub .of-list-channel-logo { flex: none; }
+
+/* Send to review = same palette as the "Human review required" card */
+#escalate-btn { background: #fff2cc !important; color: #704b00 !important; border: 1px solid #e8c96b !important; }
+#escalate-btn:hover:not(:disabled) { background: #ffeab0 !important; border-color: #dcb955 !important; }
+:root[data-theme="dark"] #escalate-btn { background: #3a3018 !important; color: #ffe39a !important; border-color: #77602b !important; }
+:root[data-theme="dark"] #escalate-btn:hover:not(:disabled) { background: #473a1c !important; border-color: #927531 !important; }
+
+/* Test connection: gentle hover, both themes */
+#ai-test-connection-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--accent-soft)); color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+/* WhatsApp connect chooser */
+.of-wa-chooser { width: min(460px, calc(100vw - 32px)); border: 1px solid var(--border); border-radius: 18px; padding: 24px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+.of-wa-chooser::backdrop { background: rgba(8,10,16,.55); backdrop-filter: blur(3px); }
+.of-wa-head h2 { margin: 0 0 6px; font-size: 20px; }
+.of-wa-head p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.of-wa-options { display: grid; gap: 10px; margin-bottom: 14px; }
+.of-wa-option { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
+.of-wa-option:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--accent-soft); }
+.of-wa-option-text { flex: 1; display: grid; gap: 4px; }
+.of-wa-option-text strong { font-size: 14.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.of-wa-option-text span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.of-wa-badge { font-size: 10.5px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--ok-soft); color: var(--ok-ink) !important; }
+.of-wa-arrow { color: var(--muted); }
+.of-wa-cancel { width: 100%; }
+
+/* ===== Overview & Analytics ===== */
+.ofx-metrics { margin-bottom: 18px; }
+.ofx-metrics .metric, .ofx-kpis .metric { position: relative; overflow: hidden; }
+.ofx-foot { display: inline-flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }
+.ofx-foot-text { color: var(--muted); }
+.ofx-delta { font-weight: 650; }
+.ofx-delta.up { color: var(--ok-ink); } .ofx-delta.down { color: var(--rose); } .ofx-delta.flat { color: var(--muted); }
+.ofx-spark { position: absolute; right: 16px; bottom: 46px; width: 84px; height: 30px; opacity: .95; pointer-events: none; --spark: var(--accent); }
+.ofx-spark-line { stroke: var(--spark); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ofx-spark-area { fill: var(--spark); opacity: .12; }
+.ofx-empty { color: var(--muted); font-size: 13.5px; text-align: center; padding: 40px 16px; border: 1px dashed var(--border); border-radius: 12px; }
+.ofx-chart-host { min-height: 200px; }
+.ofx-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.ofx-grid-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-bottom: 18px; }
+.ofx-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+.ofx-grid-2 > .panel, .ofx-grid-3 > .panel { min-width: 0; }
+.ofx-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ofx-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--surface2); border: 1px solid var(--border); }
+.ofx-seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s; }
+.ofx-seg button:hover { color: var(--text); }
+.ofx-seg button.active { background: var(--surface); color: var(--accent-ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+.ofx-seg.small button { padding: 5px 10px; font-size: 12px; }
+.ofx-bars { display: grid; grid-template-columns: 38px 1fr; gap: 8px; height: 230px; padding-bottom: 22px; }
+.ofx-axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 11px; color: var(--muted); padding: 0 0 0 0; transform: translateY(-6px); height: calc(100% + 0px); }
+.ofx-plot { position: relative; display: flex; align-items: stretch; gap: 4px; border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--border) calc(25% - 1px), var(--border) 25%); }
+.ofx-col { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.ofx-bar { width: min(70%, 34px); border-radius: 7px 7px 2px 2px; background: linear-gradient(to top, color-mix(in srgb, var(--accent) 78%, transparent), var(--accent)); transition: height .5s cubic-bezier(.2,.8,.2,1), filter .15s; min-height: 0; }
+.ofx-col:hover .ofx-bar { filter: brightness(1.12); }
+.ofx-col small { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ofx-col small.ofx-skip { visibility: hidden; }
+.ofx-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 3; display: none; flex-direction: column; gap: 2px; align-items: center; padding: 7px 10px; border-radius: 9px; background: var(--text); color: var(--bg); font-size: 12px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+.ofx-tip span { opacity: .75; font-size: 11px; }
+.ofx-col:hover { z-index: 4; } .ofx-col:hover .ofx-tip { display: flex; }
+.ofx-col .ofx-tip { bottom: auto; }
+.ofx-col:hover .ofx-tip { bottom: auto; top: 6px; }
+.ofx-donut-wrap { display: grid; gap: 18px; justify-items: center; }
+.ofx-donut-box { position: relative; width: 168px; height: 168px; }
+.ofx-donut { width: 100%; height: 100%; transform: rotate(0deg); }
+.ofx-donut-track { stroke: var(--surface2); }
+.ofx-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ofx-donut-center strong { font-size: 28px; letter-spacing: -.02em; line-height: 1; }
+.ofx-donut-center span { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.ofx-legend { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 9px; }
+.ofx-legend li { display: grid; grid-template-columns: 10px 1fr auto 42px; align-items: center; gap: 10px; font-size: 13.5px; }
+.ofx-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.ofx-legend b { font-weight: 650; } .ofx-legend em { font-style: normal; color: var(--muted); text-align: right; font-size: 12.5px; }
+.ofx-stack { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; margin: 4px 0 18px; background: var(--surface2); }
+.ofx-stack span { min-width: 6px; transition: flex .4s; }
+.ofx-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.ofx-mini-item { padding: 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); border-top: 3px solid var(--c); display: grid; gap: 2px; }
+.ofx-mini-item strong { font-size: 22px; letter-spacing: -.02em; } .ofx-mini-item span { font-size: 12px; color: var(--muted); }
+.ofx-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.ofx-meter { margin-bottom: 16px; }
+.ofx-meter-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 7px; }
+.ofx-meter-top b { font-weight: 650; }
+.ofx-meter-track { height: 9px; border-radius: 99px; background: var(--surface2); overflow: hidden; border: 1px solid var(--border); }
+.ofx-meter-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.ofx-meter-fill.warm { background: var(--amber); } .ofx-meter-fill.hot { background: var(--rose); }
+.ofx-meter small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+.ofx-act { width: 100%; text-align: left; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; padding: 8px; margin: 0 -8px; width: calc(100% + 16px); transition: background .15s; }
+.ofx-act:hover { background: var(--surface2); }
+.ofx-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ofx-chan { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.ofx-chan:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.ofx-chan > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); opacity: .45; }
+.ofx-chan.on > i { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.ofx-chan > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ofx-chan small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofx-chan-state { font-size: 12px; font-weight: 650; color: var(--muted); }
+.ofx-chan.on .ofx-chan-state { color: var(--ok-ink); }
+.ofx-channels-panel { margin-top: 18px; }
+@media (max-width: 1100px) { .ofx-grid-3 { grid-template-columns: 1fr 1fr; } .ofx-grid-3 > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .ofx-grid-2 { grid-template-columns: 1fr; } .ofx-kpis { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .ofx-grid-3, .ofx-channels { grid-template-columns: 1fr; } .ofx-kpis { grid-template-columns: 1fr; }
+  .ofx-toolbar { width: 100%; } .ofx-seg { flex: 1; } .ofx-seg button { flex: 1; padding: 7px 8px; }
+  .ofx-bars { height: 200px; grid-template-columns: 30px 1fr; } .ofx-plot { gap: 2px; }
+  .ofx-spark { width: 72px; }
+}
+
+#ov-chart .ofx-bars { height: 290px; }
+@media (max-width:640px){.ofx-grid-2 .panel-heading,.ofx-grid-3 .panel-heading{flex-wrap:wrap;gap:10px}}
+
+
+/* ===== Premium order & invoice popups ===== */
+#of-order-dialog { background: rgba(10,13,22,.5); }
+#of-order-dialog .of-order-dialog-card { padding: 0 !important; border: 1px solid var(--border); overflow-y: auto; scrollbar-width: thin; }
+#of-order-dialog .of-order-dialog-card > *:not(.of-order-dialog-header) { margin-left: 26px; margin-right: 26px; }
+#of-order-dialog .of-order-dialog-card > :last-child { margin-bottom: 26px; }
+#of-order-dialog .of-order-dialog-header {
+  position: sticky; top: 0; z-index: 3; margin: 0 0 22px !important; padding: 20px 26px !important;
+  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-soft) 35%, var(--surface)) 70%);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+}
+#of-order-dialog .of-order-dialog-header h2 { font-size: 20px; letter-spacing: -.02em; display: flex; align-items: center; gap: 12px; }
+#of-order-dialog .of-order-dialog-header .btn { width: 36px; height: 36px; padding: 0; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 15px; }
+#of-order-dialog .of-order-dialog-header .btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+/* Order details */
+.of-order-detail-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.of-order-detail-grid .of-order-detail { padding: 12px 14px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); display: grid; gap: 5px; align-content: start; }
+.of-order-detail-grid .of-order-detail small { font-size: 10.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.of-order-detail-grid .of-order-detail > div { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.of-order-items-section { margin-top: 0 !important; border-top: 0 !important; padding-top: 0 !important; }
+.of-order-items-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.of-order-items-heading h3 { margin: 0; font-size: 15px; }
+.of-order-items-count { font-size: 12px; color: var(--muted); }
+.of-order-item-list { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: 8px; }
+.of-order-item-card { display: flex !important; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 15px !important; border: 1px solid var(--border) !important; border-radius: 12px !important; background: var(--surface) !important; transition: border-color .15s, box-shadow .15s; }
+.of-order-item-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; box-shadow: 0 4px 14px rgba(16,24,40,.06); }
+.of-order-item-name { font-weight: 650; font-size: 14.5px; }
+.of-order-item-options { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.of-order-item-unit-price { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.of-order-item-price-info { text-align: right; display: grid; gap: 6px; justify-items: end; }
+.of-order-quantity-badge { font-size: 11.5px; font-weight: 650; padding: 3px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); }
+.of-order-item-line-total { font-weight: 700; font-size: 14.5px; }
+.of-order-total-panel { display: flex !important; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px !important; padding: 18px 20px !important; border-radius: 14px !important; background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-soft) 40%, var(--surface))) !important; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)) !important; }
+.of-order-total-label { display: grid; gap: 3px; }
+.of-order-total-label > span:first-child { font-weight: 650; font-size: 14px; }
+.of-order-total-quantity { font-size: 12px; color: var(--muted); }
+.of-order-total-amount { font-size: 28px !important; font-weight: 750 !important; letter-spacing: -.02em; color: var(--accent-ink); }
+.of-order-status-badge { width: fit-content; }
+
+/* Invoice details */
+#of-order-dialog:has(.of-invoice-detail) .of-order-dialog-card { padding: 0 !important; }
+.of-invoice-detail-header { padding-bottom: 18px !important; margin-bottom: 18px !important; border-bottom: 1px solid var(--border) !important; }
+.of-invoice-detail-eyebrow { color: var(--accent-ink) !important; letter-spacing: .12em !important; font-weight: 700 !important; }
+.of-invoice-detail-number { font-size: 26px !important; letter-spacing: -.02em; }
+.of-invoice-detail-summary { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.of-invoice-detail-stat { padding: 13px 15px !important; border-radius: 12px !important; background: var(--surface2) !important; border: 1px solid var(--border) !important; }
+.of-invoice-detail-stat-label { font-size: 10.5px !important; font-weight: 650 !important; letter-spacing: .07em; text-transform: uppercase; color: var(--muted) !important; }
+.of-invoice-detail-parties { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.of-invoice-detail-panel { border-radius: 12px !important; background: var(--surface) !important; border: 1px solid var(--border) !important; padding: 16px !important; }
+.of-invoice-detail-panel-title { color: var(--accent-ink) !important; letter-spacing: .09em; }
+.of-invoice-items-table { border-radius: 12px !important; border: 1px solid var(--border) !important; }
+.of-invoice-items-header { background: var(--surface2) !important; color: var(--muted) !important; }
+.of-invoice-item-row { background: var(--surface); }
+.of-invoice-item-row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.of-invoice-item-description:empty { display: none; }
+.of-invoice-totals { border-radius: 14px !important; background: var(--surface2) !important; border: 1px solid var(--border) !important; }
+.of-invoice-grand-total, .of-invoice-total-line.grand { color: var(--accent-ink) !important; }
+.of-invoice-detail-status { font-weight: 650; }
+
+@media (max-width: 640px) {
+  #of-order-dialog { align-items: flex-end; padding: 0; }
+  #of-order-dialog .of-order-dialog-card { width: 100% !important; max-height: 92dvh !important; border-radius: 22px 22px 0 0 !important; }
+  #of-order-dialog .of-order-dialog-card > *:not(.of-order-dialog-header) { margin-left: 18px; margin-right: 18px; }
+  #of-order-dialog .of-order-dialog-header { padding: 16px 18px !important; margin-bottom: 16px !important; }
+  .of-order-detail-grid, .of-invoice-detail-parties { grid-template-columns: 1fr; }
+  .of-invoice-detail-summary { grid-template-columns: 1fr 1fr; }
+  .of-order-item-card { align-items: flex-start !important; }
+  .of-order-total-amount { font-size: 24px !important; }
+}
+@media (max-width:640px){.of-invoice-detail-stat:first-child{grid-column:1/-1}}
+
+</style>
+<script>
+/* Smooth open/close for collapsible AI tool panels */
+window.ofCollapse = function (panel, open) {
+  try { panel.__ofAnim && panel.__ofAnim.cancel(); } catch (e) {}
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const done = () => { panel.style.overflow = ""; panel.style.boxSizing = ""; panel.__ofAnim = null; };
+  if (reduce || !panel.animate) { panel.hidden = !open; done(); return; }
+  panel.style.overflow = "hidden";
+  panel.style.boxSizing = "border-box";
+  const collapsed = { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px", transform: "translateY(-8px)" };
+  const opts = { duration: 360, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" };
+  if (open) {
+    panel.hidden = false;
+    const h = panel.offsetHeight;
+    const a = panel.animate([collapsed, { height: h + "px", opacity: 1, transform: "none" }], opts);
+    panel.__ofAnim = a;
+    a.onfinish = () => { a.cancel(); done(); };
+  } else {
+    const h = panel.offsetHeight;
+    const a = panel.animate([{ height: h + "px", opacity: 1, transform: "none" }, collapsed], { ...opts, duration: 300, easing: "cubic-bezier(.4,0,.2,1)" });
+    panel.__ofAnim = a;
+    a.onfinish = () => { panel.hidden = true; a.cancel(); done(); };
+  }
+};
+
+/* Persist "read" state of a conversation */
+window.ofMarkConversationRead = async function (id) {
+  try {
+    const { data } = await window.supabaseClient.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token || !id) return;
+    await fetch("/api/inbox/conversations/" + encodeURIComponent(id) + "/read", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }
+    });
+  } catch (e) { console.warn("Could not save read state:", e); }
+};
+
+/* WhatsApp: pick how the number is connected */
+window.ofChooseWhatsAppMode = function () {
+  return new Promise(resolve => {
+    document.getElementById("of-wa-chooser")?.remove();
+    const dlg = document.createElement("dialog");
+    dlg.id = "of-wa-chooser"; dlg.className = "of-wa-chooser";
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const head = mk("div", "of-wa-head");
+    head.append(mk("h2", "", "Connect WhatsApp"), mk("p", "", "Choose how your WhatsApp number should work with OrderFlow. Each workspace connects its own number."));
+    const opt = (mode, title, text, badge) => {
+      const b = mk("button", "of-wa-option"); b.type = "button";
+      const t = mk("div", "of-wa-option-text"); const s = mk("strong", "", title); if (badge) s.append(mk("span", "of-wa-badge", badge));
+      t.append(s, mk("span", "", text)); b.append(t, mk("span", "of-wa-arrow", "→"));
+      b.addEventListener("click", () => { dlg.close(); resolve(mode); }); return b;
+    };
+    const list = mk("div", "of-wa-options");
+    list.append(
+      opt("new_number", "Use a new number", "Register a phone number that is not on WhatsApp yet. Messages are handled in OrderFlow.", "Recommended"),
+      opt("business_app", "I use the WhatsApp Business app", "Keep your existing Business app number and use it in OrderFlow at the same time.")
+    );
+    const cancel = mk("button", "btn btn-soft of-wa-cancel", "Cancel"); cancel.type = "button";
+    cancel.addEventListener("click", () => { dlg.close(); resolve(null); });
+    dlg.addEventListener("cancel", () => resolve(null));
+    dlg.addEventListener("click", e => { if (e.target === dlg) { dlg.close(); resolve(null); } });
+    dlg.append(head, list, cancel);
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+};
+</script>
+<script>
+/* OrderFlow live insights: Overview + Analytics built from real workspace data */
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = (tag, attrs = {}) => { const e = document.createElementNS(svgNS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const DAY = 864e5;
+  const S = { range: 30, trend: "orders", orders: [], convs: [], appr: { pending: 0, in_review: 0, approved: 0, rejected: 0 }, apprItems: [], sub: null, conns: [], at: 0, busy: null, failed: false, ready: false };
+  const CHANNEL_COLORS = { gmail: "#ea4335", whatsapp: "#25d366", instagram: "#c13584", outlook: "#0078d4", other: "#8d95a9" };
+  const CHANNEL_NAMES = { gmail: "Gmail", whatsapp: "WhatsApp", instagram: "Instagram", outlook: "Outlook", other: "Other" };
+
+  async function api(path) {
+    const { data } = await window.supabaseClient.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Please sign in again.");
+    const r = await fetch(path, { headers: { Authorization: "Bearer " + token } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.success === false) throw new Error(j.error || j.message || "Request failed");
+    return j;
+  }
+
+  const normStatus = v => typeof window.normalizeOrderStatus === "function"
+    ? window.normalizeOrderStatus(v)
+    : (["completed", "complete", "delivered"].includes(String(v).toLowerCase()) ? "completed" : ["cancelled", "canceled"].includes(String(v).toLowerCase()) ? "cancelled" : /review/.test(String(v).toLowerCase()) ? "review" : "pending");
+  const chanKey = v => { const s = String(v || "").toLowerCase(); return s.includes("whatsapp") ? "whatsapp" : s.includes("instagram") ? "instagram" : s.includes("outlook") ? "outlook" : (s.includes("gmail") || s.includes("email")) ? "gmail" : "other"; };
+  const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+  function compact(n) {
+    const a = Math.abs(n);
+    if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M";
+    if (a >= 1e4) return (n / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k";
+    return Math.round(n).toLocaleString();
+  }
+  const money = (n, cur) => `${cur} ${compact(n)}`;
+  function ago(t) {
+    const s = Math.max(1, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + "m ago";
+    if (s < 86400) return Math.round(s / 3600) + "h ago";
+    if (s < 7 * 86400) return Math.round(s / 86400) + "d ago";
+    return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  }
+  function delta(cur, prev, label) {
+    const w = el("span", "ofx-delta");
+    if (!prev && !cur) { w.classList.add("flat"); w.textContent = "No change"; }
+    else if (!prev) { w.classList.add("up"); w.textContent = "New"; }
+    else {
+      const p = Math.round(((cur - prev) / prev) * 100);
+      w.classList.add(p > 0 ? "up" : p < 0 ? "down" : "flat");
+      w.textContent = (p > 0 ? "↑ " : p < 0 ? "↓ " : "") + Math.abs(p) + "%";
+    }
+    const f = el("span", "ofx-foot-text", " " + label);
+    const wrap = el("span", "ofx-foot"); wrap.append(w, f); return wrap;
+  }
+
+  /* ---------- data ---------- */
+  async function fetchAll() {
+    const orders = (async () => {
+      const all = [];
+      for (let off = 0; off < 500; off += 100) {
+        const j = await api(`/api/orders?limit=100&offset=${off}`);
+        all.push(...(j.orders || []));
+        if (!j.has_more) break;
+      }
+      return all;
+    })();
+    const statuses = ["pending", "in_review", "approved", "rejected"];
+    const [o, c, sub, conns, ...ap] = await Promise.allSettled([
+      orders,
+      api("/api/inbox/conversations?limit=100"),
+      api("/api/subscription"),
+      api("/api/integrations/connections"),
+      ...statuses.map(s => api(`/api/approvals?status=${s}&limit=100`))
+    ]);
+    if (o.status === "fulfilled") S.orders = o.value;
+    if (c.status === "fulfilled") S.convs = c.value.conversations || [];
+    S.sub = sub.status === "fulfilled" ? sub.value : null;
+    S.conns = conns.status === "fulfilled" ? conns.value.connections || [] : [];
+    S.apprItems = [];
+    statuses.forEach((s, i) => {
+      const items = ap[i].status === "fulfilled" ? ap[i].value.approvals || [] : [];
+      S.appr[s] = items.length;
+      if (s === "pending" || s === "in_review") S.apprItems.push(...items);
+    });
+    S.failed = o.status === "rejected" && c.status === "rejected";
+  }
+
+  function derive(range) {
+    const nb = range === 90 ? 13 : range, step = range === 90 ? 7 : 1;
+    const end = sod(Date.now()) + DAY, span = nb * step * DAY, start = end - span, prevStart = start - span;
+    const bucket = t => t >= start && t < end ? Math.floor((t - start) / (step * DAY)) : -1;
+    const orders = S.orders.map(o => ({ o, t: +new Date(o.created_at), total: Number(o.total) || 0, status: normStatus(o.status), cur: o.currency || "PKR" })).filter(x => !isNaN(x.t));
+    const cnt = {}; orders.forEach(x => cnt[x.cur] = (cnt[x.cur] || 0) + 1);
+    const cur = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || "PKR";
+    const mk = () => Array.from({ length: nb }, (_, i) => ({ i, t: start + i * step * DAY, orders: 0, revenue: 0, convs: 0 }));
+    const b = mk();
+    const cr = { orders: 0, revenue: 0, pendingRev: 0, completed: 0, value: 0, valueN: 0 }, pr = { orders: 0, revenue: 0 };
+    const byStatus = { pending: 0, completed: 0, review: 0, cancelled: 0 };
+    orders.forEach(x => {
+      if (x.t >= start && x.t < end) {
+        cr.orders++; byStatus[x.status]++;
+        const i = bucket(x.t); if (i >= 0) { b[i].orders++; if (x.status === "completed") b[i].revenue += x.total; }
+        if (x.status === "completed") { cr.revenue += x.total; cr.completed++; }
+        if (x.status === "pending" || x.status === "review") cr.pendingRev += x.total;
+        if (x.status !== "cancelled") { cr.value += x.total; cr.valueN++; }
+      } else if (x.t >= prevStart && x.t < start) { pr.orders++; if (x.status === "completed") pr.revenue += x.total; }
+    });
+    const convs = S.convs.map(c => ({ c, t: +new Date(c.last_message_at || c.created_at || 0), ch: chanKey(c.channel) }));
+    let cConv = 0, pConv = 0;
+    convs.forEach(x => { if (x.t >= start && x.t < end) { cConv++; const i = bucket(x.t); if (i >= 0) b[i].convs++; } else if (x.t >= prevStart && x.t < start) pConv++; });
+    const channels = {}; convs.forEach(x => channels[x.ch] = (channels[x.ch] || 0) + 1);
+    const unread = S.convs.filter(c => Number(c.unread_count || 0) > 0 && c.status !== "resolved").length;
+    const resolved = S.convs.filter(c => c.status === "resolved").length;
+    return { nb, step, start, buckets: b, cur, cr, pr, byStatus, cConv, pConv, channels, unread, resolved, totalConv: S.convs.length, aov: cr.valueN ? cr.value / cr.valueN : 0 };
+  }
+
+  /* ---------- tiny visuals ---------- */
+  function spark(values, color) {
+    const w = 120, h = 34, max = Math.max(...values, 1);
+    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "ofx-spark", preserveAspectRatio: "none", "aria-hidden": "true" });
+    const pts = values.map((v, i) => [values.length === 1 ? w / 2 : (i / (values.length - 1)) * w, h - 3 - (v / max) * (h - 8)]);
+    const line = pts.map(p => p.join(",")).join(" ");
+    const area = svg("polygon", { points: `0,${h} ${line} ${w},${h}`, class: "ofx-spark-area" });
+    s.append(area, svg("polyline", { points: line, class: "ofx-spark-line", fill: "none" }));
+    if (color) s.style.setProperty("--spark", color);
+    return s;
+  }
+  function niceMax(v) { if (v <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+
+  function bars(host, d, key, fmt, label) {
+    host.replaceChildren();
+    const vals = d.buckets.map(x => x[key]);
+    const total = vals.reduce((a, b) => a + b, 0);
+    if (!total) { host.append(el("div", "ofx-empty", key === "revenue" ? "No completed orders in this period yet." : key === "convs" ? "No conversations in this period yet." : "No orders in this period yet.")); return; }
+    const max = niceMax(Math.max(...vals));
+    const wrap = el("div", "ofx-bars");
+    const axis = el("div", "ofx-axis");
+    [1, .75, .5, .25, 0].forEach(f => axis.append(el("span", "", fmt(max * f))));
+    const plot = el("div", "ofx-plot");
+    const every = d.buckets.length > 14 ? Math.ceil(d.buckets.length / 7) : 1;
+    d.buckets.forEach((x, i) => {
+      const col = el("div", "ofx-col");
+      const bar = el("div", "ofx-bar"); bar.style.height = (vals[i] ? Math.max(vals[i] / max * 100, 3) : 0) + "%";
+      const when = new Date(x.t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      const tip = el("div", "ofx-tip"); tip.append(el("strong", "", fmt(vals[i], true)), el("span", "", (d.step === 7 ? "Week of " : "") + when));
+      col.append(bar, tip);
+      col.append(el("small", i % every === 0 || i === d.buckets.length - 1 ? "" : "ofx-skip", d.buckets.length <= 7 ? new Date(x.t).toLocaleDateString(undefined, { weekday: "short" }) : when));
+      col.setAttribute("aria-label", `${when}: ${fmt(vals[i], true)} ${label}`);
+      plot.append(col);
+    });
+    wrap.append(axis, plot); host.append(wrap);
+  }
+
+  function donut(host, entries, centerLabel) {
+    host.replaceChildren();
+    const total = entries.reduce((a, e) => a + e.value, 0);
+    if (!total) { host.append(el("div", "ofx-empty", "No conversations yet. Connect a channel to get started.")); return; }
+    const box = el("div", "ofx-donut-wrap");
+    const s = svg("svg", { viewBox: "0 0 42 42", class: "ofx-donut", role: "img", "aria-label": centerLabel });
+    s.append(svg("circle", { cx: 21, cy: 21, r: 15.9155, class: "ofx-donut-track", fill: "none", "stroke-width": 5 }));
+    let acc = 0;
+    entries.forEach(e => {
+      const pct = e.value / total * 100;
+      s.append(svg("circle", { cx: 21, cy: 21, r: 15.9155, fill: "none", stroke: e.color, "stroke-width": 5, "stroke-dasharray": `${Math.max(pct - .6, .1)} ${100 - Math.max(pct - .6, .1)}`, "stroke-dashoffset": 25 - acc, "stroke-linecap": "butt" }));
+      acc += pct;
+    });
+    const center = el("div", "ofx-donut-center"); center.append(el("strong", "", String(total)), el("span", "", centerLabel));
+    const chart = el("div", "ofx-donut-box"); chart.append(s, center);
+    const legend = el("ul", "ofx-legend");
+    entries.forEach(e => { const li = el("li"); const dot = el("i"); dot.style.background = e.color; li.append(dot, el("span", "", e.label), el("b", "", String(e.value)), el("em", "", Math.round(e.value / total * 100) + "%")); legend.append(li); });
+    box.append(chart, legend); host.append(box);
+  }
+
+  function meter(label, used, limit, unlimited, hint) {
+    const m = el("div", "ofx-meter");
+    const top = el("div", "ofx-meter-top"); top.append(el("span", "", label));
+    const val = el("b", "", unlimited ? `${used.toLocaleString()} · Unlimited` : limit ? `${used.toLocaleString()} / ${limit.toLocaleString()}` : used.toLocaleString());
+    top.append(val);
+    m.append(top);
+    const track = el("div", "ofx-meter-track"); const fill = el("div", "ofx-meter-fill");
+    const pct = unlimited || !limit ? 0 : Math.min(used / limit * 100, 100);
+    fill.style.width = pct + "%"; if (pct >= 90) fill.classList.add("hot"); else if (pct >= 70) fill.classList.add("warm");
+    track.append(fill); m.append(track);
+    if (hint) m.append(el("small", "", hint));
+    return m;
+  }
+
+  /* ---------- Overview ---------- */
+  function renderOverview() {
+    const d = derive(7), d30 = derive(30);
+    const hr = new Date().getHours();
+    const part = hr < 5 ? "Good evening" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    window.supabaseClient?.auth.getSession().then(({ data }) => {
+      const meta = data?.session?.user?.user_metadata || {};
+      const first = String(meta.full_name || meta.name || "").trim().split(/\s+/)[0];
+      const g = $("ov-greeting"); if (g) g.textContent = first ? `${part}, ${first}` : part;
+    }).catch(() => {});
+    const g = $("ov-greeting"); if (g && !g.dataset.set) { g.textContent = part; g.dataset.set = "1"; }
+
+    const host = $("ov-metrics"); host.replaceChildren();
+    const card = (label, icon, value, foot, sparkVals, color) => {
+      const c = el("div", "metric");
+      const top = el("div", "metric-top"); top.append(document.createTextNode(label + " "));
+      const mi = el("span", "mi"); mi.append(el("span", "ico ico-" + icon)); top.append(mi);
+      c.append(top, el("div", "metric-number", value));
+      const f = el("div", "metric-foot"); f.append(foot); c.append(f);
+      if (sparkVals) c.append(spark(sparkVals, color));
+      return c;
+    };
+    host.append(
+      card("Orders · 30 days", "orders", String(d30.cr.orders), delta(d30.cr.orders, d30.pr.orders, "vs previous 30 days"), null, "var(--accent)"),
+      card("Revenue · completed", "trend", money(d30.cr.revenue, d30.cur), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", d30.cr.pendingRev ? `${money(d30.cr.pendingRev, d30.cur)} still in progress` : "Completed orders, last 30 days")); return w; })(), null, "var(--ok)"),
+      card("Inbox conversations", "inbox", String(d.totalConv), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", d.unread ? `${d.unread} unread` : "All caught up")); return w; })(), null),
+      card("Needs human review", "approvals", String(S.appr.pending + S.appr.in_review), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", S.appr.pending + S.appr.in_review ? "Waiting in the Approval Queue" : "Nothing waiting")); return w; })(), null)
+    );
+    ["metric-orders", "metric-inbox", "metric-approval"].forEach(id => { const e = $(id); if (e) e.textContent = ""; });
+
+    bars($("ov-chart"), d, "orders", (v, tip) => tip ? `${Math.round(v)} order${Math.round(v) === 1 ? "" : "s"}` : String(Math.round(v)), "orders");
+
+    // recent activity
+    const items = [];
+    S.orders.slice(0, 60).forEach(o => { const t = +new Date(o.created_at); if (!isNaN(t)) items.push({ t, icon: "orders", title: `Order ${o.order_number || String(o.id || "").slice(0, 8)} · ${(o.currency || "PKR")} ${Number(o.total || 0).toLocaleString()}`, sub: `Orders · ${o.customers?.name || "Customer"}`, view: "orders" }); });
+    S.convs.slice(0, 40).forEach(c => { const t = +new Date(c.last_message_at || 0); if (t) items.push({ t, icon: "inbox", title: `${Number(c.unread_count || 0) > 0 ? "New message from " : "Conversation with "}${c.customer_name || c.customer_email || c.customer_phone || "a customer"}`, sub: `Smart Inbox · ${CHANNEL_NAMES[chanKey(c.channel)]}`, view: "inbox" }); });
+    S.apprItems.forEach(a => { const t = +new Date(a.created_at || 0); if (t) items.push({ t, icon: "approvals", title: `${(a.case_type ? String(a.case_type).replace(/_/g, " ") : "request").replace(/^./, ch => ch.toUpperCase())} needs review`, sub: "Approval Queue", view: "approvals" }); });
+    items.sort((a, b) => b.t - a.t);
+    const act = $("ov-activity"); act.replaceChildren();
+    if (!items.length) act.append(el("div", "ofx-empty", "Activity from your orders, inbox and approvals will appear here."));
+    items.slice(0, 6).forEach(it => {
+      const row = el("button", "activity-item ofx-act"); row.type = "button";
+      const ic = el("div", "activity-icon"); ic.append(el("span", "ico ico-" + it.icon));
+      const p = el("p"); p.append(document.createTextNode(it.title));
+      const sm = el("small", "", `${it.sub} · ${ago(it.t)}`); p.append(sm);
+      row.append(ic, p); row.addEventListener("click", () => window.showView && window.showView(it.view)); act.append(row);
+    });
+
+    // channels
+    const ch = $("ov-channels"); ch.replaceChildren();
+    ["gmail", "whatsapp", "instagram"].forEach(k => {
+      const rows = S.conns.filter(x => x.channel === k);
+      const row = rows.find(x => x.status === "connected") || rows[0];
+      const ok = row?.status === "connected";
+      const chip = el("button", "ofx-chan" + (ok ? " on" : "")); chip.type = "button";
+      const dot = el("i"); dot.style.setProperty("--c", CHANNEL_COLORS[k]);
+      const t = el("div"); t.append(el("strong", "", CHANNEL_NAMES[k]), el("small", "", ok ? (row.display_name || "Connected") : "Not connected"));
+      chip.append(dot, t, el("span", "ofx-chan-state", ok ? "Connected" : "Connect"));
+      chip.addEventListener("click", () => window.showView && window.showView("inbox")); ch.append(chip);
+    });
+  }
+
+  /* ---------- Analytics ---------- */
+  function renderAnalytics() {
+    const d = derive(S.range), L = S.range === 90 ? "previous 90 days" : `previous ${S.range} days`, per = S.range + " days";
+    const plan = S.sub?.plan, usage = S.sub?.usage || {}, unl = !!S.sub?.subscription?.is_unlimited;
+    const k = $("an-kpis"); k.replaceChildren();
+    const kpi = (label, icon, value, foot, vals, color) => {
+      const c = el("div", "metric");
+      const top = el("div", "metric-top"); top.append(document.createTextNode(label + " "));
+      const mi = el("span", "mi"); mi.append(el("span", "ico ico-" + icon)); top.append(mi);
+      c.append(top, el("div", "metric-number", value));
+      const f = el("div", "metric-foot"); f.append(foot); c.append(f);
+      if (vals) c.append(spark(vals, color));
+      return c;
+    };
+    const txt = s => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", s)); return w; };
+    const resolvedPct = d.totalConv ? Math.round(d.resolved / d.totalConv * 100) : 0;
+    k.append(
+      kpi("Orders", "orders", String(d.cr.orders), delta(d.cr.orders, d.pr.orders, "vs " + L), d.buckets.map(b => b.orders), "var(--accent)"),
+      kpi("Revenue", "trend", money(d.cr.revenue, d.cur), delta(d.cr.revenue, d.pr.revenue, "vs " + L), d.buckets.map(b => b.revenue), "var(--ok)"),
+      kpi("Average order value", "invoices", d.aov ? money(d.aov, d.cur) : "—", txt("Excludes cancelled orders"), null),
+      kpi("Conversations", "inbox", String(d.cConv), delta(d.cConv, d.pConv, "vs " + L), d.buckets.map(b => b.convs), "var(--violet)"),
+      kpi("Resolved", "checks", resolvedPct + "%", txt(`${d.resolved} of ${d.totalConv} conversations`), null),
+      kpi("AI replies · this period", "sparkles", Number(usage.ai_replies || 0).toLocaleString(), txt(!plan ? "Subscription data unavailable" : unl ? "Unlimited on your plan" : `${Math.max((plan.monthly_ai_replies || 0) - (usage.ai_replies || 0), 0).toLocaleString()} left on your plan`), null)
+    );
+    ["analytics-conversations", "analytics-reviews", "analytics-resolved", "analytics-drafts"].forEach(id => { const e = $(id); if (e) e.textContent = ""; });
+
+    const fmtMoney = (v, tip) => tip ? `${d.cur} ${Math.round(v).toLocaleString()}` : compact(v);
+    const cfg = { orders: ["Orders over time", "orders", (v, tip) => tip ? `${Math.round(v)} order${Math.round(v) === 1 ? "" : "s"}` : String(Math.round(v)), "orders"], revenue: ["Revenue over time", "revenue", fmtMoney, "revenue"], convs: ["Conversation activity", "convs", (v, tip) => tip ? `${Math.round(v)} active` : String(Math.round(v)), "conversations"] }[S.trend];
+    $("an-trend-title").textContent = cfg[0];
+    bars($("an-trend"), d, cfg[1], cfg[2], cfg[3]);
+
+    donut($("an-channels"), Object.keys(d.channels).sort((a, b) => d.channels[b] - d.channels[a]).map(key => ({ label: CHANNEL_NAMES[key], value: d.channels[key], color: CHANNEL_COLORS[key] })), "conversations");
+
+    // order status
+    const st = $("an-status"); st.replaceChildren();
+    const tot = Object.values(d.byStatus).reduce((a, b) => a + b, 0);
+    if (!tot) st.append(el("div", "ofx-empty", "No orders in this period yet."));
+    else {
+      const colors = { completed: "var(--ok)", pending: "var(--amber)", review: "var(--violet)", cancelled: "var(--rose)" };
+      const labels = { completed: "Completed", pending: "Pending", review: "In review", cancelled: "Cancelled" };
+      const stack = el("div", "ofx-stack");
+      Object.keys(labels).forEach(key => { if (d.byStatus[key]) { const s = el("span"); s.style.flex = d.byStatus[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${d.byStatus[key]}`; stack.append(s); } });
+      const list = el("ul", "ofx-legend");
+      Object.keys(labels).forEach(key => { const li = el("li"); const dot = el("i"); dot.style.background = colors[key]; li.append(dot, el("span", "", labels[key]), el("b", "", String(d.byStatus[key])), el("em", "", Math.round(d.byStatus[key] / tot * 100) + "%")); list.append(li); });
+      st.append(stack, list);
+    }
+
+    // human review
+    const rv = $("an-review"); rv.replaceChildren();
+    const awaiting = S.appr.pending + S.appr.in_review, decided = S.appr.approved + S.appr.rejected, all = awaiting + decided;
+    $("an-review-pill").textContent = awaiting ? `${awaiting} waiting` : "All clear";
+    if (!all) rv.append(el("div", "ofx-empty", "No requests have needed human review yet. Sensitive cases will appear here."));
+    else {
+      const grid = el("div", "ofx-mini");
+      [["Waiting", awaiting, "var(--amber)"], ["Approved", S.appr.approved, "var(--ok)"], ["Rejected", S.appr.rejected, "var(--rose)"]].forEach(([l, v, c]) => { const b = el("div", "ofx-mini-item"); b.style.setProperty("--c", c); b.append(el("strong", "", String(v)), el("span", "", l)); grid.append(b); });
+      rv.append(grid);
+      rv.append(el("p", "ofx-note", `${all} request${all === 1 ? "" : "s"} were flagged for a person to check. ${decided ? Math.round(S.appr.approved / decided * 100) + "% of decided cases were approved." : "None decided yet."}`));
+    }
+
+    // usage
+    const us = $("an-usage"); us.replaceChildren();
+    $("an-plan-pill").textContent = plan?.name || "This period";
+    if (!S.sub) us.append(el("div", "ofx-empty", "Usage will appear once your subscription loads."));
+    else {
+      us.append(
+        meter("AI replies", Number(usage.ai_replies || 0), Number(plan?.monthly_ai_replies || 0), unl, "Drafts and replies generated by the AI"),
+        meter("Orders created", Number(usage.orders || 0), Number(plan?.monthly_orders || 0), unl, "Orders added this billing period"),
+        meter("Channels connected", S.conns.filter(c => c.status === "connected").length, Number(plan?.connected_channels || 0), unl, "Gmail, WhatsApp and Instagram"),
+      );
+      if (plan?.active_automations != null) us.append(el("p", "ofx-note", `Your plan includes up to ${Number(plan.active_automations).toLocaleString()} active automation${Number(plan.active_automations) === 1 ? "" : "s"}.`));
+    }
+  }
+
+  function renderAll() { try { renderOverview(); } catch (e) { console.error("Overview render failed", e); } try { renderAnalytics(); } catch (e) { console.error("Analytics render failed", e); } }
+
+  async function refresh(force) {
+    if (S.busy) return S.busy;
+    if (!force && Date.now() - S.at < 30000 && S.ready) { renderAll(); return; }
+    S.busy = (async () => {
+      const btn = $("an-refresh"); if (btn) { btn.disabled = true; btn.textContent = "Refreshing…"; }
+      try { await fetchAll(); S.at = Date.now(); S.ready = true; renderAll(); if (S.failed) console.warn("Insights: data could not be loaded."); }
+      catch (e) { console.error("Insights failed", e); }
+      finally { S.busy = null; if (btn) { btn.disabled = false; btn.textContent = "Refresh"; } }
+    })();
+    return S.busy;
+  }
+
+  document.querySelectorAll("#an-range button").forEach(b => b.addEventListener("click", () => {
+    S.range = Number(b.dataset.range); document.querySelectorAll("#an-range button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) renderAnalytics();
+  }));
+  document.querySelectorAll("#an-trend-tabs button").forEach(b => b.addEventListener("click", () => {
+    S.trend = b.dataset.trend; document.querySelectorAll("#an-trend-tabs button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) renderAnalytics();
+  }));
+  $("an-refresh")?.addEventListener("click", () => refresh(true));
+
+  const orig = window.showView;
+  if (typeof orig === "function") {
+    window.showView = function (name) { const r = orig.apply(this, arguments); if (name === "overview" || name === "analytics") refresh(false); return r; };
+  }
+  window.ofRefreshInsights = refresh;
+})();
+</script>
 </body>
 </html>
