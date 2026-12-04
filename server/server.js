@@ -4909,6 +4909,10 @@ app.post(
 
       const { code, wabaId, phoneNumberId, businessId } =
         req.body || {};
+      // "business_app" = number already used in the WhatsApp Business app (coexistence).
+      // Anything else = a new number that must be registered with the Cloud API.
+      const onboarding =
+        req.body?.onboarding === "business_app" ? "business_app" : "new_number";
 
       if (
         typeof code !== "string" ||
@@ -5027,6 +5031,47 @@ app.post(
         phone.display_phone_number ||
         phoneNumberId;
 
+      // New numbers must be registered before they can send or receive messages.
+      let twoStepPinEncrypted = null;
+      let registrationStatus = onboarding === "business_app" ? "not_required" : "pending";
+
+      if (onboarding === "new_number") {
+        const twoStepPin = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+
+        try {
+          const registerResponse = await fetch(
+            `${graphBase}/${encodeURIComponent(phoneNumberId)}/register`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                messaging_product: "whatsapp",
+                pin: twoStepPin
+              })
+            }
+          );
+          const registerData = await registerResponse.json().catch(() => ({}));
+
+          if (registerResponse.ok && registerData.success === true) {
+            registrationStatus = "registered";
+            twoStepPinEncrypted = encryptToken(twoStepPin);
+          } else {
+            // Often means the number is already registered; do not fail the connection.
+            registrationStatus = "register_skipped";
+            console.warn(
+              "WhatsApp number registration skipped:",
+              registerData.error?.message || registerResponse.status
+            );
+          }
+        } catch (registerError) {
+          registrationStatus = "register_failed";
+          console.warn("WhatsApp number registration error:", registerError.message);
+        }
+      }
+
       // Preserve existing connection metadata.
       const { data: existingConnection, error: existingError } =
         await supabase
@@ -5056,7 +5101,10 @@ app.post(
         verified_name: phone.verified_name || null,
         display_phone_number: phone.display_phone_number || null,
         graph_api_version: graphVersion,
-        login_method: "embedded_signup"
+        login_method: "embedded_signup",
+        onboarding_type: onboarding,
+        registration_status: registrationStatus,
+        ...(twoStepPinEncrypted ? { two_step_pin_encrypted: twoStepPinEncrypted } : {})
       };
 
       // Save the connection as pending until credentials are stored.
@@ -6198,6 +6246,25 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
     return res.status(500).json({ success: false, error: "Could not load conversation messages." });
   }
   return res.json({ success: true, messages: data || [] });
+});
+
+// Mark a conversation as read (clears its unread counter) for this workspace.
+app.post("/api/inbox/conversations/:conversationId/read", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+
+  const { error } = await supabase
+    .from("inbox_conversations")
+    .update({ unread_count: 0 })
+    .eq("id", req.params.conversationId)
+    .eq("workspace_id", workspace.id);
+
+  if (error) {
+    console.error("Mark conversation read failed:", error.message);
+    return res.status(500).json({ success: false, error: "Could not mark the conversation as read." });
+  }
+
+  return res.json({ success: true });
 });
 
 
