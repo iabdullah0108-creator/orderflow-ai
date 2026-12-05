@@ -5252,7 +5252,7 @@ app.get(
       }
 
       const response = await fetch(
-        "https://graph.facebook.com/v27.0/1706933067814851/client_whatsapp_business_accounts",
+        "https://graph.facebook.com/v27.0/1703362721364393?fields=id,name",
         {
           headers: {
             Authorization: `Bearer ${token}`
