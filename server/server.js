@@ -5237,6 +5237,63 @@ app.post(
 
 
 
+app.get(
+  "/api/integrations/whatsapp/system-user-check",
+  authenticateUser,
+  async (req, res) => {
+    try {
+      const token = process.env.WHATSAPP_SYSTEM_USER_TOKEN;
+
+      if (!token) {
+        return res.status(500).json({
+          success: false,
+          error: "System user token is not configured."
+        });
+      }
+
+      const response = await fetch(
+        "https://graph.facebook.com/v27.0/1706933067814851/owned_whatsapp_business_accounts",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("System user verification failed:", data.error);
+
+        return res.status(400).json({
+          success: false,
+          error: data.error?.message || "Meta API verification failed."
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "System user token is working.",
+        whatsapp_accounts: data.data || []
+      });
+
+    } catch (error) {
+      console.error("System user check failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        error: "Could not verify system user token."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
 
 
 
@@ -5412,6 +5469,15 @@ const updatedMetadata = {
     }
   }
 );
+
+
+
+
+
+
+
+
+
 
 
 
