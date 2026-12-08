@@ -16368,6 +16368,14 @@ const whatsappEmbeddedSignup = (() => {
 
       let message = event.data;
 
+      console.log("[WhatsApp] Incoming message format:", {
+  type: typeof message,
+  isString: typeof message === "string",
+  preview: typeof message === "string"
+    ? message.replace(/(code=)[^&\s]+/g, "$1[REDACTED]").slice(0, 500)
+    : Object.keys(message || {})
+});
+
       if (typeof message === "string") {
         try {
           message = JSON.parse(message);
