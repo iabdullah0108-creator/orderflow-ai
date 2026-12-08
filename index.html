@@ -16508,7 +16508,8 @@ async function start(connectButton, onboardingMode = "new_number") {
   response_type: "code",
   override_default_response_type: true,
   extras: Object.assign(
-    { setup: {}, version: "v4", sessionInfoVersion: "3" },
+    // { setup: {}, version: "v4", sessionInfoVersion: "3" },
+     { setup: {} },
     pendingOnboarding === "business_app"
       ? { featureType: "whatsapp_business_app_onboarding" }
       : {}
