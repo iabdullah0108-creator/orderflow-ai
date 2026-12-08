@@ -16357,6 +16357,8 @@ const whatsappEmbeddedSignup = (() => {
         }
       })();
 
+      console.log("[WhatsApp] Incoming message origin:", event.origin);
+
       if (
         hostname !== "facebook.com" &&
         !hostname.endsWith(".facebook.com")
