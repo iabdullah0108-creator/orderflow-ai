@@ -16374,6 +16374,8 @@ const whatsappEmbeddedSignup = (() => {
         }
       }
 
+      console.log("[WhatsApp] Parsed Meta message:", message);
+
       if (
         !message ||
         message.type !== "WA_EMBEDDED_SIGNUP" ||
@@ -16482,6 +16484,7 @@ async function start(connectButton, onboardingMode = "new_number") {
   authResponseKeys: Object.keys(response?.authResponse || {})
 });
 
+        console.log("[WhatsApp] Full FB response:", response);
         
         if (!active) return;
 
