@@ -17738,6 +17738,14 @@ notifyUser(
   
 
   document.addEventListener("click", async event => {
+
+    console.log("[Inbox Diagnostic]", {
+  liveMode,
+  selectedLive,
+  clickedElement: event.target
+});
+
+    
     if (!liveMode || !selectedLive) return;
 
     if (event.target.closest("#approve-send-btn")) {
