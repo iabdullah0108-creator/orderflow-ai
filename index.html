@@ -2,6 +2,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("of-booting");</script>
+<style id="of-boot-css">
+html.of-booting .app,html.of-auth-open .app{visibility:hidden!important}
+html.of-auth-open .app{display:none!important}
+html.of-auth-open,html.of-auth-open body{overflow:hidden!important;overscroll-behavior:none}
+#auth-screen{overscroll-behavior:contain;background-color:#0d0f17!important;isolation:isolate}
+#of-boot{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#0d0f17;transition:opacity .28s ease,visibility .28s}
+html:not(.of-booting) #of-boot{opacity:0;visibility:hidden;pointer-events:none}
+#of-boot i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:#8b7bff;animation:ofspin .7s linear infinite}
+@keyframes ofspin{to{transform:rotate(360deg)}}
+</style>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrderFlow AI — Smart Inbox</title>
@@ -7960,6 +7972,7 @@ button.btn-approve {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+<div id="of-boot" aria-hidden="true"><i></i></div>
 
 
 
@@ -8461,7 +8474,7 @@ button.btn-approve {
 
   <select id="orders-status-filter" aria-label="Filter orders by status">
     <option value="all">All statuses</option>
-    <option value="pending">Pending</option>
+    <option value="processing">Processing</option>
     <option value="completed">Completed</option>
     <option value="cancelled">Cancelled</option>
     <option value="review">Review</option>
@@ -10311,12 +10324,12 @@ function normalizeOrderStatus(value) {
     return "review";
   }
 
-  return "pending";
+  return "processing";
 }
 
 function orderStatusLabel(status) {
   return ({
-    pending: "Pending",
+    processing: "Processing",
     completed: "Completed",
     cancelled: "Cancelled",
     review: "Review"
@@ -10428,7 +10441,7 @@ function showOrderDetails(order) {
   statusDetail.append(make("small", "", "Status"));
 
   const validStatuses = [
-    "pending",
+    "processing",
     "review",
     "completed",
     "cancelled"
@@ -10436,7 +10449,7 @@ function showOrderDetails(order) {
 
   const statusClass = validStatuses.includes(status)
     ? status
-    : "pending";
+    : "processing";
 
   const statusBadge = make(
     "span",
@@ -13462,7 +13475,7 @@ const customerId = customerData.customer.id;
   }
 
   saveButton.textContent = `Saved: ${orderData.order.order_number}`;
-  notify(`Order ${orderData.order.order_number} saved as Pending.`);
+  notify(`Order ${orderData.order.order_number} saved as Processing.`);
 }   catch (error) {
       console.error("Save order error:", error);
       notify(error.message || "Could not save the order.");
@@ -14409,8 +14422,8 @@ renderCustomers();
 renderApprovals();
 updateCounts();
 
-setInterval(updateCounts, 15000);
-setInterval(syncGmailAndRefreshInbox, 60000);
+setInterval(() => { if (!document.hidden) updateCounts(); }, 15000);
+setInterval(() => { if (!document.hidden) syncGmailAndRefreshInbox(); }, 60000);
 
 
   
@@ -14732,6 +14745,7 @@ if (instagramStatus === "connected") {
       }
 
       authScreen.style.display = data.session ? "none" : "flex";
+      window.__ofBootDone && window.__ofBootDone();
 
 
 
@@ -14739,6 +14753,7 @@ if (instagramStatus === "connected") {
     } catch (error) {
       console.error("Initial authentication check failed:", error);
       authScreen.style.display = "flex";
+      window.__ofBootDone && window.__ofBootDone();
       showLoginForm(
         "This recovery link may be invalid or expired. Request a new password reset link."
       );
@@ -21059,13 +21074,13 @@ window.ofChooseWhatsAppMode = function () {
     const mk = () => Array.from({ length: nb }, (_, i) => ({ i, t: start + i * step * DAY, orders: 0, revenue: 0, convs: 0 }));
     const b = mk();
     const cr = { orders: 0, revenue: 0, pendingRev: 0, completed: 0, value: 0, valueN: 0 }, pr = { orders: 0, revenue: 0 };
-    const byStatus = { pending: 0, completed: 0, review: 0, cancelled: 0 };
+    const byStatus = { processing: 0, completed: 0, review: 0, cancelled: 0 };
     orders.forEach(x => {
       if (x.t >= start && x.t < end) {
-        cr.orders++; byStatus[x.status]++;
+        cr.orders++; { const k = x.status === "pending" ? "processing" : x.status; byStatus[k] = (byStatus[k] || 0) + 1; }
         const i = bucket(x.t); if (i >= 0) { b[i].orders++; if (x.status === "completed") b[i].revenue += x.total; }
         if (x.status === "completed") { cr.revenue += x.total; cr.completed++; }
-        if (x.status === "pending" || x.status === "review") cr.pendingRev += x.total;
+        if (x.status === "pending" || x.status === "processing" || x.status === "review") cr.pendingRev += x.total;
         if (x.status !== "cancelled") { cr.value += x.total; cr.valueN++; }
       } else if (x.t >= prevStart && x.t < start) { pr.orders++; if (x.status === "completed") pr.revenue += x.total; }
     });
@@ -21249,8 +21264,8 @@ window.ofChooseWhatsAppMode = function () {
     const tot = Object.values(d.byStatus).reduce((a, b) => a + b, 0);
     if (!tot) st.append(el("div", "ofx-empty", "No orders in this period yet."));
     else {
-      const colors = { completed: "var(--ok)", pending: "var(--amber)", review: "var(--violet)", cancelled: "var(--rose)" };
-      const labels = { completed: "Completed", pending: "Pending", review: "In review", cancelled: "Cancelled" };
+      const colors = { completed: "var(--ok)", processing: "#3b82f6", review: "var(--violet)", cancelled: "var(--rose)" };
+      const labels = { completed: "Completed", processing: "Processing", review: "In review", cancelled: "Cancelled" };
       const stack = el("div", "ofx-stack");
       Object.keys(labels).forEach(key => { if (d.byStatus[key]) { const s = el("span"); s.style.flex = d.byStatus[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${d.byStatus[key]}`; stack.append(s); } });
       const list = el("ul", "ofx-legend");
@@ -21311,6 +21326,187 @@ window.ofChooseWhatsAppMode = function () {
     window.showView = function (name) { const r = orig.apply(this, arguments); if (name === "overview" || name === "analytics") refresh(false); return r; };
   }
   window.ofRefreshInsights = refresh;
+})();
+</script>
+
+<style id="of-premium-css">
+/* === Processing = blue === */
+.of-order-status.processing,.of-order-status-badge.status-processing{color:#1d4ed8;background:#dbeafe;border-color:#bfdbfe}
+:root[data-theme="dark"] .of-order-status.processing,:root[data-theme="dark"] .of-order-status-badge.status-processing{color:#93c5fd;background:#172554;border-color:#1e3a8a}
+.of-order-status.processing::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:7px;animation:ofpulse 1.8s ease-in-out infinite}
+@keyframes ofpulse{50%{opacity:.35;transform:scale(.8)}}
+
+/* === Top progress bar === */
+#of-progress{position:fixed;top:0;left:0;height:2.5px;width:0;z-index:100001;background:linear-gradient(90deg,#7c5cff,#3b82f6);box-shadow:0 0 10px rgba(124,92,255,.6);opacity:0;transition:width .35s ease,opacity .25s}
+#of-progress.on{opacity:1;width:78%;transition:width 6s cubic-bezier(.1,.8,.2,1)}
+#of-progress.done{opacity:0;width:100%;transition:width .2s,opacity .35s .15s}
+
+/* === Premium empty states === */
+.of-record-empty.of-es{border:0;opacity:1;padding:56px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;grid-column:1/-1;
+  background:radial-gradient(ellipse 60% 70% at 50% 0%,color-mix(in srgb,var(--accent,#7c5cff) 9%,transparent),transparent 70%);animation:ofrise .4s ease both}
+.of-es-art{position:relative;width:84px;height:84px;margin-bottom:12px;display:grid;place-items:center}
+.of-es-art::before{content:"";position:absolute;inset:0;border-radius:26px;background:linear-gradient(145deg,var(--accent-soft,#ede9fe),color-mix(in srgb,var(--accent-soft,#ede9fe) 30%,var(--surface,#fff)));border:1px solid color-mix(in srgb,var(--accent,#7c5cff) 22%,var(--border,#e5e7eb));box-shadow:0 12px 30px -12px color-mix(in srgb,var(--accent,#7c5cff) 45%,transparent);transform:rotate(-6deg)}
+.of-es-art::after{content:"";position:absolute;inset:-9px;border-radius:32px;border:1px dashed color-mix(in srgb,var(--accent,#7c5cff) 25%,transparent);animation:ofspin 24s linear infinite}
+.of-es-art svg{position:relative;width:36px;height:36px;color:var(--accent-ink,#5b3fd9);stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;animation:offloat 3.4s ease-in-out infinite}
+.of-es.err .of-es-art svg{color:#e11d48}.of-es.err .of-es-art::before{background:linear-gradient(145deg,#ffe4e6,#fff1f2)}
+:root[data-theme="dark"] .of-es.err .of-es-art::before{background:linear-gradient(145deg,#4c1d2a,#2a1119)}
+.of-es h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.015em;color:var(--text)}
+.of-es p{margin:0;max-width:380px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.of-es-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+.of-es-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13px/1 inherit;font-family:inherit;padding:10px 16px;border-radius:10px;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.of-es-btn:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent,#7c5cff) 50%,var(--border));box-shadow:0 6px 16px -8px rgba(16,24,40,.25)}
+.of-es-btn.primary{background:var(--accent,#7c5cff);border-color:transparent;color:#fff}
+@keyframes ofrise{from{opacity:0;transform:translateY(10px)}}
+@keyframes offloat{50%{transform:translateY(-4px)}}
+
+/* === Smoother skeletons === */
+.of-shimmer,.of-skeleton-avatar,.of-skeleton-line,.of-skeleton-pill{background:linear-gradient(100deg,var(--surface2,#eef0f4) 30%,color-mix(in srgb,var(--surface2,#eef0f4) 55%,#fff) 50%,var(--surface2,#eef0f4) 70%)!important;background-size:240% 100%!important;animation:ofsheen 1.3s ease-in-out infinite!important}
+.of-skeleton-card{animation:ofrise .35s ease both}
+.of-skeleton-card:nth-child(2){animation-delay:.05s}.of-skeleton-card:nth-child(3){animation-delay:.1s}.of-skeleton-card:nth-child(4){animation-delay:.15s}
+@keyframes ofsheen{from{background-position:130% 0}to{background-position:-130% 0}}
+.of-skeleton-avatar::after,.of-skeleton-line::after,.of-skeleton-pill::after{display:none!important}
+
+/* === Premium dialog / invoice === */
+#of-order-dialog{backdrop-filter:blur(8px) saturate(1.2);-webkit-backdrop-filter:blur(8px) saturate(1.2)}
+#of-order-dialog:not([hidden]){animation:offade .2s ease both}
+#of-order-dialog:not([hidden]) .of-order-dialog-card{animation:ofpop .32s cubic-bezier(.2,.9,.3,1.1) both;box-shadow:0 40px 90px -24px rgba(8,10,24,.55),0 0 0 1px rgba(255,255,255,.04)}
+@keyframes offade{from{opacity:0}}@keyframes ofpop{from{opacity:0;transform:translateY(18px) scale(.97)}}
+html.of-modal-open{overflow:hidden}
+.of-invoice-detail{padding-bottom:6px}
+.of-invoice-detail-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;position:relative;padding:4px 0 20px!important}
+.of-invoice-detail-eyebrow{font-size:10.5px!important;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:var(--accent-soft);width:fit-content}
+.of-invoice-detail-number{font-size:28px!important;font-weight:750!important;letter-spacing:-.03em!important;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.of-invoice-detail-subtitle{color:var(--muted);font-size:13px}
+.of-invoice-detail-status{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:650}
+.of-invoice-detail-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.of-invoice-detail-summary{gap:12px!important}
+.of-invoice-detail-stat{transition:transform .15s,border-color .15s}
+.of-invoice-detail-stat:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))!important}
+.of-invoice-detail-parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+.of-invoice-detail-panel{padding:16px 18px;border-radius:14px;background:var(--surface2);border:1px solid var(--border)}
+.of-invoice-detail-panel-title{font-size:10.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.of-invoice-detail-party-name{font-weight:700;font-size:15px;margin-bottom:3px}
+.of-invoice-detail-party-info{font-size:12.5px;color:var(--muted);line-height:1.55;white-space:pre-line}
+.of-invoice-items-heading{font-size:13px;font-weight:700;margin:0 0 10px}
+.of-invoice-items-table{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface)}
+.of-invoice-items-header,.of-invoice-item-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 110px 120px;gap:12px;align-items:center;padding:12px 16px}
+.of-invoice-items-header{background:var(--surface2);font-size:10.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.of-invoice-item-row{border-top:1px solid var(--border);transition:background .12s}
+.of-invoice-item-row:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.of-invoice-item-name{font-weight:650;font-size:14px}
+.of-invoice-item-description{font-size:12px;color:var(--muted);margin-top:2px}
+.of-invoice-item-number,.of-invoice-item-money{text-align:right;font-variant-numeric:tabular-nums}
+.of-invoice-item-money:last-child{font-weight:700}
+.of-invoice-totals{margin:18px 0 0 auto;max-width:340px;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,var(--accent-soft),color-mix(in srgb,var(--accent-soft) 35%,var(--surface)));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--border))}
+.of-invoice-total-line{display:flex;justify-content:space-between;gap:16px;font-size:13px;padding:4px 0;font-variant-numeric:tabular-nums}
+.of-invoice-total-line:last-child{margin-top:8px;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,var(--border));font-size:19px;font-weight:750;letter-spacing:-.02em;color:var(--accent-ink)}
+@media(max-width:620px){.of-invoice-detail-parties,.of-invoice-detail-summary{grid-template-columns:1fr!important}
+ .of-invoice-items-header,.of-invoice-item-row{grid-template-columns:minmax(0,1fr) 40px 84px 92px;gap:8px;padding:10px 12px;font-size:12.5px}
+ .of-invoice-detail-number{font-size:22px!important}#of-order-dialog .of-order-dialog-card{max-width:100vw!important;border-radius:18px 18px 0 0!important}}
+
+/* === Polish === */
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.of-record-card,.of-order-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.of-record-card:hover,.of-order-card:hover{transform:translateY(-2px);box-shadow:0 14px 32px -18px rgba(16,24,40,.35)}
+:focus-visible{outline:2px solid var(--accent,#7c5cff);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+
+<script id="of-premium-js">
+(() => {
+  const root = document.documentElement;
+
+  /* ---- 1. Boot gate: never show the dashboard behind the sign-in screen ---- */
+  const auth = document.getElementById("auth-screen");
+  const syncAuth = () => {
+    const open = !!auth && auth.style.display !== "none" && getComputedStyle(auth).display !== "none";
+    root.classList.toggle("of-auth-open", open);
+    if (open) bootDone();
+  };
+  function bootDone() { root.classList.remove("of-booting"); }
+  window.__ofBootDone = () => { syncAuth(); bootDone(); };
+  if (auth) new MutationObserver(syncAuth).observe(auth, { attributes: true, attributeFilter: ["style", "class"] });
+  setTimeout(() => { syncAuth(); bootDone(); }, 5000);   // failsafe
+
+  /* ---- 2. Network: dedupe + 6s cache for GET /api, progress bar ---- */
+  const bar = document.createElement("div"); bar.id = "of-progress"; document.body.append(bar);
+  let inflight = 0, hideT;
+  const start = () => { clearTimeout(hideT); if (!inflight++) { bar.className = ""; void bar.offsetWidth; bar.className = "on"; } };
+  const end = () => { if (!--inflight) { bar.className = "done"; hideT = setTimeout(() => bar.className = "", 600); } };
+  const nativeFetch = window.fetch.bind(window), cache = new Map(), TTL = 6000;
+  window.fetch = function (input, init = {}) {
+    const url = typeof input === "string" ? input : input?.url || "";
+    const method = (init.method || (typeof input !== "string" && input?.method) || "GET").toUpperCase();
+    if (!/\/api\//.test(url)) return nativeFetch(input, init);
+    if (method !== "GET") { cache.clear(); start(); return nativeFetch(input, init).finally(end); }
+    const hdr = init.headers || {}; const tok = (hdr.Authorization || hdr.authorization || (hdr.get && hdr.get("Authorization")) || "");
+    const key = tok.slice(-16) + "|" + url, hit = cache.get(key);
+    if (hit && Date.now() - hit.t < TTL) return hit.p.then(r => r.clone());
+    start();
+    const p = nativeFetch(input, init).then(r => { if (!r.ok) cache.delete(key); return r; }, e => { cache.delete(key); throw e; });
+    p.finally(end).catch(() => {});
+    cache.set(key, { t: Date.now(), p });
+    if (cache.size > 60) cache.delete(cache.keys().next().value);
+    return p.then(r => r.clone());
+  };
+
+  /* ---- 3. Premium empty & error states ---- */
+  const ICONS = {
+    orders: '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    customers: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+    invoices: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+    err: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>'
+  };
+  const LISTS = {
+    "orders-card-list":    { kind: "orders",    noun: "orders",    search: "orders-search",    filter: "orders-status-filter",   empty: "Orders appear here as soon as customers message you or you create one." },
+    "customers-card-list": { kind: "customers", noun: "customers", search: "customers-search", filter: null,                     empty: "Customers are added automatically when they place an order or message you." },
+    "invoices-card-list":  { kind: "invoices",  noun: "invoices",  search: "invoices-search",  filter: "invoices-status-filter", empty: "An invoice is generated automatically for every order you create." }
+  };
+  const $ = id => document.getElementById(id);
+  const mkEl = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+  function upgrade(node, cfg) {
+    if (node.dataset.of) return; node.dataset.of = "1";
+    const text = node.textContent || "";
+    const q = (cfg.search && $(cfg.search)?.value || "").trim();
+    const fEl = cfg.filter && $(cfg.filter), f = fEl && fEl.value !== "all" && fEl.value !== "" ? fEl.value : "";
+    const fLabel = f && fEl.selectedOptions[0] ? fEl.selectedOptions[0].textContent.trim().toLowerCase() : "";
+    const filtered = !!(q || f);
+    const isErr = !/\b(no |will appear|appear here)/i.test(text) || /could not|failed|error/i.test(text);
+    let icon, title, desc;
+    if (isErr) { icon = ICONS.err; title = "Something went wrong"; desc = text.length < 140 ? text : "We couldn’t load your " + cfg.noun + ". Please try again."; node.classList.add("err"); }
+    else if (filtered) {
+      icon = ICONS.search;
+      title = f && !q ? `No ${fLabel} ${cfg.noun}` : q && !f ? `No results for “${q.length > 28 ? q.slice(0, 28) + "…" : q}”` : `No ${fLabel} ${cfg.noun} match “${q.slice(0, 20)}”`;
+      desc = f && !q ? `You don’t have any ${cfg.noun} with the status “${fLabel}” right now.` : "Try a different spelling or clear your filters to see everything.";
+    } else { icon = ICONS[cfg.kind]; title = `No ${cfg.noun} yet`; desc = cfg.empty; }
+    node.classList.add("of-es"); node.replaceChildren();
+    const art = mkEl("div", "of-es-art"); art.innerHTML = icon;
+    const actions = mkEl("div", "of-es-actions");
+    if (isErr || filtered) {
+      const b = mkEl("button", "of-es-btn" + (isErr ? " primary" : ""), isErr ? "Try again" : "Clear filters"); b.type = "button";
+      b.onclick = () => {
+        if (!isErr) { [cfg.search, cfg.filter].forEach(id => { const el = id && $(id); if (el) el.value = el.tagName === "SELECT" ? (el.querySelector('option[value="all"]') ? "all" : el.options[0].value) : ""; }); }
+        const t = (cfg.filter && $(cfg.filter)) || $(cfg.search);
+        t && (t.dispatchEvent(new Event("input", { bubbles: true })), t.dispatchEvent(new Event("change", { bubbles: true })));
+      };
+      actions.append(b);
+    }
+    node.append(art, mkEl("h3", "", title), mkEl("p", "", desc));
+    if (actions.childNodes.length) node.append(actions);
+  }
+  Object.entries(LISTS).forEach(([id, cfg]) => {
+    const host = $(id); if (!host) return;
+    const scan = () => host.querySelectorAll(".of-record-empty:not([data-of])").forEach(n => upgrade(n, cfg));
+    new MutationObserver(scan).observe(host, { childList: true });
+    scan();
+  });
+
+  /* ---- 4. Modal scroll-lock ---- */
+  const wire = () => { const d = $("of-order-dialog"); if (!d) return false;
+    new MutationObserver(() => root.classList.toggle("of-modal-open", !d.hidden)).observe(d, { attributes: true, attributeFilter: ["hidden"] }); return true; };
+  if (!wire()) { const mo = new MutationObserver(() => wire() && mo.disconnect()); mo.observe(document.body, { childList: true }); }
 })();
 </script>
 </body>
