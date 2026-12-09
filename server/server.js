@@ -3,6 +3,8 @@
 const express = require("express");
 
 const path = require("path");
+let compression = null;
+try { compression = require("compression"); } catch { /* optional: npm i compression */ }
 const crypto = require("crypto");
 
 
@@ -409,6 +411,11 @@ const PORT = process.env.PORT || 3000;
 
 
 
+// Short-lived caches keep every API call from re-validating the token and
+// re-reading the workspace from the database.
+const AUTH_CACHE = new Map();
+const WORKSPACE_CACHE = new Map();
+
 async function authenticateUser(req, res, next) {
 
   try {
@@ -451,21 +458,18 @@ async function authenticateUser(req, res, next) {
 
 
 
-    const { data, error } = await supabase.auth.getUser(token);
-
-
-
-
-
-    console.log("Auth check:", {
-
-  hasToken: !!token,
-
-  userFound: !!data?.user,
-
-  error: error?.message || null
-
-});
+    const tokenKey = crypto.createHash("sha256").update(token).digest("hex");
+    const cachedAuth = AUTH_CACHE.get(tokenKey);
+    let data, error;
+    if (cachedAuth && cachedAuth.exp > Date.now()) {
+      data = { user: cachedAuth.user };
+    } else {
+      ({ data, error } = await supabase.auth.getUser(token));
+      if (data?.user && !error) {
+        if (AUTH_CACHE.size > 500) AUTH_CACHE.delete(AUTH_CACHE.keys().next().value);
+        AUTH_CACHE.set(tokenKey, { user: data.user, exp: Date.now() + 30000 });
+      }
+    }
 
 
 
@@ -1182,6 +1186,11 @@ async function getUserWorkspace(userId) {
     return { workspace: null, error: "not_configured" };
   }
 
+  const cachedWs = WORKSPACE_CACHE.get(userId);
+  if (cachedWs && cachedWs.exp > Date.now()) {
+    return { workspace: cachedWs.workspace, error: null };
+  }
+
   const { data, error } = await supabase
     .from("workspace_members")
     .select("workspace_id, role")
@@ -1214,13 +1223,11 @@ async function getUserWorkspace(userId) {
     return { workspace: null, error: "workspace_lookup_failed" };
   }
 
-  return {
-    workspace: {
-      ...workspaceData,
-      role: data[0].role
-    },
-    error: null
-  };
+  const workspaceResult = { ...workspaceData, role: data[0].role };
+  if (WORKSPACE_CACHE.size > 500) WORKSPACE_CACHE.delete(WORKSPACE_CACHE.keys().next().value);
+  WORKSPACE_CACHE.set(userId, { workspace: workspaceResult, exp: Date.now() + 60000 });
+
+  return { workspace: workspaceResult, error: null };
 }
 
 
@@ -1764,7 +1771,15 @@ app.delete("/api/ai-settings", authenticateUser, async (req, res) => {
 
 // Serve the existing dashboard from the project root.
 
-app.use(express.static(path.join(__dirname, "..")));
+if (compression) app.use(compression());
+app.use(express.static(path.join(__dirname, ".."), {
+  etag: true,
+  maxAge: "1h",
+  setHeaders: (res, filePath) => {
+    // HTML must always revalidate so deploys show up instantly.
+    if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+  }
+}));
 
 
 
@@ -2561,9 +2576,12 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       ? req.query.search.trim().slice(0, 200)
       : "";
 
-    const status = typeof req.query.status === "string"
+    let status = typeof req.query.status === "string"
       ? req.query.status.trim().toLowerCase()
       : "all";
+
+    // "Processing" is the customer-facing name for the stored "pending" status.
+    if (status === "processing") status = "pending";
 
     // Search and paginate across the complete workspace dataset.
     const { data: searchResults, error: searchError } =
@@ -2604,57 +2622,39 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       )
     ];
 
-    let customers = [];
+    // Customers and items are independent, so fetch them in parallel.
+    const [customersResult, itemsResult] = await Promise.all([
+      customerIds.length
+        ? supabase
+            .from("customers")
+            .select("id, name, email")
+            .eq("workspace_id", workspaceId)
+            .in("id", customerIds)
+        : { data: [], error: null },
+      orders.length
+        ? supabase
+            .from("order_items")
+            .select("id, order_id, product_name, quantity, unit_price, options")
+            .in("order_id", orders.map(order => order.id))
+        : { data: [], error: null }
+    ]);
 
-    if (customerIds.length > 0) {
-      const { data, error: customersError } = await supabase
-        .from("customers")
-        .select("id, name, email")
-        .eq("workspace_id", workspaceId)
-        .in("id", customerIds);
-
-      if (customersError) {
-        console.error(
-          "Order customer lookup failed:",
-          customersError.message
-        );
-
-        return res.status(503).json({
-          error: "Could not load order customers."
-        });
-      }
-
-      customers = data || [];
+    if (customersResult.error) {
+      console.error("Order customer lookup failed:", customersResult.error.message);
+      return res.status(503).json({ error: "Could not load order customers." });
     }
+
+    if (itemsResult.error) {
+      console.error("Order items query failed:", itemsResult.error.message);
+      return res.status(503).json({ error: "Could not load order items." });
+    }
+
+    const customers = customersResult.data || [];
+    const items = itemsResult.data || [];
 
     const customerMap = new Map(
       customers.map(customer => [customer.id, customer])
     );
-
-    // Retrieve items only for the workspace-owned orders on this page.
-    let items = [];
-
-    if (orders.length > 0) {
-      const { data, error: itemsError } = await supabase
-        .from("order_items")
-        .select(
-          "id, order_id, product_name, quantity, unit_price, options"
-        )
-        .in("order_id", orders.map(order => order.id));
-
-      if (itemsError) {
-        console.error(
-          "Order items query failed:",
-          itemsError.message
-        );
-
-        return res.status(503).json({
-          error: "Could not load order items."
-        });
-      }
-
-      items = data || [];
-    }
 
     // Group items by order so we don't repeatedly filter the full list.
     const itemsByOrder = new Map();
@@ -3242,7 +3242,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
       });
     }
 
-    if (!["pending", "review", "needs_review"].includes(current)) {
+    if (!["pending", "processing", "review", "needs_review"].includes(current)) {
       return res.status(409).json({
         error: "This order's current status does not allow this action."
       });
