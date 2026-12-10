@@ -22369,6 +22369,53 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: color-mix
 h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transform: none; letter-spacing: 0; background-clip: border-box; -webkit-background-clip: border-box; }
 .details-title .pill { text-transform: none; letter-spacing: 0; }
 
+/* ---------- Round 6j: bold headings, fixed contact colours, create-order spacing, sticky popup top ---------- */
+.details-title h3, h2[data-ofico="chat"] { font-weight: 850 !important; font-size: 12.5px !important; letter-spacing: .1em; }
+/* contact icons: phone = green, email = blue, address = red (fixed by type) */
+.of-customer-contact-row:has([title^="Phone"]) .of-customer-contact-icon { color: #15803d !important; background: #dcf5e6 !important; }
+.of-customer-contact-row:has([title^="Email"]) .of-customer-contact-icon { color: #1d4ed8 !important; background: #e1ebff !important; }
+.of-customer-contact-row:has([title^="Address"]) .of-customer-contact-icon { color: #dc2626 !important; background: #fde4e4 !important; }
+:root[data-theme="dark"] .of-customer-contact-row:has([title^="Phone"]) .of-customer-contact-icon { color: #6ee7a0 !important; background: #11321f !important; }
+:root[data-theme="dark"] .of-customer-contact-row:has([title^="Email"]) .of-customer-contact-icon { color: #9db9ff !important; background: #17254d !important; }
+:root[data-theme="dark"] .of-customer-contact-row:has([title^="Address"]) .of-customer-contact-icon { color: #ff9a9a !important; background: #3b1a1f !important; }
+.of-customer-contact-row .of-customer-contact-icon { transition: transform .2s var(--of-spring); } .of-customer-contact-row:hover .of-customer-contact-icon { transform: scale(1.1); }
+
+/* create order spacing */
+#create-order-modal .modal-card form > * + * { margin-top: 0; }
+#create-order-modal .customer-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+#create-order-modal .customer-field-heading label { margin: 0 !important; }
+#create-order-modal .customer-field-heading .btn { min-height: 34px; padding: 6px 14px; font-size: 12.5px; }
+#create-order-modal #new-customer-fields:not([hidden]) { display: block; margin: 14px 0 4px; padding: 18px; border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 16px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); animation: ofRise .35s var(--ease) both; }
+#create-order-modal #new-customer-fields label { margin: 16px 0 8px !important; }
+#create-order-modal #new-customer-fields label:first-child { margin-top: 0 !important; }
+#create-order-modal #new-customer-fields textarea { width: 100%; box-sizing: border-box; padding: 11px 12px; font: inherit; color: var(--text); resize: vertical; }
+#create-order-modal .form-group { margin-top: 20px; }
+#create-order-modal .form-group label { margin: 0 0 8px !important; }
+#create-order-modal .modal-items-heading { margin: 26px 0 14px !important; }
+#create-order-modal .modal-items-heading h3 { margin: 0; font-size: 15px; }
+#create-order-modal .order-item-row { padding: 16px; margin-bottom: 14px; gap: 14px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface2, var(--surface)); }
+#create-order-modal .order-item-row label { margin: 0 0 7px !important; }
+#create-order-modal .order-total-row { margin-top: 22px; }
+#create-order-modal .form-error { margin: 0 0 8px; }
+
+/* popup top bar: solid blue, sticky, follows the rounded corners */
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser) { --pp: 26px; }
+:is(.of-confirm-modal, .of-plan-confirm-modal) { --pp: 28px; }
+.of-wa-chooser { --pp: 0px; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser, #live-order-review-dialog) {
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, var(--surface)) 0, var(--surface) 170px) no-repeat, var(--surface) !important; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser, #live-order-review-dialog)::before {
+  content: ""; position: sticky; top: 0; left: auto; right: auto; display: block; height: 4px; z-index: 20; opacity: 1;
+  margin: calc(var(--pp, 26px) * -1) calc(var(--pp, 26px) * -1) calc(var(--pp, 26px) - 4px);
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 82%, #fff) 50%, var(--accent)); box-shadow: 0 1px 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+#live-order-review-dialog { --pp: 26px; border-radius: 22px !important; }
+.modal-card .modal-header { background: none !important; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal) .modal-header, .subscription-modal-header { position: relative; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser, #live-order-review-dialog)::before { top: calc(var(--pp, 26px) * -1); }
+#create-order-modal .form-group { margin-top: 24px !important; }
+#create-order-modal #new-customer-fields:not([hidden]) { margin-bottom: 4px; }
+
 </style>
 </body>
 </html>
