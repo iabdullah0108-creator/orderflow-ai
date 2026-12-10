@@ -2,21 +2,52 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>document.documentElement.classList.add("of-booting");</script>
-<style id="of-boot-css">
-html.of-booting .app,html.of-auth-open .app{visibility:hidden!important}
-html.of-auth-open .app{display:none!important}
-html.of-auth-open,html.of-auth-open body{overflow:hidden!important;overscroll-behavior:none}
-#auth-screen{overscroll-behavior:contain;background-color:#0d0f17!important;isolation:isolate}
-#of-boot{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#0d0f17;transition:opacity .28s ease,visibility .28s}
-html:not(.of-booting) #of-boot{opacity:0;visibility:hidden;pointer-events:none}
-#of-boot i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:#8b7bff;animation:ofspin .7s linear infinite}
-@keyframes ofspin{to{transform:rotate(360deg)}}
-</style>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrderFlow AI — Smart Inbox</title>
+<link rel="preconnect" href="https://uibdvejhftkfhqzfofmt.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="of-boot-css">/* ---------- Boot gate: never show the app behind the sign-in screen ---------- */
+html.of-boot .app { visibility: hidden; }
+html.of-signedout .app { display: none !important; }
+html.of-signedout body { overflow: hidden; }
+html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
+#of-splash { position: fixed; inset: 0; z-index: 100000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: #f5f7fb; color: #182230; transition: opacity .28s ease, visibility .28s; }
+html[data-theme="dark"] #of-splash { background: #0b0d12; color: #e9ecf3; }
+html.of-boot #of-splash { display: flex; }
+#of-splash.of-splash-out { opacity: 0; visibility: hidden; display: flex; pointer-events: none; }
+#of-splash .of-splash-logo { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(140deg, #4f7bff, #2b59e8 60%, #7b5cff); box-shadow: 0 14px 40px -10px rgba(43,89,232,.65); animation: ofSplashPulse 1.6s ease-in-out infinite; }
+#of-splash .of-splash-logo svg { width: 26px; height: 26px; }
+#of-splash .of-splash-name { font-weight: 700; letter-spacing: -.02em; font-size: 17px; }
+#of-splash .of-splash-name b { color: #4f7bff; }
+#of-splash .of-splash-bar { width: 120px; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(120,130,160,.22); }
+#of-splash .of-splash-bar::after { content: ""; display: block; height: 100%; width: 40%; border-radius: 3px; background: #4f7bff; animation: ofSplashBar 1.1s ease-in-out infinite; }
+@keyframes ofSplashPulse { 50% { transform: scale(1.06); } }
+@keyframes ofSplashBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.auth-screen { overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; justify-content: safe center; background-attachment: local; }
+
+</style>
+<script>
+(function () {
+  var d = document.documentElement;
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light") d.dataset.theme = t; } catch (e) {}
+  d.classList.add("of-boot");
+  var released = false;
+  window.ofAuthReady = function (showAuth) {
+    d.classList.remove("of-boot");
+    d.classList.toggle("of-signedout", !!showAuth);
+    if (released) return;
+    released = true;
+    var s = document.getElementById("of-splash");
+    if (s) { s.classList.add("of-splash-out"); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 450); }
+  };
+  setTimeout(function () {
+    if (d.classList.contains("of-boot")) { var a = document.getElementById("auth-screen"); window.ofAuthReady(!!a && a.style.display !== "none"); }
+  }, 6000);
+})();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -7970,9 +8001,486 @@ button.btn-approve {
 
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ===== OrderFlow Round 6 helpers ===== */
+(function () {
+  "use strict";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $id = id => document.getElementById(id);
+  const hue = str => { let h = 0; const s = String(str || "?"); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 360; };
+  const initials = name => {
+    const p = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return "?";
+    return p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase();
+  };
+
+  /* ---------- Avatars ---------- */
+  const DOC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+  window.ofAvatar = function (name, kind) {
+    const el = document.createElement("span");
+    el.className = "ofr-av" + (kind === "doc" ? " doc" : "");
+    el.setAttribute("aria-hidden", "true");
+    if (kind === "doc") el.innerHTML = DOC_ICON;
+    else { el.textContent = initials(name); el.style.setProperty("--h", hue(name)); }
+    return el;
+  };
+  window.ofHue = hue;
+
+  /* ---------- Channel helpers ---------- */
+  window.ofChannelKey = function (value) {
+    const s = String(value || "").toLowerCase();
+    if (s.includes("outlook") || s.includes("microsoft")) return "outlook";
+    if (s.includes("whatsapp")) return "whatsapp";
+    if (s.includes("instagram")) return "instagram";
+    if (s.includes("gmail") || s.includes("email")) return "gmail";
+    return "other";
+  };
+  const CH_LABEL = { gmail: "Gmail", whatsapp: "WhatsApp", instagram: "Instagram", outlook: "Outlook" };
+  window.ofChannelLabel = k => CH_LABEL[k] || "Other";
+  window.ofSetChannelBadge = function (el, channel) {
+    if (!el) return;
+    el.replaceChildren();
+    const key = window.ofChannelKey(channel);
+    if (key === "other") { el.textContent = channel || "—"; return; }
+    const badge = document.createElement("span");
+    badge.className = "ofx-chbadge " + key;
+    const logo = typeof window.createChannelLogo === "function" ? window.createChannelLogo(key) : null;
+    if (logo) badge.append(logo);
+    badge.append(document.createTextNode(CH_LABEL[key]));
+    el.append(badge);
+  };
+
+  /* ---------- Empty states ---------- */
+  const ART = {
+    orders: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    invoices: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    customers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.4 3 4.7"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+    ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16 9.5"/>',
+    inbox: '<path d="M4 13.5 6.4 5.6A2 2 0 0 1 8.3 4h7.4a2 2 0 0 1 1.9 1.6L20 13.5"/><path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5h-4.5l-1.2 2.2h-4.6l-1.2-2.2z"/>'
+  };
+  window.ofEmpty = function (o) {
+    const kind = o.kind || "inbox";
+    const wrap = document.createElement("div");
+    wrap.className = "ofe c-" + (o.tone || kind) + (o.compact ? " compact" : "");
+    wrap.setAttribute("role", "status");
+    wrap.innerHTML = '<div class="ofe-art"><i></i><i></i><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ART[o.art || kind] || ART.inbox) + "</svg></div>";
+    const h = document.createElement("h3"); h.textContent = o.title || "Nothing here yet";
+    const p = document.createElement("p"); p.textContent = o.text || "";
+    wrap.append(h, p);
+    if (o.actions && o.actions.length) {
+      const row = document.createElement("div"); row.className = "ofe-actions";
+      o.actions.forEach(a => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "ofe-btn" + (a.primary ? " primary" : ""); b.textContent = a.label;
+        b.addEventListener("click", a.onClick); row.append(b);
+      });
+      wrap.append(row);
+    }
+    return wrap;
+  };
+  const clearFilters = (searchId, filterId, refetch) => () => {
+    const s = $id(searchId), f = $id(filterId);
+    if (s) s.value = ""; if (f) f.value = "all";
+    try { refetch(); } catch (_) {}
+  };
+  const STATUS_WORDS = { pending: "processing", completed: "completed", cancelled: "cancelled", review: "in-review", issued: "issued", paid: "paid", overdue: "overdue", voided: "voided", draft: "draft" };
+  window.ofEmptyFor = function (kind, ctx) {
+    ctx = ctx || {};
+    const filtered = Boolean(ctx.search || (ctx.status && ctx.status !== "all"));
+    if (kind === "orders") {
+      if (!filtered && !ctx.total) return window.ofEmpty({ kind: "orders", title: "No orders yet", text: "Orders extracted from customer messages, or added by hand, show up here with live status tracking.",
+        actions: [{ label: "Add an order", primary: true, onClick: () => $id("add-order-btn") && $id("add-order-btn").click() }, { label: "Open Smart Inbox", onClick: () => window.showView && window.showView("inbox") }] });
+      const word = STATUS_WORDS[ctx.status];
+      return window.ofEmpty({ kind: "orders", tone: "search", art: "search", title: word && !ctx.search ? "No " + word + " orders" : "No matching orders",
+        text: ctx.search ? "Nothing matches “" + ctx.search + "”. Try a different name, order number or item." : "There are no orders with this status right now.",
+        actions: [{ label: "Clear filters", primary: true, onClick: clearFilters("orders-search", "orders-status-filter", () => window.fetchOrdersPage(false)) }] });
+    }
+    if (kind === "invoices") {
+      if (!filtered && !ctx.total) return window.ofEmpty({ kind: "invoices", title: "No invoices yet", text: "An invoice is created automatically every time an order is saved, so there is nothing to do here yet.",
+        actions: [{ label: "Go to Orders", primary: true, onClick: () => window.showView && window.showView("orders") }] });
+      const word = STATUS_WORDS[ctx.status];
+      return window.ofEmpty({ kind: "invoices", tone: "search", art: "search", title: word && !ctx.search ? "No " + word + " invoices" : "No matching invoices",
+        text: ctx.search ? "Nothing matches “" + ctx.search + "”. Try an invoice number, customer or order." : "No invoices have this status at the moment.",
+        actions: [{ label: "Clear filters", primary: true, onClick: clearFilters("invoices-search", "invoices-status-filter", () => window.fetchInvoicesPage(false)) }] });
+    }
+    if (kind === "customers") {
+      if (!ctx.search) return window.ofEmpty({ kind: "customers", title: "No customers yet", text: "Customers are added automatically when you save an order from a conversation, or when you create one by hand.",
+        actions: [{ label: "Add an order", primary: true, onClick: () => { window.showView && window.showView("orders"); setTimeout(() => $id("add-order-btn") && $id("add-order-btn").click(), 120); } }] });
+      return window.ofEmpty({ kind: "customers", tone: "search", art: "search", title: "No matching customers", text: "Nothing matches “" + ctx.search + "”. Check the spelling or try a phone number or email.",
+        actions: [{ label: "Clear search", primary: true, onClick: () => { const s = $id("customers-search"); if (s) { s.value = ""; } try { window.fetchCustomersPage(false); } catch (_) {} } }] });
+    }
+    return window.ofEmpty(ctx);
+  };
+
+  /* ---------- Skeletons ---------- */
+  const S = (cls, extra) => '<span class="ofs ' + cls + '"' + (extra || "") + "></span>";
+  window.ofSkeletonRows = function (n, type) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement("div"); el.setAttribute("aria-hidden", "true");
+      if (type === "customers") {
+        el.className = "ofs-card";
+        el.innerHTML = '<div class="ofs-who">' + S("ofs-av") + '<div class="ofs-lines">' + S("ofs-line", ' style="width:62%"') + S("ofs-line s") + "</div></div>" + S("ofs-line") + S("ofs-line", ' style="width:75%"');
+      } else {
+        el.className = "ofs-row";
+        el.innerHTML = '<div class="ofs-who">' + S("ofs-av") + '<div class="ofs-lines">' + S("ofs-line", ' style="width:' + (50 + (i * 13) % 35) + '%"') + S("ofs-line s") + "</div></div>" + S("ofs-line", ' style="width:70%"') + S("ofs-line", ' style="width:50%"') + S("ofs-line", ' style="width:80%"') + S("ofs-pill");
+      }
+      frag.append(el);
+    }
+    return frag;
+  };
+  window.ofSkeletonConversations = function (n) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement("div"); el.className = "ofs-conv"; el.setAttribute("aria-hidden", "true");
+      el.innerHTML = S("ofs-av") + '<div style="flex:1;display:grid;gap:7px">' + S("ofs-line", ' style="width:' + (45 + (i * 17) % 30) + '%"') + S("ofs-line s", ' style="width:82%"') + "</div>";
+      frag.append(el);
+    }
+    return frag;
+  };
+  window.ofSkeletonMessages = function () {
+    const el = document.createElement("div"); el.className = "ofs-msgs"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = S("ofs-bub") + S("ofs-bub me") + S("ofs-bub t") + S("ofs-bub me t");
+    return el;
+  };
+
+  /* ---------- Relative time ---------- */
+  window.ofAgo = function (iso) {
+    const t = new Date(iso).getTime(); if (!t) return "";
+    const d = Math.max(0, (Date.now() - t) / 1000);
+    if (d < 60) return "just now"; if (d < 3600) return Math.floor(d / 60) + "m ago";
+    if (d < 86400) return Math.floor(d / 3600) + "h ago"; if (d < 604800) return Math.floor(d / 86400) + "d ago";
+    return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+
+  /* ---------- Boot gate (works with the head snippet) ---------- */
+  let auth = null;
+  function watchAuth() {
+    auth = $id("auth-screen");
+    if (!auth) return;
+    if (window.MutationObserver) new MutationObserver(() => window.ofAuthReady && window.ofAuthReady(auth.style.display !== "none")).observe(auth, { attributes: true, attributeFilter: ["style"] });
+    if (auth.style.display !== "none" && window.ofAuthReady) window.ofAuthReady(true);
+  }
+
+  /* ---------- Request de-duplication (identical GETs within 1.5 s share one call) ---------- */
+  (function () {
+    const orig = window.fetch.bind(window);
+    const inflight = new Map();
+    window.fetch = function (input, init) {
+      try {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+        const path = url.split("?")[0];
+        if (method === "POST" && /\/api\/inbox\/conversations\/[^/]+\/reply$/.test(path) && init && typeof init.body === "string") {
+          const html = window.ofReplyHtml && window.ofReplyHtml();
+          if (html) { const b = JSON.parse(init.body); b.html = html; init = Object.assign({}, init, { body: JSON.stringify(b) }); }
+        }
+        if (method !== "GET") inflight.clear();
+        if (method === "GET" && url.startsWith("/api/") && init && init.headers && !init.signal) {
+          const auth = init.headers.Authorization || init.headers.authorization || "";
+          const key = auth.slice(-24) + "|" + url;
+          const hit = inflight.get(key);
+          if (hit && Date.now() - hit.t < 1500) return hit.p.then(r => r.clone());
+          const p = orig(input, init);
+          inflight.set(key, { p, t: Date.now() });
+          setTimeout(() => { const cur = inflight.get(key); if (cur && cur.p === p) inflight.delete(key); }, 1600);
+          p.catch(() => inflight.delete(key));
+          return p.then(r => r.clone());
+        }
+      } catch (_) { /* fall through to a normal request */ }
+      return orig(input, init);
+    };
+  })();
+
+  /* ---------- Rich text composer ---------- */
+  const ALLOWED = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "S", "H1", "H2", "H3", "H4", "UL", "OL", "LI", "A", "HR", "DIV", "SPAN", "BLOCKQUOTE"]);
+  function cleanNode(root) {
+    const walk = node => {
+      [...node.childNodes].forEach(n => {
+        if (n.nodeType === 8) { n.remove(); return; }
+        if (n.nodeType !== 1) return;
+        if (!ALLOWED.has(n.tagName)) {
+          if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|FORM|HEAD)$/.test(n.tagName)) { n.remove(); return; }
+          walk(n); n.replaceWith(...n.childNodes); return;
+        }
+        const href = n.tagName === "A" ? n.getAttribute("href") : null;
+        [...n.attributes].forEach(a => n.removeAttribute(a.name));
+        if (n.tagName === "A") { if (href && /^(https?:|mailto:|tel:)/i.test(href.trim())) { n.setAttribute("href", href.trim()); n.setAttribute("rel", "noopener noreferrer"); n.setAttribute("target", "_blank"); } }
+        if (n.tagName === "B") { const s = document.createElement("strong"); s.append(...n.childNodes); n.replaceWith(s); walk(s); return; }
+        if (n.tagName === "I") { const s = document.createElement("em"); s.append(...n.childNodes); n.replaceWith(s); walk(s); return; }
+        walk(n);
+      });
+    };
+    walk(root);
+    root.querySelectorAll("p").forEach(p => { if (p.querySelector("ul,ol,h1,h2,h3,h4,hr,p,div,blockquote")) p.replaceWith(...p.childNodes); });
+    return root;
+  }
+  function inlineMd(t) {
+    let s = esc(t);
+    s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[\s(])\*(?!\s)(.+?)(?<!\s)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
+    return s;
+  }
+  function textToHtml(text) {
+    const lines = String(text).replace(/\r/g, "").split("\n");
+    let html = "", list = null, para = [];
+    const flush = () => { if (para.length) { html += "<p>" + para.join("<br>") + "</p>"; para = []; } };
+    const close = () => { if (list) { html += "</" + list + ">"; list = null; } };
+    for (const line of lines) {
+      let m;
+      if (!line.trim()) { flush(); close(); continue; }
+      if ((m = /^\s*(?:[-*•])\s+(.*)$/.exec(line))) { flush(); if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += "<li>" + inlineMd(m[1]) + "</li>"; continue; }
+      if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { flush(); if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += "<li>" + inlineMd(m[1]) + "</li>"; continue; }
+      if ((m = /^#{1,3}\s+(.*)$/.exec(line))) { flush(); close(); html += "<h3>" + inlineMd(m[1]) + "</h3>"; continue; }
+      close(); para.push(inlineMd(line));
+    }
+    flush(); close(); return html;
+  }
+  function toPlain(root) {
+    let out = "";
+    const nl = () => { if (out && !out.endsWith("\n")) out += "\n"; };
+    const blank = () => { nl(); if (out && !out.endsWith("\n\n")) out += "\n"; };
+    const walk = node => {
+      node.childNodes.forEach(n => {
+        if (n.nodeType === 3) { out += n.nodeValue.replace(/ /g, " "); return; }
+        if (n.nodeType !== 1) return;
+        const t = n.tagName;
+        if (t === "BR") { out += "\n"; return; }
+        if (t === "HR") { blank(); out += "────────────\n\n"; return; }
+        if (t === "UL" || t === "OL") { nl(); let i = 1; [...n.children].forEach(li => { out += t === "OL" ? (i++) + ". " : "• "; walk(li); nl(); }); out += "\n"; return; }
+        if (/^H[1-4]$/.test(t)) { blank(); const st = out.length; walk(n); out = out.slice(0, st) + out.slice(st).toUpperCase(); nl(); out += "\n"; return; }
+        if (t === "P") { nl(); walk(n); nl(); out += "\n"; return; }
+        if (t === "DIV" || t === "BLOCKQUOTE") { nl(); walk(n); nl(); return; }
+        walk(n);
+      });
+    };
+    walk(root);
+    return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  const ICONS = {
+    h: '<path d="M6 4v16M18 4v16M6 12h12"/>',
+    ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor"/>',
+    ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 5l1.3-.8V8M3.4 13.2c.2-.8 2-.8 2 .2 0 .8-1.5 1.2-2 2.2h2.2M3.4 17.2h1.8l-1 1.3c.8-.1 1.2.3 1.2.8 0 .7-.9 1.1-1.8.7"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    hr: '<path d="M4 12h16"/><path d="M8 7l4-3 4 3M8 17l4 3 4-3" opacity=".5"/>',
+    clear: '<path d="M6 5h12M10 5l-3.5 14M14 5l-.8 3.2M4 20l16-16"/>'
+  };
+  const svg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + "</svg>";
+
+  function initComposer() {
+    const ta = $id("reply-draft");
+    if (!ta || ta.dataset.rte) return;
+    ta.dataset.rte = "1";
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (_) {}
+
+    const wrap = document.createElement("div"); wrap.className = "ofx-rte";
+    const bar = document.createElement("div"); bar.className = "ofx-rte-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formatting");
+    const ed = document.createElement("div"); ed.className = "ofx-rte-editor"; ed.contentEditable = "true"; ed.setAttribute("role", "textbox"); ed.setAttribute("aria-multiline", "true");
+    ed.setAttribute("aria-label", "Reply draft"); ed.dataset.placeholder = ta.getAttribute("placeholder") || "Generate a draft or write a reply...";
+
+    const buttons = [
+      { k: "bold", html: "<b>B</b>", t: "Bold (Ctrl+B)", cmd: () => document.execCommand("bold"), st: "bold" },
+      { k: "italic", html: "<i style='font-family:serif'>I</i>", t: "Italic (Ctrl+I)", cmd: () => document.execCommand("italic"), st: "italic" },
+      { k: "underline", html: "<u>U</u>", t: "Underline (Ctrl+U)", cmd: () => document.execCommand("underline"), st: "underline" },
+      "sep",
+      { k: "h", html: svg("h"), t: "Heading", cmd: () => { const v = String(document.queryCommandValue("formatBlock") || "").toLowerCase(); document.execCommand("formatBlock", false, v === "h3" ? "p" : "h3"); }, blk: "h3" },
+      { k: "ul", html: svg("ul"), t: "Bulleted list", cmd: () => document.execCommand("insertUnorderedList"), st: "insertUnorderedList" },
+      { k: "ol", html: svg("ol"), t: "Numbered list", cmd: () => document.execCommand("insertOrderedList"), st: "insertOrderedList" },
+      "sep",
+      { k: "link", html: svg("link"), t: "Add link", cmd: () => { const u = window.prompt("Link address (https://…)"); if (u && /^(https?:\/\/|mailto:|tel:)/i.test(u.trim())) document.execCommand("createLink", false, u.trim()); } },
+      { k: "hr", html: svg("hr"), t: "Divider", cmd: () => document.execCommand("insertHorizontalRule") },
+      { k: "clear", html: svg("clear"), t: "Clear formatting", cmd: () => { document.execCommand("removeFormat"); document.execCommand("formatBlock", false, "p"); } }
+    ];
+    const btnEls = [];
+    buttons.forEach(b => {
+      if (b === "sep") { const s = document.createElement("span"); s.className = "sep"; bar.append(s); return; }
+      const el = document.createElement("button"); el.type = "button"; el.innerHTML = b.html; el.title = b.t; el.setAttribute("aria-label", b.t);
+      el.addEventListener("mousedown", e => e.preventDefault());
+      el.addEventListener("click", () => { ed.focus(); b.cmd(); sync(); refresh(); });
+      btnEls.push([el, b]); bar.append(el);
+    });
+    const hint = document.createElement("span"); hint.className = "hint"; hint.textContent = "Rich text · plain on Instagram"; bar.append(hint);
+
+    function refresh() {
+      btnEls.forEach(([el, b]) => {
+        let on = false;
+        try { if (b.st) on = document.queryCommandState(b.st); else if (b.blk) on = String(document.queryCommandValue("formatBlock")).toLowerCase() === b.blk; } catch (_) {}
+        el.classList.toggle("on", Boolean(on));
+      });
+    }
+    function sync() {
+      if (!ed.textContent.trim() && !ed.querySelector("hr,li")) { if (ed.innerHTML !== "") ed.innerHTML = ""; }
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    ed.addEventListener("input", sync);
+    ed.addEventListener("keyup", refresh); ed.addEventListener("mouseup", refresh);
+    document.addEventListener("selectionchange", () => { if (document.activeElement === ed) refresh(); });
+    ed.addEventListener("paste", e => {
+      e.preventDefault();
+      const cd = e.clipboardData; if (!cd) return;
+      const html = cd.getData("text/html");
+      let out;
+      if (html) { const tmp = document.createElement("div"); tmp.innerHTML = html; out = cleanNode(tmp).innerHTML; }
+      else out = textToHtml(cd.getData("text/plain"));
+      document.execCommand("insertHTML", false, out); sync();
+    });
+
+    ta.parentNode.insertBefore(wrap, ta);
+    wrap.append(bar, ed, ta);
+
+    const proto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    Object.defineProperty(ta, "value", {
+      configurable: true,
+      get() { return toPlain(ed); },
+      set(v) { const s = String(v == null ? "" : v); ed.innerHTML = s ? textToHtml(s) : ""; }
+    });
+    ta.focus = () => ed.focus();
+    window.__ofNativeTaValue = proto;
+
+    window.ofSetReplyHtml = function (html, opts) {
+      const tmp = document.createElement("div"); tmp.innerHTML = html;
+      ed.innerHTML = cleanNode(tmp).innerHTML;
+      sync();
+      if (!opts || opts.focus !== false) {
+        wrap.classList.remove("pulse"); void wrap.offsetWidth; wrap.classList.add("pulse");
+        wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+    window.ofReplyHtml = function () {
+      if (!ed.querySelector("strong,b,em,i,u,s,h1,h2,h3,h4,ul,ol,li,a,hr,blockquote")) return "";
+      const clone = ed.cloneNode(true);
+      return cleanNode(clone).innerHTML.trim();
+    };
+  }
+
+  /* ---------- Order-confirmation draft after an order is saved ---------- */
+  const fmt = (n, cur) => String(cur || "").toUpperCase() + " " + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  window.ofBuildConfirmationHtml = function (d) {
+    const cur = d.currency;
+    const items = (d.items || []);
+    const sub = items.reduce((s, i) => s + (Number(i.quantity) || 0) * (Number(i.unit_price) || 0), 0);
+    const inv = d.invoice || {};
+    const subtotal = inv.subtotal != null ? Number(inv.subtotal) : sub;
+    const lines = [];
+    lines.push("<li>Subtotal: <strong>" + esc(fmt(subtotal, cur)) + "</strong></li>");
+    if (Number(inv.discount_amount)) lines.push("<li>Discount: −" + esc(fmt(inv.discount_amount, cur)) + "</li>");
+    if (Number(inv.tax_amount)) lines.push("<li>Tax: " + esc(fmt(inv.tax_amount, cur)) + "</li>");
+    if (Number(inv.shipping_amount)) lines.push("<li>Shipping: " + esc(fmt(inv.shipping_amount, cur)) + "</li>");
+    const total = inv.total_amount != null ? Number(inv.total_amount) : sub;
+    const itemLis = items.map(i => {
+      const opt = i.options ? " <em>(" + esc(i.options) + ")</em>" : "";
+      return "<li><strong>" + esc(i.product_name) + "</strong>" + opt + " — " + esc(i.quantity) + " × " + esc(fmt(i.unit_price, cur)) + " = <strong>" + esc(fmt((Number(i.quantity) || 0) * (Number(i.unit_price) || 0), cur)) + "</strong></li>";
+    }).join("");
+    const first = String(d.customerName || "").trim().split(/\s+/)[0] || "there";
+    const date = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    return "<h2>Order confirmation</h2>" +
+      "<p>Hi <strong>" + esc(first) + "</strong>,</p>" +
+      "<p>Thank you for your order! Here is everything we have recorded, so you can check it over.</p>" +
+      "<h3>Order details</h3><ul>" +
+      "<li><strong>Order number:</strong> " + esc(d.orderNumber || "—") + "</li>" +
+      (inv.invoice_number ? "<li><strong>Invoice number:</strong> " + esc(inv.invoice_number) + "</li>" : "") +
+      "<li><strong>Date:</strong> " + esc(date) + "</li>" +
+      "<li><strong>Status:</strong> Processing</li></ul>" +
+      "<h3>Items</h3><ol>" + itemLis + "</ol>" +
+      "<h3>Payment summary</h3><ul>" + lines.join("") + "<li><strong>Total due: " + esc(fmt(total, cur)) + "</strong></li></ul>" +
+      "<h3>Delivery details</h3><ul>" +
+      "<li><strong>Name:</strong> " + esc(d.customerName || "—") + "</li>" +
+      (d.phone ? "<li><strong>Phone:</strong> " + esc(d.phone) + "</li>" : "") +
+      "<li><strong>Address:</strong> " + esc(d.address || "—") + "</li></ul>" +
+      "<hr><p><em>Please reply to confirm that these details are correct, or tell us what needs to change and we will update your order right away.</em></p>" +
+      "<p>Thank you,<br><strong>" + esc(inv.business_name || d.businessName || "The team") + "</strong></p>";
+  };
+  window.ofAfterOrderSaved = async function (d) {
+    let invoice = null;
+    try {
+      const r = await d.api("/api/invoices?limit=5&search=" + encodeURIComponent(d.orderNumber || ""));
+      invoice = (r.invoices || []).find(i => i.order_number === d.orderNumber) || (r.invoices || [])[0] || null;
+    } catch (_) { /* the draft is still useful without invoice numbers */ }
+    if (typeof selectedId !== "undefined" && selectedId !== d.conversationId) return false;
+    if (!window.ofSetReplyHtml) return false;
+    window.ofSetReplyHtml(window.ofBuildConfirmationHtml(Object.assign({}, d, { invoice })));
+    return true;
+  };
+
+  /* ---------- Approval queue: filters + summary ---------- */
+  function decorateApprovals() {
+    const list = $id("approval-list"); if (!list) return;
+    let bar = $id("aq-toolbar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "aq-toolbar"; bar.className = "aq-toolbar"; list.parentNode.insertBefore(bar, list); }
+    const cards = [...list.querySelectorAll(".approval-item")];
+    bar.hidden = cards.length === 0;
+    list.querySelectorAll(".ofe.aq-filter-empty").forEach(e => e.remove());
+    if (!cards.length) { bar.replaceChildren(); return; }
+    const state = decorateApprovals.state || (decorateApprovals.state = { ch: "all", st: "all" });
+    const count = (attr, v) => cards.filter(c => c.dataset[attr] === v).length;
+    const channels = [...new Set(cards.map(c => c.dataset.channel))].filter(Boolean);
+    const COLORS = { whatsapp: "rgb(var(--ch-wa))", instagram: "rgb(var(--ch-ig))", gmail: "rgb(var(--ch-gm))", outlook: "rgb(var(--ch-ol))" };
+    const chip = (label, attr, val, n, color) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "aq-chip" + (state[attr === "channel" ? "ch" : "st"] === val ? " active" : "");
+      b.innerHTML = (color ? '<i style="--c:' + color + '"></i>' : "") + esc(label) + " <em>" + n + "</em>";
+      b.addEventListener("click", () => { state[attr === "channel" ? "ch" : "st"] = val; apply(); decorateApprovals(); });
+      return b;
+    };
+    const summary = document.createElement("div"); summary.className = "aq-summary";
+    const pending = count("status", "pending"), inRev = count("status", "in_review");
+    summary.innerHTML = "<strong>" + cards.length + "</strong>" + (cards.length === 1 ? "case" : "cases") + " waiting" + (inRev ? " · " + inRev + " in review" : "");
+    const g1 = document.createElement("div"); g1.className = "aq-chips";
+    g1.append(chip("All", "status", "all", cards.length), chip("Pending", "status", "pending", pending), chip("In review", "status", "in_review", inRev));
+    const g2 = document.createElement("div"); g2.className = "aq-chips";
+    if (channels.length > 1) { g2.append(chip("All channels", "channel", "all", cards.length)); channels.forEach(c => g2.append(chip(window.ofChannelLabel(c), "channel", c, count("channel", c), COLORS[c]))); }
+    bar.replaceChildren(summary, g1);
+    if (channels.length > 1) { const sep = document.createElement("span"); sep.className = "aq-sep"; bar.append(sep, g2); }
+    function apply() {
+      let shown = 0;
+      cards.forEach(c => { const ok = (state.st === "all" || c.dataset.status === state.st) && (state.ch === "all" || c.dataset.channel === state.ch); c.hidden = !ok; if (ok) shown++; });
+      if (!shown) {
+        const e = window.ofEmpty({ kind: "ok", tone: "search", art: "search", compact: true, title: "No cases match these filters", text: "Try a different status or channel.", actions: [{ label: "Show all", primary: true, onClick: () => { state.st = "all"; state.ch = "all"; apply(); decorateApprovals(); } }] });
+        e.classList.add("aq-filter-empty"); list.append(e);
+      } else list.querySelectorAll(".aq-filter-empty").forEach(x => x.remove());
+    }
+    apply();
+  }
+  window.ofDecorateApprovals = decorateApprovals;
+  function watchApprovals() {
+    const list = $id("approval-list"); if (!list || !window.MutationObserver) return;
+    let timer = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { try { decorateApprovals(); } catch (e) { console.warn(e); } obs.takeRecords(); }, 40);
+    });
+    obs.observe(list, { childList: true });
+    decorateApprovals();
+  }
+
+  /* ---------- Inbox empty state ---------- */
+  let inboxGiveUp = false;
+  setTimeout(() => { inboxGiveUp = true; window.__ofInboxLoaded = true; try { if (typeof renderInbox === "function") renderInbox(); } catch (_) {} }, 9000);
+  window.ofInboxEmpty = function (filter, search) {
+    if (!window.__ofInboxLoaded && !inboxGiveUp) return window.ofSkeletonConversations(6);
+    if (search) return window.ofEmpty({ kind: "inbox", tone: "search", art: "search", compact: true, title: "No matches", text: "No conversation matches “" + search + "”." });
+    if (filter === "review") return window.ofEmpty({ kind: "ok", compact: true, title: "Nothing needs review", text: "Sensitive requests that need a person will be listed here." });
+    if (filter === "unread") return window.ofEmpty({ kind: "ok", compact: true, title: "You’re all caught up", text: "There are no unread conversations." });
+    if (filter === "routine") return window.ofEmpty({ kind: "inbox", compact: true, title: "No routine conversations", text: "Everything here is waiting on a review or is already resolved." });
+    return window.ofEmpty({ kind: "inbox", compact: true, title: "No conversations yet", text: "Messages from your connected channels will appear here as soon as customers write in." });
+  };
+
+  /* ---------- Start ---------- */
+  function start() {
+    watchAuth();
+    initComposer();
+    watchApprovals();
+    [["orders-card-list", "orders"], ["customers-card-list", "customers"], ["invoices-card-list", "orders"]].forEach(([id, type]) => {
+      const c = $id(id); if (c && c.querySelector(".of-record-empty") && !c.querySelector(".of-order-row,.of-customer-card")) { c.replaceChildren(window.ofSkeletonRows(4, type)); }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+
 </head>
 <body>
-<div id="of-boot" aria-hidden="true"><i></i></div>
+<div id="of-splash" aria-hidden="true"><div class="of-splash-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h16M4 17h8"/><circle cx="18" cy="7" r="2" fill="currentColor"/></svg></div><div class="of-splash-name">OrderFlow <b>AI</b></div><div class="of-splash-bar"></div></div>
 
 
 
@@ -8474,7 +8982,7 @@ button.btn-approve {
 
   <select id="orders-status-filter" aria-label="Filter orders by status">
     <option value="all">All statuses</option>
-    <option value="processing">Processing</option>
+    <option value="pending">Processing</option>
     <option value="completed">Completed</option>
     <option value="cancelled">Cancelled</option>
     <option value="review">Review</option>
@@ -8484,7 +8992,7 @@ button.btn-approve {
 </div>
 
 <div class="of-orders-list" id="orders-card-list">
-  <div class="of-record-empty">Orders will appear here.</div>
+  <div class="of-record-empty">Loading…</div>
 </div>
 
 </section>
@@ -8650,7 +9158,7 @@ button.btn-approve {
   </div>
 
   <div class="of-record-grid" id="customers-card-list">
-    <div class="of-record-empty">Customers will appear here.</div>
+    <div class="of-record-empty">Loading…</div>
   </div>
 </section>
 
@@ -8678,7 +9186,7 @@ button.btn-approve {
     <span class="of-record-muted" id="invoices-result-count"></span>
   </div>
   <div class="of-orders-list of-invoices-list" id="invoices-card-list">
-    <div class="of-record-empty">Your invoices will appear here.</div>
+    <div class="of-record-empty">Loading…</div>
   </div>
 </section>
       <section class="view" id="view-analytics">
@@ -9478,14 +9986,12 @@ async function loadLiveConversations() {
   const previousSelectedId = selectedId;
 
   try {
-    const result =
-      await window.OrderFlowPersistentInbox.loadPersistentConversations({
-        limit: 50
-      });
-
-    // Load outstanding approval cases.
-    const approvalResult =
-      await window.OrderFlowPersistentInbox.loadApprovals();
+    // Conversations and both approval lists are independent, so they load together.
+    const [result, approvalResult, approvedResult] = await Promise.all([
+      window.OrderFlowPersistentInbox.loadPersistentConversations({ limit: 50 }),
+      window.OrderFlowPersistentInbox.loadApprovals(),
+      window.OrderFlowPersistentInbox.loadApprovals("approved")
+    ]);
 
     const approvalsByConversation = new Map(
       (approvalResult.approvals || []).map(approval => [
@@ -9496,9 +10002,6 @@ async function loadLiveConversations() {
 
     // Load approved cases so previously reviewed messages
     // can be distinguished from outstanding review requests.
-    const approvedResult =
-      await window.OrderFlowPersistentInbox.loadApprovals("approved");
-
     const approvedMessagesByConversation = new Map();
 
     (approvedResult.approvals || []).forEach(approval => {
@@ -9570,6 +10073,7 @@ customerEmail: c.customer_email,
     }
 
     conversations = liveConversations;
+    window.__ofInboxLoaded = true;
 
     // Keep the previously selected conversation whenever possible.
     selectedId = conversations.some(c => c.id === previousSelectedId)
@@ -9748,7 +10252,7 @@ function renderInbox() {
   });
   $("conversation-total").textContent = visible.length;
   if (!visible.length) {
-    list.append(make("div","empty-state","No conversations match this filter."));
+    list.append(window.ofInboxEmpty(activeFilter, search));
     return;
   }
   visible.forEach(c => {
@@ -10114,7 +10618,7 @@ channelLabel.classList.remove(
 
   // Customer details and live AI analysis
   $("detail-name").textContent = c.name;
-  $("detail-channel").textContent = c.channel;
+  window.ofSetChannelBadge($("detail-channel"), c.channel);
   $("detail-customer-status").textContent = c.customerStatus || "Customer";
   $("detail-order").textContent = c.order || "No linked order";
   $("detail-intent").textContent = aiIntent || "Not yet detected";
@@ -10231,37 +10735,17 @@ if (
 function showRecordSkeleton(container, type) {
   if (!container) return;
 
-  container.replaceChildren();
-
-  for (let i = 0; i < 3; i++) {
-    const card = make("article", "of-record-card of-skeleton-card");
-
-    const header = make("div", "of-skeleton-header");
-    header.append(
-      make("div", "of-shimmer of-skeleton-title"),
-      make("div", "of-shimmer of-skeleton-badge")
-    );
-    card.append(header);
-
-    const fields = type === "orders"
-      ? ["Customer", "Total", "Items"]
-      : ["Email", "Phone"];
-
-    fields.forEach(() => {
-      const field = make("div", "of-skeleton-field");
-      field.append(
-        make("div", "of-shimmer of-skeleton-label"),
-        make("div", "of-shimmer of-skeleton-value")
-      );
-      card.append(field);
-    });
-
-    if (type === "orders") {
-      card.append(make("div", "of-shimmer of-skeleton-line"));
-    }
-
-    container.append(card);
+  // Revisiting a list that already has rows: keep them visible and dim
+  // them while fresh data loads, instead of flashing a skeleton.
+  if (container.querySelector(".of-order-row, .of-customer-card")) {
+    container.classList.add("is-refreshing");
+    clearTimeout(container._ofRefreshTimer);
+    container._ofRefreshTimer = setTimeout(() => container.classList.remove("is-refreshing"), 8000);
+    return;
   }
+
+  container.classList.remove("is-refreshing");
+  container.replaceChildren(window.ofSkeletonRows(5, type));
 }
 
 
@@ -10324,12 +10808,12 @@ function normalizeOrderStatus(value) {
     return "review";
   }
 
-  return "processing";
+  return "pending";
 }
 
 function orderStatusLabel(status) {
   return ({
-    processing: "Processing",
+    pending: "Processing",
     completed: "Completed",
     cancelled: "Cancelled",
     review: "Review"
@@ -10441,7 +10925,7 @@ function showOrderDetails(order) {
   statusDetail.append(make("small", "", "Status"));
 
   const validStatuses = [
-    "processing",
+    "pending",
     "review",
     "completed",
     "cancelled"
@@ -10449,7 +10933,7 @@ function showOrderDetails(order) {
 
   const statusClass = validStatuses.includes(status)
     ? status
-    : "processing";
+    : "pending";
 
   const statusBadge = make(
     "span",
@@ -11014,16 +11498,17 @@ function renderOrderCards() {
   count.textContent =
     `Showing ${visibleOrders.length} of ${ordersTotalCount} orders`;
 
+  container.classList.remove("is-refreshing");
   container.replaceChildren();
 
   if (!visibleOrders.length) {
-    container.append(make(
-      "div",
-      "of-record-empty",
-      ordersTotalCount === 0
-        ? "No orders found. Create an order to get started."
-        : "No orders match these filters."
-    ));
+    container.append(window.ofEmptyFor
+      ? window.ofEmptyFor("orders", {
+          total: ordersTotalCount,
+          search: $("orders-search")?.value.trim() || "",
+          status: $("orders-status-filter")?.value || "all"
+        })
+      : make("div", "of-record-empty", "No orders found."));
   }
 
   visibleOrders.forEach(order => {
@@ -11036,9 +11521,11 @@ function renderOrderCards() {
     row.tabIndex = 0;
     row.setAttribute("role", "button");
     row.setAttribute("aria-label", `View order ${orderNumber}`);
+    row.dataset.status = status;
 
     const customer = make("div", "of-order-customer");
     customer.append(
+      window.ofAvatar(order.customers?.name || "?"),
       make("div", "", order.customers?.name || "Not linked"),
       make("span", "of-order-number", `Order ${orderNumber}`)
     );
@@ -11438,313 +11925,226 @@ function invoiceDetailMoney(value, currency) {
   }`;
 }
 
-function showInvoiceDetails(invoice) {
-  const content = invoiceDetailElement("div", "of-invoice-detail");
+function ofInvoiceEsc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
 
+function ofInvoiceItems(invoice) {
+  return (Array.isArray(invoice.invoice_items) ? invoice.invoice_items : []).map(item => {
+    let options = item.options;
+    if (typeof options === "string") {
+      try { options = JSON.parse(options); } catch { options = {}; }
+    }
+    return {
+      name: item.product_name || "Product",
+      note: [item.description, options && options.text ? String(options.text) : ""].filter(Boolean).join(" · "),
+      qty: item.quantity ?? 0,
+      unit: item.unit_price,
+      line: item.line_total
+    };
+  });
+}
+
+function printInvoice(invoice) {
+  const currency = String(invoice.currency || "PKR").toUpperCase();
+  const money = value => invoiceDetailMoney(value, currency);
+  const status = String(invoice.status || "issued").toLowerCase();
+  const rows = ofInvoiceItems(invoice).map(item => `
+    <tr><td><b>${ofInvoiceEsc(item.name)}</b>${item.note ? `<div class="n">${ofInvoiceEsc(item.note)}</div>` : ""}</td>
+    <td class="c">${ofInvoiceEsc(item.qty)}</td><td class="r">${ofInvoiceEsc(money(item.unit))}</td><td class="r">${ofInvoiceEsc(money(item.line))}</td></tr>`).join("");
+  const party = (title, name, lines) => `<div class="p"><small>${title}</small><b>${ofInvoiceEsc(name)}</b><div>${lines.filter(Boolean).map(ofInvoiceEsc).join("<br>")}</div></div>`;
+  const doc = `<!doctype html><html><head><meta charset="utf-8"><title>${ofInvoiceEsc(invoice.invoice_number || "Invoice")}</title><style>
+    *{box-sizing:border-box}body{font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e293b;margin:0;padding:40px}
+    .h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #2b59e8;padding-bottom:18px;margin-bottom:24px}
+    h1{margin:0;font-size:30px;letter-spacing:-.02em;color:#1e3a8a}.s{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:99px;background:#e8f0ff;color:#1d4ed8;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+    .m{text-align:right;color:#475569;font-size:13px}.m b{display:block;font-size:18px;color:#0f172a}
+    .ps{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:26px}.p small{display:block;text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;font-weight:700;color:#2b59e8;margin-bottom:4px}.p b{font-size:15px}.p div{color:#475569;font-size:13px}
+    table{width:100%;border-collapse:collapse}th{background:#f1f5f9;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;padding:9px 12px}td{padding:11px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top}.c{text-align:center}.r{text-align:right}th.c{text-align:center}th.r{text-align:right}.n{font-size:12px;color:#64748b}
+    .t{margin:20px 0 0 auto;width:300px}.t div{display:flex;justify-content:space-between;padding:6px 0;color:#475569}.t .g{border-top:2px solid #0f172a;margin-top:6px;padding-top:12px;font-size:17px;font-weight:700;color:#0f172a}
+    .f{margin-top:46px;text-align:center;color:#94a3b8;font-size:12px}
+    @media print{body{padding:0}}</style></head><body>
+    <div class="h"><div><h1>Invoice</h1><span class="s">${ofInvoiceEsc(invoiceStatusLabel(status))}</span></div>
+    <div class="m"><b>${ofInvoiceEsc(invoice.invoice_number || "")}</b>Order ${ofInvoiceEsc(invoice.order_number || "—")}<br>Issued ${ofInvoiceEsc(formatRecordDate(invoice.issued_at || invoice.created_at))}${invoice.due_at ? `<br>Due ${ofInvoiceEsc(formatRecordDate(invoice.due_at))}` : ""}</div></div>
+    <div class="ps">${party("From", invoice.business_name || "Business", [invoice.business_email, invoice.business_phone, invoice.business_address])}${party("Bill to", invoice.customer_name || "Customer", [invoice.customer_email, invoice.customer_phone, invoice.customer_address])}</div>
+    <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No items recorded.</td></tr>'}</tbody></table>
+    <div class="t"><div><span>Subtotal</span><span>${ofInvoiceEsc(money(invoice.subtotal))}</span></div>
+    ${Number(invoice.discount_amount) ? `<div><span>Discount</span><span>−${ofInvoiceEsc(money(invoice.discount_amount))}</span></div>` : ""}
+    ${Number(invoice.tax_amount) ? `<div><span>Tax</span><span>${ofInvoiceEsc(money(invoice.tax_amount))}</span></div>` : ""}
+    ${Number(invoice.shipping_amount) ? `<div><span>Shipping</span><span>${ofInvoiceEsc(money(invoice.shipping_amount))}</span></div>` : ""}
+    <div class="g"><span>Total</span><span>${ofInvoiceEsc(money(invoice.total_amount))}</span></div></div>
+    <div class="f">Thank you for your business.</div></body></html>`;
+
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.append(frame);
+  frame.contentDocument.open();
+  frame.contentDocument.write(doc);
+  frame.contentDocument.close();
+  setTimeout(() => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (error) { notify("Could not open the print dialog."); }
+    setTimeout(() => frame.remove(), 4000);
+  }, 250);
+}
+
+function showInvoiceDetails(invoice) {
   const currency = String(invoice.currency || "PKR").toUpperCase();
   const status = String(invoice.status || "issued").toLowerCase();
+  const money = value => invoiceDetailMoney(value, currency);
+  const el = invoiceDetailElement;
 
-  // Header
-  const header = invoiceDetailElement(
-    "div",
-    "of-invoice-detail-header"
+  const root = el("div", "ofv");
+
+  // ---- Hero ----
+  const hero = el("div", `ofv-hero ${status}`);
+  const top = el("div", "ofv-top");
+  const id = el("div", "ofv-id");
+  const logo = el("span", "ofv-logo");
+  logo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+  const idText = el("div");
+  idText.append(
+    el("div", "ofv-eyebrow", "Invoice"),
+    el("div", "ofv-number", invoice.invoice_number || "Invoice")
   );
+  id.append(logo, idText);
 
-  const heading = document.createElement("div");
+  const right = el("div", "ofv-top-r");
+  right.append(el("span", "ofv-pill", invoiceStatusLabel(status)));
+  const closeX = el("button", "ofv-x", "✕");
+  closeX.type = "button";
+  closeX.setAttribute("aria-label", "Close invoice");
+  closeX.addEventListener("click", closeOrderDialog);
+  right.append(closeX);
+  top.append(id, right);
 
-  heading.append(
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-eyebrow",
-      "INVOICE"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-number",
-      invoice.invoice_number || "Invoice"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-subtitle",
-      `Order ${invoice.order_number || "Unavailable"}`
-    )
-  );
+  const amountLabel = {
+    paid: "Paid in full", voided: "Voided amount", overdue: "Amount overdue", draft: "Draft total"
+  }[status] || "Amount due";
+  const amount = el("div", "ofv-amount");
+  const amountBox = el("div");
+  const amountValue = el("div", "ofv-amount-value");
+  const total = Number(invoice.total_amount ?? invoice.total ?? 0);
+  const small = el("small", "", currency);
+  amountValue.append(small, document.createTextNode(
+    total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  ));
+  amountBox.append(el("div", "ofv-amount-label", amountLabel), amountValue);
 
-  const statusBadge = invoiceDetailElement(
-    "span",
-    `of-invoice-detail-status ${status}`,
-    invoiceStatusLabel(status)
-  );
-
-  header.append(heading, statusBadge);
-  content.append(header);
-
-  // Summary information
-  const summary = invoiceDetailElement(
-    "div",
-    "of-invoice-detail-summary"
-  );
-
-  summary.append(
-    invoiceDetailField(
-      "Invoice total",
-      invoiceDetailMoney(invoice.total_amount, currency)
-    ),
-    invoiceDetailField(
-      "Issued date",
-      formatRecordDate(invoice.issued_at || invoice.created_at)
-    ),
-    invoiceDetailField(
-      "Due date",
-      invoice.due_at ? formatRecordDate(invoice.due_at) : "Not specified"
-    )
-  );
-
-  content.append(summary);
-
-  // Business and customer details
-  const parties = invoiceDetailElement(
-    "div",
-    "of-invoice-detail-parties"
-  );
-
-  const businessPanel = invoiceDetailElement(
-    "div",
-    "of-invoice-detail-panel"
-  );
-
-  businessPanel.append(
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-panel-title",
-      "From"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-party-name",
-      invoice.business_name || "Business"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-party-info",
-      [
-        invoice.business_email,
-        invoice.business_phone,
-        invoice.business_address
-      ].filter(Boolean).join("\n") || "No business contact details recorded."
-    )
-  );
-
-  const customerPanel = invoiceDetailElement(
-    "div",
-    "of-invoice-detail-panel"
-  );
-
-  customerPanel.append(
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-panel-title",
-      "Bill to"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-party-name",
-      invoice.customer_name || "Customer"
-    ),
-    invoiceDetailElement(
-      "div",
-      "of-invoice-detail-party-info",
-      [
-        invoice.customer_email,
-        invoice.customer_phone,
-        invoice.customer_address
-      ].filter(Boolean).join("\n") || "No customer contact details recorded."
-    )
-  );
-
-  parties.append(businessPanel, customerPanel);
-  content.append(parties);
-
-  // Invoice items
-  content.append(
-    invoiceDetailElement(
-      "div",
-      "of-invoice-items-heading",
-      "Invoice items"
-    )
-  );
-
-  const itemsTable = invoiceDetailElement(
-    "div",
-    "of-invoice-items-table"
-  );
-
-  const itemsHeader = invoiceDetailElement(
-    "div",
-    "of-invoice-items-header"
-  );
-
+  const dates = el("div", "ofv-dates");
   [
-    ["Product", ""],
-    ["Qty", "of-invoice-item-number"],
-    ["Unit price", "of-invoice-item-money"],
-    ["Amount", "of-invoice-item-money"]
-  ].forEach(([label, className]) => {
-    itemsHeader.append(
-      invoiceDetailElement("div", className, label)
-    );
+    ["Issued", formatRecordDate(invoice.issued_at || invoice.created_at)],
+    ["Due", invoice.due_at ? formatRecordDate(invoice.due_at) : "On receipt"],
+    ["Order", invoice.order_number || "—"]
+  ].forEach(([label, value]) => {
+    const cell = el("div");
+    cell.append(el("span", "", label), el("b", "", value));
+    dates.append(cell);
   });
+  amount.append(amountBox, dates);
+  hero.append(top, amount);
 
-  itemsTable.append(itemsHeader);
+  // ---- Scrollable body ----
+  const body = el("div", "ofv-scroll");
 
-  const items = Array.isArray(invoice.invoice_items)
-    ? invoice.invoice_items
-    : [];
+  const parties = el("div", "ofv-parties");
+  const party = (title, name, lines, fallback, doc) => {
+    const box = el("div", "ofv-party");
+    const text = el("div");
+    text.style.minWidth = "0";
+    text.append(
+      el("small", "", title),
+      el("b", "", name),
+      el("p", "", lines.filter(Boolean).join("\n") || fallback)
+    );
+    box.append(window.ofAvatar ? window.ofAvatar(name, doc) : el("span"), text);
+    return box;
+  };
+  parties.append(
+    party("From", invoice.business_name || "Business",
+      [invoice.business_email, invoice.business_phone, invoice.business_address],
+      "No business contact details recorded.", "doc"),
+    party("Bill to", invoice.customer_name || "Customer",
+      [invoice.customer_email, invoice.customer_phone, invoice.customer_address],
+      "No customer contact details recorded.")
+  );
+  body.append(parties);
 
+  body.append(el("div", "ofv-sec", "Items"));
+  const table = el("div", "ofv-table");
+  const head = el("div", "ofv-tr ofv-th");
+  head.append(el("div", "", "Item"), el("div", "n", "Qty"), el("div", "m", "Unit price"), el("div", "m", "Amount"));
+  table.append(head);
+
+  const items = ofInvoiceItems(invoice);
   if (items.length) {
     items.forEach(item => {
-      const row = invoiceDetailElement(
-        "div",
-        "of-invoice-item-row"
-      );
-
-      const product = invoiceDetailElement("div");
-
-      product.append(
-        invoiceDetailElement(
-          "div",
-          "of-invoice-item-name",
-          item.product_name || "Product"
-        )
-      );
-
-      if (item.description || item.options) {
-        let optionsText = "";
-
-        if (item.options) {
-  let parsedOptions = item.options;
-
-  if (typeof parsedOptions === "string") {
-    try {
-      parsedOptions = JSON.parse(parsedOptions);
-    } catch {
-      parsedOptions = {};
-    }
-  }
-
-  optionsText = parsedOptions?.text
-    ? String(parsedOptions.text)
-    : "";
-}
-
-        product.append(
-          invoiceDetailElement(
-            "span",
-            "of-invoice-item-description",
-            [item.description, optionsText].filter(Boolean).join(" · ")
-          )
-        );
-      }
-
-      row.append(
-        product,
-        invoiceDetailElement(
-          "div",
-          "of-invoice-item-number",
-          item.quantity ?? 0
-        ),
-        invoiceDetailElement(
-          "div",
-          "of-invoice-item-money",
-          invoiceDetailMoney(item.unit_price, currency)
-        ),
-        invoiceDetailElement(
-          "div",
-          "of-invoice-item-money",
-          invoiceDetailMoney(item.line_total, currency)
-        )
-      );
-
-      itemsTable.append(row);
+      const row = el("div", "ofv-tr");
+      const name = el("div");
+      name.append(el("div", "ofv-item-name", item.name));
+      if (item.note) name.append(el("span", "ofv-item-desc", item.note));
+      const qty = el("div", "n");
+      qty.append(el("span", "ofv-qty", item.qty));
+      row.append(name, qty, el("div", "m", money(item.unit)), el("div", "m strong", money(item.line)));
+      table.append(row);
     });
   } else {
-    itemsTable.append(
-      invoiceDetailElement(
-        "div",
-        "of-invoice-item-row",
-        "No invoice items recorded."
-      )
-    );
+    const empty = el("div", "ofv-tr", "No invoice items recorded.");
+    empty.style.gridTemplateColumns = "1fr";
+    table.append(empty);
   }
+  body.append(table);
 
-  content.append(itemsTable);
-
-  // Totals
-  const totals = invoiceDetailElement(
-    "div",
-    "of-invoice-totals"
-  );
-
-  const addTotalLine = (label, amount, className = "") => {
-    const line = invoiceDetailElement(
-      "div",
-      `of-invoice-total-line ${className}`
-    );
-
-    line.append(
-      invoiceDetailElement("span", "", label),
-      invoiceDetailElement(
-        "strong",
-        "",
-        invoiceDetailMoney(amount, currency)
-      )
-    );
-
-    totals.append(line);
+  const totals = el("div", "ofv-totals");
+  const line = (label, value, cls = "") => {
+    const row = el("div", `ofv-tl ${cls}`);
+    row.append(el("span", "", label), el("b", "", money(value)));
+    totals.append(row);
   };
+  line("Subtotal", invoice.subtotal);
+  if (Number(invoice.discount_amount)) line("Discount", -Math.abs(Number(invoice.discount_amount)));
+  if (Number(invoice.tax_amount)) line("Tax", invoice.tax_amount);
+  if (Number(invoice.shipping_amount)) line("Shipping", invoice.shipping_amount);
+  line("Total", invoice.total_amount, "grand");
+  body.append(totals);
 
-  addTotalLine("Subtotal", invoice.subtotal);
-  addTotalLine("Discount", invoice.discount_amount);
-  addTotalLine("Tax", invoice.tax_amount);
-  addTotalLine("Shipping", invoice.shipping_amount);
-  addTotalLine("Total", invoice.total_amount, "of-invoice-grand-total");
-
-  content.append(totals);
-
-  // Void reason, when applicable
   if (status === "voided" && invoice.void_reason) {
-    content.append(
-      invoiceDetailElement(
-        "div",
-        "of-invoice-void-note",
-        `Void reason: ${invoice.void_reason}`
-      )
-    );
+    body.append(el("div", "ofv-note", `Void reason: ${invoice.void_reason}`));
   }
 
-  // Open the existing OrderFlow dialog.
-  const closeButton = invoiceDetailElement(
-    "button",
-    "of-invoice-close-btn",
-    "Close"
-  );
+  // ---- Footer actions ----
+  const foot = el("div", "ofv-foot");
+  foot.append(el("div", "l", `Created ${formatRecordDate(invoice.created_at || invoice.issued_at)}`));
+  const actions = el("div", "r");
 
-  closeButton.type = "button";
-  closeButton.addEventListener("click", closeOrderDialog);
+  const copy = el("button", "ofv-btn");
+  copy.type = "button";
+  copy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy number</span>';
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(invoice.invoice_number || "");
+      copy.querySelector("span").textContent = "Copied";
+      setTimeout(() => { copy.querySelector("span").textContent = "Copy number"; }, 1600);
+    } catch { notify("Could not copy the invoice number."); }
+  });
 
-  showOrderDialog(
-    "Invoice details",
-    content,
-    [closeButton]
-  );
+  const print = el("button", "ofv-btn");
+  print.type = "button";
+  print.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg><span>Print / PDF</span>';
+  print.addEventListener("click", () => printInvoice(invoice));
+
+  const done = el("button", "ofv-btn primary", "Done");
+  done.type = "button";
+  done.addEventListener("click", closeOrderDialog);
+
+  actions.append(copy, print, done);
+  foot.append(actions);
+
+  root.append(hero, body, foot);
+  showOrderDialog("Invoice details", root, []);
 }
 
 
-
-  
-
-
-  
 
 function renderInvoiceCards() {
   const container = $("invoices-card-list");
@@ -11766,24 +12166,24 @@ function renderInvoiceCards() {
       `${visible.length} of ${invoiceTotalCount} invoices loaded`;
   }
 
+  container.classList.remove("is-refreshing");
   container.replaceChildren();
 
   if (!visible.length) {
-    container.append(
-      make(
-        "div",
-        "of-record-empty",
-        invoiceTotalCount === 0
-          ? "No invoices found. Create an order to generate its invoice."
-          : "No invoices found."
-      )
-    );
+    container.append(window.ofEmptyFor
+      ? window.ofEmptyFor("invoices", {
+          total: invoiceTotalCount,
+          search: $("invoices-search")?.value?.trim() || "",
+          status: $("invoices-status-filter")?.value || "all"
+        })
+      : make("div", "of-record-empty", "No invoices found."));
   }
 
   visible.forEach(invoice => {
     const row = make("article", "of-order-row");
 
     row.classList.add("of-invoice-clickable");
+    row.dataset.status = String(invoice.status || "issued").toLowerCase();
     row.setAttribute("role", "button");
     row.setAttribute("tabindex", "0");
     row.setAttribute(
@@ -11804,6 +12204,7 @@ function renderInvoiceCards() {
 
     const identity = make("div", "of-order-customer");
     identity.append(
+      window.ofAvatar("", "doc"),
       make("div", "", invoice.invoice_number || "Invoice"),
       make(
         "span",
@@ -12362,6 +12763,7 @@ function renderCustomerCards() {
   count.textContent =
     `Showing ${visibleCustomers.length} of ${customersTotalCount} customers`;
 
+  container.classList.remove("is-refreshing");
   container.replaceChildren();
 
   function getInitials(name) {
@@ -12394,13 +12796,9 @@ function renderCustomerCards() {
   }
 
   if (visibleCustomers.length === 0) {
-    container.append(make(
-      "div",
-      "of-record-empty",
-      customersTotalCount
-        ? "No customers match your search."
-        : "No customers found. Customers will appear here when added."
-    ));
+    container.append(window.ofEmptyFor
+      ? window.ofEmptyFor("customers", { total: customersTotalCount, search: $("customers-search")?.value.trim() || "" })
+      : make("div", "of-record-empty", "No customers found."));
   }
 
   visibleCustomers.forEach(customer => {
@@ -12411,6 +12809,8 @@ function renderCustomerCards() {
 
     const avatar = make("div", "of-customer-avatar");
     avatar.textContent = getInitials(customer.name);
+    avatar.style.setProperty("--h", window.ofHue(customer.name));
+    card.style.setProperty("--h", window.ofHue(customer.name));
     avatar.setAttribute("aria-hidden", "true");
 
     const heading = make("div", "of-customer-card-heading");
@@ -12872,9 +13272,9 @@ async function renderApprovals() {
   const list = $("approval-list");
   if (!list) return;
 
-  list.replaceChildren(
-    make("div", "empty-state", "Loading approval cases…")
-  );
+  if (!list.children.length) {
+    list.replaceChildren(window.ofSkeletonConversations(3));
+  }
 
   try {
     const data =
@@ -12884,18 +13284,18 @@ async function renderApprovals() {
     list.replaceChildren();
 
     if (!pending.length) {
-      list.append(
-        make(
-          "div",
-          "panel empty-state",
-          "Your Approval Queue is clear. New sensitive customer requests will appear here."
-        )
-      );
+      list.append(window.ofEmpty({
+        kind: "ok",
+        title: "Your queue is clear",
+        text: "Nothing needs a human right now. Refund, cancellation and other sensitive requests will appear here when they arrive."
+      }));
       return;
     }
 
     pending.forEach(a => {
       const card = make("div", "panel approval-item");
+      card.dataset.channel = window.ofChannelKey(a.conversation?.channel);
+      card.dataset.status = a.status || "pending";
       const priorityKey = String(a.priority || "high").toLowerCase();
       const customerName =
         a.conversation?.customer_name ||
@@ -12941,6 +13341,7 @@ if (channelLogo) {
         ),
         make("span", "pill orange", statusLabels[a.status] || "Human review")
       );
+      if (a.created_at) badges.prepend(make("span", "aq-time", window.ofAgo(a.created_at)));
       header.append(who, badges);
 
       function block(title, text, fallback) {
@@ -14415,15 +14816,18 @@ $("theme-toggle").addEventListener("click",() => {
 
 
 
+// Show saved conversations immediately; the Gmail sync runs afterwards
+// and refreshes the list only if it brought something new. Orders and
+// customers load the first time their tab is opened.
 startActiveInboxRealtime();
-syncGmailAndRefreshInbox();
-renderOrders();
-renderCustomers();
 renderApprovals();
-updateCounts();
+loadLiveConversations().finally(() => {
+  updateCounts();
+  syncGmailAndRefreshInbox();
+});
 
-setInterval(() => { if (!document.hidden) updateCounts(); }, 15000);
-setInterval(() => { if (!document.hidden) syncGmailAndRefreshInbox(); }, 60000);
+setInterval(() => { if (document.visibilityState === "visible") updateCounts(); }, 15000);
+setInterval(syncGmailAndRefreshInbox, 60000);
 
 
   
@@ -14745,7 +15149,7 @@ if (instagramStatus === "connected") {
       }
 
       authScreen.style.display = data.session ? "none" : "flex";
-      window.__ofBootDone && window.__ofBootDone();
+      if (window.ofAuthReady) window.ofAuthReady(!data.session);
 
 
 
@@ -14753,7 +15157,7 @@ if (instagramStatus === "connected") {
     } catch (error) {
       console.error("Initial authentication check failed:", error);
       authScreen.style.display = "flex";
-      window.__ofBootDone && window.__ofBootDone();
+      if (window.ofAuthReady) window.ofAuthReady(true);
       showLoginForm(
         "This recovery link may be invalid or expired. Request a new password reset link."
       );
@@ -15980,6 +16384,14 @@ button.of-return-demo-btn:focus-visible {
   let liveMode = false;
   let liveConversations = [];
   let selectedLive = null;
+
+  // The conversation the person is looking at right now. The inbox keeps its
+  // own selection, so Extract Order never depends on any "load live" step.
+  function ofActiveConversationId() {
+    const id = (liveMode && selectedLive && selectedLive.id) ||
+      (typeof selectedId !== "undefined" ? selectedId : null);
+    return typeof id === "string" && id ? id : null;
+  }
   let pendingLiveOrderDraft = null;
   let activeChannel = "all";
   let originalListMarkup = null;
@@ -16122,32 +16534,6 @@ function channelKey(value) {
 
     heading.insertAdjacentElement("afterend", wrap);
 
-    const toolbar = document.createElement("div");
-    toolbar.id = "orderflow-live-inbox-toolbar";
-    toolbar.className = "of-inbox-toolbar";
-
-    const live = document.createElement("button");
-    live.type = "button";
-    live.id = "orderflow-live-toggle";
-    live.textContent = "Load live conversations";
-    live.addEventListener("click", () => loadLiveInbox());
-
-    const demo = document.createElement("button");
-    demo.type = "button";
-    demo.textContent = "Show sample inbox";
-    demo.addEventListener("click", () => {
-      liveMode = false;
-      selectedLive = null;
-      restoreDemoUI();
-    });
-
-    const state = document.createElement("span");
-    state.id = "orderflow-live-state";
-    state.className = "of-live-state";
-    state.textContent = "Your saved conversations load automatically.";
-
-    toolbar.append(live, demo, state);
-    wrap.insertAdjacentElement("afterend", toolbar);
   }
 
 
@@ -17072,10 +17458,7 @@ if (ch) {
     const messages = $("messages");
     if (messages) {
       messages.replaceChildren();
-      const loading = document.createElement("div");
-      loading.className = "empty-state";
-      loading.textContent = "Loading saved messages…";
-      messages.append(loading);
+      messages.append(window.ofSkeletonMessages());
     }
 
     const draft = $("reply-draft");
@@ -17362,7 +17745,7 @@ function startInboxRealtime() {
   document.getElementById("live-order-review-dialog")?.remove();
 
 
-    const conversationId = selectedLive.id;
+    const conversationId = ofActiveConversationId();
 const idempotencyKey = crypto.randomUUID();
 
     let savingLiveOrder = false;
@@ -17695,15 +18078,36 @@ if (!orderResult.order?.id) {
 
     dialog.close();
 
-await fetchOrdersPage(false);
-await fetchCustomersPage(false);
-await fetchInvoicesPage(false);
+await Promise.all([
+  fetchOrdersPage(false),
+  fetchCustomersPage(false),
+  fetchInvoicesPage(false)
+]);
     
 notifyUser(
   orderResult.duplicate
     ? `This order was already saved: ${orderResult.order.order_number}`
     : `Order ${orderResult.order.order_number} saved successfully.`
 );
+
+try {
+  const drafted = await window.ofAfterOrderSaved({
+    api,
+    conversationId,
+    orderNumber: orderResult.order.order_number,
+    items,
+    currency: currencyCode,
+    customerName,
+    phone,
+    address
+  });
+
+  if (drafted) {
+    notifyUser("A formatted order confirmation is ready in the reply composer.");
+  }
+} catch (draftError) {
+  console.warn("Could not prepare the confirmation draft:", draftError);
+}
 
 
     
@@ -17738,15 +18142,8 @@ notifyUser(
   
 
   document.addEventListener("click", async event => {
-
-    console.log("[Inbox Diagnostic]", {
-  liveMode,
-  selectedLive,
-  clickedElement: event.target
-});
-
-    
-    if (!liveMode || !selectedLive) return;
+    const isExtractClick = Boolean(event.target.closest("#extract-live-order-btn"));
+    if (!isExtractClick && (!liveMode || !selectedLive)) return;
 
     if (event.target.closest("#approve-send-btn")) {
       event.preventDefault();
@@ -17800,6 +18197,13 @@ await selectLiveConversation(selectedLive);
   event.preventDefault();
   event.stopImmediatePropagation();
 
+  const activeConversationId = ofActiveConversationId();
+
+  if (!activeConversationId) {
+    notifyUser("Open a customer conversation first, then click Extract Order.");
+    return;
+  }
+
   const button = $("extract-live-order-btn");
   const originalLabel = button?.textContent || "Extract Order";
 
@@ -17810,7 +18214,7 @@ await selectLiveConversation(selectedLive);
 
   try {
     const data = await api(
-      `/api/inbox/conversations/${encodeURIComponent(selectedLive.id)}/extract-order`,
+      `/api/inbox/conversations/${encodeURIComponent(activeConversationId)}/extract-order`,
       {
         method: "POST",
         body: JSON.stringify({})
@@ -21082,13 +21486,13 @@ window.ofChooseWhatsAppMode = function () {
     const mk = () => Array.from({ length: nb }, (_, i) => ({ i, t: start + i * step * DAY, orders: 0, revenue: 0, convs: 0 }));
     const b = mk();
     const cr = { orders: 0, revenue: 0, pendingRev: 0, completed: 0, value: 0, valueN: 0 }, pr = { orders: 0, revenue: 0 };
-    const byStatus = { processing: 0, completed: 0, review: 0, cancelled: 0 };
+    const byStatus = { pending: 0, completed: 0, review: 0, cancelled: 0 };
     orders.forEach(x => {
       if (x.t >= start && x.t < end) {
-        cr.orders++; { const k = x.status === "pending" ? "processing" : x.status; byStatus[k] = (byStatus[k] || 0) + 1; }
+        cr.orders++; byStatus[x.status]++;
         const i = bucket(x.t); if (i >= 0) { b[i].orders++; if (x.status === "completed") b[i].revenue += x.total; }
         if (x.status === "completed") { cr.revenue += x.total; cr.completed++; }
-        if (x.status === "pending" || x.status === "processing" || x.status === "review") cr.pendingRev += x.total;
+        if (x.status === "pending" || x.status === "review") cr.pendingRev += x.total;
         if (x.status !== "cancelled") { cr.value += x.total; cr.valueN++; }
       } else if (x.t >= prevStart && x.t < start) { pr.orders++; if (x.status === "completed") pr.revenue += x.total; }
     });
@@ -21272,8 +21676,8 @@ window.ofChooseWhatsAppMode = function () {
     const tot = Object.values(d.byStatus).reduce((a, b) => a + b, 0);
     if (!tot) st.append(el("div", "ofx-empty", "No orders in this period yet."));
     else {
-      const colors = { completed: "var(--ok)", processing: "#3b82f6", review: "var(--violet)", cancelled: "var(--rose)" };
-      const labels = { completed: "Completed", processing: "Processing", review: "In review", cancelled: "Cancelled" };
+      const colors = { completed: "var(--ok)", pending: "var(--accent)", review: "var(--violet)", cancelled: "var(--rose)" };
+      const labels = { completed: "Completed", pending: "Processing", review: "In review", cancelled: "Cancelled" };
       const stack = el("div", "ofx-stack");
       Object.keys(labels).forEach(key => { if (d.byStatus[key]) { const s = el("span"); s.style.flex = d.byStatus[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${d.byStatus[key]}`; stack.append(s); } });
       const list = el("ul", "ofx-legend");
@@ -21336,186 +21740,232 @@ window.ofChooseWhatsAppMode = function () {
   window.ofRefreshInsights = refresh;
 })();
 </script>
+<style id="orderflow-r6">
+/* ===== OrderFlow Round 6 ===== */
+:root {
+  --proc: #2563eb; --proc-ink: #1d4ed8; --proc-soft: #e8f0ff; --proc-line: #bfd3fb;
+  --st-issued: #7c3aed; --st-issued-soft: #f1ebff; --st-issued-line: #dccffc; --st-issued-ink: #6d28d9;
+  --st-paid-soft: #e3f6ea; --st-paid-line: #b8e6c9; --st-paid-ink: #15803d;
+  --st-over-soft: #fff0e0; --st-over-line: #fbd5a6; --st-over-ink: #b45309;
+  --st-void-soft: #eef0f4; --st-void-line: #d6dbe4; --st-void-ink: #5b6577;
+  --st-done: #16a34a; --st-cancel: #e5484d; --st-review: #8b5cf6;
+  --ch-wa: 34,197,94; --ch-ig: 236,72,153; --ch-gm: 234,67,53; --ch-ol: 37,99,235;
+  --ch-wa-ink: #15803d; --ch-ig-ink: #be185d; --ch-gm-ink: #b3261e; --ch-ol-ink: #1d4ed8;
+}
+:root[data-theme="dark"] {
+  --proc: #6ea0ff; --proc-ink: #9bbcff; --proc-soft: #152342; --proc-line: #2c4579;
+  --st-issued: #a78bfa; --st-issued-soft: #231a40; --st-issued-line: #43357a; --st-issued-ink: #c4b5fd;
+  --st-paid-soft: #12301f; --st-paid-line: #28583c; --st-paid-ink: #86efac;
+  --st-over-soft: #38270f; --st-over-line: #6b4a1a; --st-over-ink: #fcd34d;
+  --st-void-soft: #1e222c; --st-void-line: #343b4a; --st-void-ink: #a3adc0;
+  --st-done: #4ade80; --st-cancel: #ff7b80; --st-review: #b79cff;
+  --ch-wa-ink: #6ee7a0; --ch-ig-ink: #f9a8d4; --ch-gm-ink: #fca5a5; --ch-ol-ink: #93c5fd;
+}
 
-<style id="of-premium-css">
-/* === Processing = blue === */
-.of-order-status.processing,.of-order-status-badge.status-processing{color:#1d4ed8;background:#dbeafe;border-color:#bfdbfe}
-:root[data-theme="dark"] .of-order-status.processing,:root[data-theme="dark"] .of-order-status-badge.status-processing{color:#93c5fd;background:#172554;border-color:#1e3a8a}
-.of-order-status.processing::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:7px;animation:ofpulse 1.8s ease-in-out infinite}
-@keyframes ofpulse{50%{opacity:.35;transform:scale(.8)}}
+/* ---------- Status badges ---------- */
+.of-order-status { gap: 6px; padding: 5px 11px 5px 9px !important; font-size: 11.5px !important; font-weight: 650 !important; border: 1px solid transparent; letter-spacing: .005em; }
+.of-order-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.of-order-status.pending { color: var(--proc-ink) !important; background: var(--proc-soft) !important; border-color: var(--proc-line) !important; }
+.of-order-status.completed, .of-order-status.paid { color: var(--st-paid-ink) !important; background: var(--st-paid-soft) !important; border-color: var(--st-paid-line) !important; }
+.of-order-status.cancelled { color: #b4232f !important; background: #fdecee !important; border-color: #f6c6cb !important; }
+.of-order-status.review { color: #6d3fc4 !important; background: #f0e9ff !important; border-color: #dccffc !important; }
+.of-order-status.issued { color: var(--st-issued-ink) !important; background: var(--st-issued-soft) !important; border-color: var(--st-issued-line) !important; }
+.of-order-status.overdue { color: var(--st-over-ink) !important; background: var(--st-over-soft) !important; border-color: var(--st-over-line) !important; }
+.of-order-status.voided, .of-order-status.draft { color: var(--st-void-ink) !important; background: var(--st-void-soft) !important; border-color: var(--st-void-line) !important; }
+:root[data-theme="dark"] .of-order-status.cancelled { color: #ff9aa2 !important; background: #3a1a20 !important; border-color: #6a2d37 !important; }
+:root[data-theme="dark"] .of-order-status.review { color: #cdb6ff !important; background: #2a1f48 !important; border-color: #4a3a7d !important; }
+.of-order-status-badge.status-pending { color: var(--proc-ink) !important; background: var(--proc-soft) !important; border-color: var(--proc-line) !important; }
+:root[data-theme="dark"] .of-order-status-badge.status-pending { color: var(--proc-ink) !important; background: var(--proc-soft) !important; border-color: var(--proc-line) !important; }
 
-/* === Top progress bar === */
-#of-progress{position:fixed;top:0;left:0;height:2.5px;width:0;z-index:100001;background:linear-gradient(90deg,#7c5cff,#3b82f6);box-shadow:0 0 10px rgba(124,92,255,.6);opacity:0;transition:width .35s ease,opacity .25s}
-#of-progress.on{opacity:1;width:78%;transition:width 6s cubic-bezier(.1,.8,.2,1)}
-#of-progress.done{opacity:0;width:100%;transition:width .2s,opacity .35s .15s}
+/* ---------- Orders / invoices list rows ---------- */
+.of-orders-list { gap: 8px !important; }
+.of-order-row { padding: 11px 16px 11px 18px !important; border-radius: 14px !important; position: relative; overflow: hidden; gap: 14px !important;
+  box-shadow: none !important; background: var(--surface) !important; }
+.of-order-row::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--st, var(--border)); opacity: .9; }
+.of-order-row:hover { box-shadow: 0 10px 28px -16px rgba(16,24,40,.28) !important; transform: translateY(-1px); border-color: color-mix(in srgb, var(--st, var(--accent)) 45%, var(--border)) !important;
+  background: color-mix(in srgb, var(--st, var(--accent)) 3.5%, var(--surface)) !important; }
+.of-order-row[data-status="pending"] { --st: var(--proc); }
+.of-order-row[data-status="completed"], .of-order-row[data-status="paid"] { --st: var(--st-done); }
+.of-order-row[data-status="cancelled"] { --st: var(--st-cancel); }
+.of-order-row[data-status="review"] { --st: var(--st-review); }
+.of-order-row[data-status="issued"] { --st: var(--st-issued); }
+.of-order-row[data-status="overdue"] { --st: #f59e0b; }
+.of-order-row[data-status="voided"], .of-order-row[data-status="draft"] { --st: #94a3b8; }
+@media (min-width: 1101px) {
+  .of-orders-list .of-order-row { grid-template-columns: minmax(200px, 1.7fr) minmax(96px, .8fr) minmax(76px, .55fr) minmax(112px, .8fr) 118px 128px !important; }
+  .of-invoices-list .of-order-row { grid-template-columns: minmax(210px, 1.8fr) minmax(110px, 1fr) minmax(100px, .8fr) minmax(130px, .9fr) 112px !important; }
+}
+.of-order-customer { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 11px; align-items: center; }
+.of-order-customer > div:not(.ofr-av) { font-weight: 650; font-size: 13.5px; line-height: 1.25; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.of-order-customer > .of-order-number { grid-column: 2; margin-top: 2px !important; }
+.of-order-number { font-size: 11.5px !important; opacity: .62 !important; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.of-order-date, .of-order-items-count, .of-invoice-meta { font-size: 10.5px !important; letter-spacing: .06em; text-transform: uppercase; opacity: .5 !important; margin-top: 2px !important; display: block; }
+.of-order-cell > span:first-child { font-weight: 560; font-size: 13px; }
+.of-order-total { font-variant-numeric: tabular-nums; font-size: 13.5px !important; font-weight: 700 !important; letter-spacing: -.01em; }
+.ofr-av { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  background: linear-gradient(135deg, hsl(var(--h, 220) 72% 56%), hsl(calc(var(--h, 220) + 38) 68% 46%)); box-shadow: 0 6px 14px -8px hsl(var(--h, 220) 70% 40%); }
+.ofr-av svg { width: 17px; height: 17px; }
+.ofr-av.doc { background: var(--st-issued-soft); color: var(--st-issued-ink); box-shadow: none; border: 1px solid var(--st-issued-line); }
+.of-order-row[data-status="paid"] .ofr-av.doc { background: var(--st-paid-soft); color: var(--st-paid-ink); border-color: var(--st-paid-line); }
+.of-order-row[data-status="overdue"] .ofr-av.doc { background: var(--st-over-soft); color: var(--st-over-ink); border-color: var(--st-over-line); }
+.of-order-row[data-status="voided"] .ofr-av.doc, .of-order-row[data-status="draft"] .ofr-av.doc { background: var(--st-void-soft); color: var(--st-void-ink); border-color: var(--st-void-line); }
+#orders-card-list.is-refreshing, #invoices-card-list.is-refreshing, #customers-card-list.is-refreshing { opacity: .55; transition: opacity .15s; pointer-events: none; }
+.of-order-actions { gap: 6px; }
 
-/* === Premium empty states === */
-.of-record-empty.of-es{border:0;opacity:1;padding:56px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;grid-column:1/-1;
-  background:radial-gradient(ellipse 60% 70% at 50% 0%,color-mix(in srgb,var(--accent,#7c5cff) 9%,transparent),transparent 70%);animation:ofrise .4s ease both}
-.of-es-art{position:relative;width:84px;height:84px;margin-bottom:12px;display:grid;place-items:center}
-.of-es-art::before{content:"";position:absolute;inset:0;border-radius:26px;background:linear-gradient(145deg,var(--accent-soft,#ede9fe),color-mix(in srgb,var(--accent-soft,#ede9fe) 30%,var(--surface,#fff)));border:1px solid color-mix(in srgb,var(--accent,#7c5cff) 22%,var(--border,#e5e7eb));box-shadow:0 12px 30px -12px color-mix(in srgb,var(--accent,#7c5cff) 45%,transparent);transform:rotate(-6deg)}
-.of-es-art::after{content:"";position:absolute;inset:-9px;border-radius:32px;border:1px dashed color-mix(in srgb,var(--accent,#7c5cff) 25%,transparent);animation:ofspin 24s linear infinite}
-.of-es-art svg{position:relative;width:36px;height:36px;color:var(--accent-ink,#5b3fd9);stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;animation:offloat 3.4s ease-in-out infinite}
-.of-es.err .of-es-art svg{color:#e11d48}.of-es.err .of-es-art::before{background:linear-gradient(145deg,#ffe4e6,#fff1f2)}
-:root[data-theme="dark"] .of-es.err .of-es-art::before{background:linear-gradient(145deg,#4c1d2a,#2a1119)}
-.of-es h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.015em;color:var(--text)}
-.of-es p{margin:0;max-width:380px;font-size:13.5px;line-height:1.55;color:var(--muted)}
-.of-es-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
-.of-es-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13px/1 inherit;font-family:inherit;padding:10px 16px;border-radius:10px;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
-.of-es-btn:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent,#7c5cff) 50%,var(--border));box-shadow:0 6px 16px -8px rgba(16,24,40,.25)}
-.of-es-btn.primary{background:var(--accent,#7c5cff);border-color:transparent;color:#fff}
-@keyframes ofrise{from{opacity:0;transform:translateY(10px)}}
-@keyframes offloat{50%{transform:translateY(-4px)}}
+/* ---------- Customers ---------- */
+.of-customer-avatar { background: linear-gradient(135deg, hsl(var(--h, 220) 72% 56%), hsl(calc(var(--h, 220) + 38) 68% 46%)) !important; color: #fff !important; border-radius: 14px !important; box-shadow: 0 8px 18px -10px hsl(var(--h, 220) 70% 40%); }
+.of-customer-contact-icon { color: var(--accent-ink) !important; background: var(--accent-soft) !important; border-radius: 9px !important; }
+.of-customer-contact-row:nth-of-type(2) .of-customer-contact-icon { color: var(--st-paid-ink) !important; background: var(--st-paid-soft) !important; }
+.of-customer-contact-row:nth-of-type(3) .of-customer-contact-icon { color: var(--st-over-ink) !important; background: var(--st-over-soft) !important; }
+#customers-card-list > .of-customer-card { position: relative; overflow: hidden; }
+#customers-card-list > .of-customer-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, hsl(var(--h, 220) 72% 56%), hsl(calc(var(--h, 220) + 50) 72% 56%)); opacity: .85; }
 
-/* === Smoother skeletons === */
-.of-shimmer,.of-skeleton-avatar,.of-skeleton-line,.of-skeleton-pill{background:linear-gradient(100deg,var(--surface2,#eef0f4) 30%,color-mix(in srgb,var(--surface2,#eef0f4) 55%,#fff) 50%,var(--surface2,#eef0f4) 70%)!important;background-size:240% 100%!important;animation:ofsheen 1.3s ease-in-out infinite!important}
-.of-skeleton-card{animation:ofrise .35s ease both}
-.of-skeleton-card:nth-child(2){animation-delay:.05s}.of-skeleton-card:nth-child(3){animation-delay:.1s}.of-skeleton-card:nth-child(4){animation-delay:.15s}
-@keyframes ofsheen{from{background-position:130% 0}to{background-position:-130% 0}}
-.of-skeleton-avatar::after,.of-skeleton-line::after,.of-skeleton-pill::after{display:none!important}
+/* ---------- Empty states ---------- */
+.ofe { --ofe-c: var(--accent); display: flex; flex-direction: column; align-items: center; text-align: center; padding: 46px 22px 40px; border: 1px solid var(--border); border-radius: 18px;
+  background: radial-gradient(ellipse 60% 70% at 50% 0%, color-mix(in srgb, var(--ofe-c) 11%, transparent), transparent 70%), var(--surface); grid-column: 1 / -1; width: 100%; box-sizing: border-box; animation: ofViewIn .3s var(--ease) both; }
+.ofe.c-orders { --ofe-c: var(--proc); } .ofe.c-invoices { --ofe-c: var(--st-issued); } .ofe.c-customers { --ofe-c: var(--st-done); }
+.ofe.c-search { --ofe-c: #f59e0b; } .ofe.c-ok { --ofe-c: var(--st-done); } .ofe.c-inbox { --ofe-c: var(--accent); }
+.ofe-art { position: relative; width: 92px; height: 92px; display: grid; place-items: center; margin-bottom: 18px; }
+.ofe-art::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--ofe-c) 12%, transparent); }
+.ofe-art::after { content: ""; position: absolute; inset: 13px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ofe-c) 45%, transparent); animation: ofeSpin 24s linear infinite; }
+.ofe-art > svg { position: relative; width: 32px; height: 32px; color: var(--ofe-c); z-index: 1; filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ofe-c) 35%, transparent)); }
+.ofe-art i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--ofe-c); opacity: .55; animation: ofeFloat 3.2s ease-in-out infinite; }
+.ofe-art i:nth-child(1) { top: 6px; right: 14px; } .ofe-art i:nth-child(2) { bottom: 10px; left: 6px; width: 5px; height: 5px; animation-delay: -1s; } .ofe-art i:nth-child(3) { bottom: 22px; right: 2px; width: 4px; height: 4px; animation-delay: -2s; }
+.ofe h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 650; letter-spacing: -.015em; color: var(--text); }
+.ofe p { margin: 0 0 18px; max-width: 390px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.ofe-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ofe .ofe-btn { border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+.ofe .ofe-btn:hover { border-color: color-mix(in srgb, var(--ofe-c) 50%, var(--border)); background: color-mix(in srgb, var(--ofe-c) 9%, var(--surface2)); }
+.ofe .ofe-btn.primary { background: var(--ofe-c); border-color: var(--ofe-c); color: #fff; }
+.ofe .ofe-btn.primary:hover { filter: brightness(1.07); background: var(--ofe-c); }
+.ofe.compact { padding: 26px 16px 24px; border-radius: 14px; } .ofe.compact .ofe-art { width: 68px; height: 68px; margin-bottom: 10px; } .ofe.compact .ofe-art > svg { width: 26px; height: 26px; } .ofe.compact .ofe-art::after { inset: 9px; }
+.of-record-empty:not(.ofe) { border: 1px solid var(--border) !important; border-style: solid !important; background: var(--surface); color: var(--muted); border-radius: 14px !important; opacity: 1 !important; font-size: 13.5px; }
+@keyframes ofeSpin { to { transform: rotate(360deg); } } @keyframes ofeFloat { 50% { transform: translateY(-6px); } }
 
-/* === Premium dialog / invoice === */
-#of-order-dialog{backdrop-filter:blur(8px) saturate(1.2);-webkit-backdrop-filter:blur(8px) saturate(1.2)}
-#of-order-dialog:not([hidden]){animation:offade .2s ease both}
-#of-order-dialog:not([hidden]) .of-order-dialog-card{animation:ofpop .32s cubic-bezier(.2,.9,.3,1.1) both;box-shadow:0 40px 90px -24px rgba(8,10,24,.55),0 0 0 1px rgba(255,255,255,.04)}
-@keyframes offade{from{opacity:0}}@keyframes ofpop{from{opacity:0;transform:translateY(18px) scale(.97)}}
-html.of-modal-open{overflow:hidden}
-.of-invoice-detail{padding-bottom:6px}
-.of-invoice-detail-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;position:relative;padding:4px 0 20px!important}
-.of-invoice-detail-eyebrow{font-size:10.5px!important;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:var(--accent-soft);width:fit-content}
-.of-invoice-detail-number{font-size:28px!important;font-weight:750!important;letter-spacing:-.03em!important;margin:8px 0 2px;font-variant-numeric:tabular-nums}
-.of-invoice-detail-subtitle{color:var(--muted);font-size:13px}
-.of-invoice-detail-status{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:650}
-.of-invoice-detail-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.of-invoice-detail-summary{gap:12px!important}
-.of-invoice-detail-stat{transition:transform .15s,border-color .15s}
-.of-invoice-detail-stat:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))!important}
-.of-invoice-detail-parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
-.of-invoice-detail-panel{padding:16px 18px;border-radius:14px;background:var(--surface2);border:1px solid var(--border)}
-.of-invoice-detail-panel-title{font-size:10.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.of-invoice-detail-party-name{font-weight:700;font-size:15px;margin-bottom:3px}
-.of-invoice-detail-party-info{font-size:12.5px;color:var(--muted);line-height:1.55;white-space:pre-line}
-.of-invoice-items-heading{font-size:13px;font-weight:700;margin:0 0 10px}
-.of-invoice-items-table{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface)}
-.of-invoice-items-header,.of-invoice-item-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 110px 120px;gap:12px;align-items:center;padding:12px 16px}
-.of-invoice-items-header{background:var(--surface2);font-size:10.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.of-invoice-item-row{border-top:1px solid var(--border);transition:background .12s}
-.of-invoice-item-row:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
-.of-invoice-item-name{font-weight:650;font-size:14px}
-.of-invoice-item-description{font-size:12px;color:var(--muted);margin-top:2px}
-.of-invoice-item-number,.of-invoice-item-money{text-align:right;font-variant-numeric:tabular-nums}
-.of-invoice-item-money:last-child{font-weight:700}
-.of-invoice-totals{margin:18px 0 0 auto;max-width:340px;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,var(--accent-soft),color-mix(in srgb,var(--accent-soft) 35%,var(--surface)));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--border))}
-.of-invoice-total-line{display:flex;justify-content:space-between;gap:16px;font-size:13px;padding:4px 0;font-variant-numeric:tabular-nums}
-.of-invoice-total-line:last-child{margin-top:8px;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,var(--border));font-size:19px;font-weight:750;letter-spacing:-.02em;color:var(--accent-ink)}
-@media(max-width:620px){.of-invoice-detail-parties,.of-invoice-detail-summary{grid-template-columns:1fr!important}
- .of-invoice-items-header,.of-invoice-item-row{grid-template-columns:minmax(0,1fr) 40px 84px 92px;gap:8px;padding:10px 12px;font-size:12.5px}
- .of-invoice-detail-number{font-size:22px!important}#of-order-dialog .of-order-dialog-card{max-width:100vw!important;border-radius:18px 18px 0 0!important}}
+/* ---------- Skeleton loaders ---------- */
+.ofs { background: linear-gradient(90deg, var(--surface2) 0%, color-mix(in srgb, var(--surface2) 50%, var(--surface)) 50%, var(--surface2) 100%); background-size: 220% 100%; animation: ofsShim 1.25s linear infinite; border-radius: 8px; }
+@keyframes ofsShim { to { background-position: -220% 0; } }
+.ofs-row { display: grid; grid-template-columns: minmax(200px, 1.7fr) minmax(96px, .8fr) minmax(76px, .55fr) minmax(112px, .8fr) 118px; align-items: center; gap: 14px; padding: 13px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.ofs-row .ofs-who { display: flex; align-items: center; gap: 11px; } .ofs-row .ofs-av { width: 36px; height: 36px; border-radius: 12px; flex: none; }
+.ofs-row .ofs-lines { flex: 1; display: grid; gap: 6px; } .ofs-line { height: 10px; } .ofs-line.s { width: 55%; height: 8px; } .ofs-pill { height: 24px; border-radius: 999px; width: 92px; }
+.ofs-card { padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); display: grid; gap: 12px; }
+.ofs-card .ofs-who { display: flex; gap: 12px; align-items: center; } .ofs-card .ofs-av { width: 46px; height: 46px; border-radius: 14px; }
+@media (max-width: 1100px) { .ofs-row { grid-template-columns: 1fr 1fr; } .ofs-row > :nth-child(n+3) { display: none; } }
+.ofs-conv { display: flex; gap: 11px; padding: 14px 16px; align-items: center; border-bottom: 1px solid var(--border); } .ofs-conv .ofs-av { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.ofs-msgs { display: grid; gap: 14px; padding: 22px; } .ofs-bub { height: 46px; width: 56%; border-radius: 16px 16px 16px 4px; } .ofs-bub.me { margin-left: auto; width: 44%; border-radius: 16px 16px 4px 16px; } .ofs-bub.t { height: 34px; width: 38%; }
 
-/* === Polish === */
-html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.of-record-card,.of-order-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.of-record-card:hover,.of-order-card:hover{transform:translateY(-2px);box-shadow:0 14px 32px -18px rgba(16,24,40,.35)}
-:focus-visible{outline:2px solid var(--accent,#7c5cff);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ---------- Channel badges ---------- */
+.ofx-chbadge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 4px; border-radius: 999px; font-size: 12px; font-weight: 650; line-height: 1.2; white-space: nowrap;
+  --b: var(--accent); --i: var(--accent-ink); color: var(--i); background: color-mix(in srgb, var(--b) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--b) 30%, var(--border)); }
+.ofx-chbadge .of-list-channel-logo { margin: 0 !important; width: 22px !important; height: 22px !important; flex: none; }
+.ofx-chbadge.whatsapp { --b: rgb(var(--ch-wa)); --i: var(--ch-wa-ink); } .ofx-chbadge.instagram { --b: rgb(var(--ch-ig)); --i: var(--ch-ig-ink); }
+.ofx-chbadge.gmail { --b: rgb(var(--ch-gm)); --i: var(--ch-gm-ink); } .ofx-chbadge.outlook { --b: rgb(var(--ch-ol)); --i: var(--ch-ol-ink); }
+:root[data-theme="dark"] .ofx-chbadge { background: color-mix(in srgb, var(--b) 18%, var(--surface)); border-color: color-mix(in srgb, var(--b) 38%, var(--border)); }
+.detail-row > #detail-channel { display: inline-flex; justify-content: flex-end; }
+
+/* ---------- Approval queue ---------- */
+.approval-item { --chc: var(--accent); position: relative; overflow: hidden; border-radius: 16px !important; transition: box-shadow .2s, transform .2s var(--ease), border-color .2s; }
+.approval-item:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.approval-item[data-channel="whatsapp"] { --chc: rgb(var(--ch-wa)); } .approval-item[data-channel="instagram"] { --chc: rgb(var(--ch-ig)); }
+.approval-item[data-channel="gmail"] { --chc: rgb(var(--ch-gm)); } .approval-item[data-channel="outlook"] { --chc: rgb(var(--ch-ol)); }
+.approval-item::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--chc); z-index: 1; }
+.approval-item .aq-header { background: linear-gradient(180deg, color-mix(in srgb, var(--chc) 11%, var(--surface)), color-mix(in srgb, var(--chc) 3%, var(--surface))); border-bottom-color: color-mix(in srgb, var(--chc) 18%, var(--border)) !important; padding-top: 16px !important; }
+:root[data-theme="dark"] .approval-item .aq-header { background: linear-gradient(180deg, color-mix(in srgb, var(--chc) 17%, var(--surface)), color-mix(in srgb, var(--chc) 5%, var(--surface))); }
+.approval-item .aq-avatar { background: color-mix(in srgb, var(--chc) 18%, var(--surface)) !important; color: var(--text) !important; border: 1px solid color-mix(in srgb, var(--chc) 35%, var(--border)); }
+.aq-time { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; padding: 0 4px; }
+.approval-item .aq-block { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.approval-item .aq-scroll { background: transparent !important; border: 0 !important; padding: 0 !important; }
+.aq-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+.aq-summary { font-size: 13px; color: var(--muted); font-weight: 500; margin-right: auto; } .aq-summary strong { color: var(--text); font-size: 15px; font-weight: 700; margin-right: 4px; }
+.aq-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.aq-chip { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; transition: all .15s; }
+.aq-chip:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.aq-chip.active { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.aq-chip em { font-style: normal; font-size: 11px; opacity: .75; }
+.aq-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); }
+.aq-sep { width: 1px; height: 20px; background: var(--border); }
+
+/* ---------- Rich text composer ---------- */
+.ofx-rte { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.ofx-rte:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ofx-rte-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.ofx-rte-bar button { width: 30px; height: 28px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px; transition: background .12s, color .12s; padding: 0; }
+.ofx-rte-bar button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.ofx-rte-bar button.on { background: var(--accent-soft); color: var(--accent-ink); }
+.ofx-rte-bar button svg { width: 16px; height: 16px; }
+.ofx-rte-bar .sep { width: 1px; height: 18px; background: var(--border); margin: 0 5px; }
+.ofx-rte-bar .hint { margin-left: auto; font-size: 11px; color: var(--muted); padding-right: 4px; }
+.ofx-rte-editor { min-height: 104px; max-height: 300px; overflow-y: auto; padding: 12px 14px; font-size: 14px; line-height: 1.6; outline: none; color: var(--text); overflow-wrap: anywhere; }
+.ofx-rte-editor:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.ofx-rte-editor p { margin: 0 0 8px; } .ofx-rte-editor h2, .ofx-rte-editor h3 { margin: 12px 0 6px; line-height: 1.3; letter-spacing: -.01em; } .ofx-rte-editor h2 { font-size: 17px; } .ofx-rte-editor h3 { font-size: 15px; }
+.ofx-rte-editor ul, .ofx-rte-editor ol { margin: 0 0 8px; padding-left: 22px; } .ofx-rte-editor li { margin: 2px 0; }
+.ofx-rte-editor hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; } .ofx-rte-editor a { color: var(--accent-ink); text-decoration: underline; }
+.ofx-rte.pulse { animation: ofxPulse 1.4s ease 1; } @keyframes ofxPulse { 30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); } }
+#reply-draft { display: none !important; }
+
+/* ---------- Invoice popup ---------- */
+#of-order-dialog:has(.ofv) .of-order-dialog-card { padding: 0 !important; width: min(760px, calc(100vw - 24px)) !important; max-width: 760px !important; border-radius: 22px !important; overflow: hidden; display: flex; flex-direction: column; max-height: min(92vh, 900px); }
+#of-order-dialog:has(.ofv) .of-order-dialog-header { display: none !important; }
+#of-order-dialog:has(.ofv) .of-order-dialog-footer { display: none !important; }
+.ofv { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; background: var(--surface); }
+.ofv-scroll { overflow-y: auto; padding: 22px 26px 8px; display: grid; gap: 16px; min-height: 0; flex: 1; }
+.ofv-hero { position: relative; padding: 24px 26px 22px; color: #fff; background: linear-gradient(135deg, #1e3a8a 0%, #2b59e8 55%, #6d4df2 120%); overflow: hidden; flex: none; }
+.ofv-hero.paid { background: linear-gradient(135deg, #065f46 0%, #059669 60%, #10b981 130%); } .ofv-hero.overdue { background: linear-gradient(135deg, #92400e 0%, #d97706 60%, #f59e0b 130%); }
+.ofv-hero.voided, .ofv-hero.draft { background: linear-gradient(135deg, #1f2937 0%, #475569 90%); }
+.ofv-hero::after { content: ""; position: absolute; width: 280px; height: 280px; right: -70px; top: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%); pointer-events: none; }
+.ofv-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; position: relative; z-index: 1; }
+.ofv-id { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.ofv-logo { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); flex: none; backdrop-filter: blur(6px); }
+.ofv-logo svg { width: 22px; height: 22px; }
+.ofv-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.ofv-number { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.ofv-top-r { display: flex; align-items: center; gap: 8px; flex: none; }
+.ofv-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 10px; border-radius: 999px; background: rgba(255,255,255,.17); border: 1px solid rgba(255,255,255,.32); font-size: 12px; font-weight: 650; }
+.ofv-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+.ofv-x { width: 34px; height: 34px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; display: grid; place-items: center; transition: background .15s; padding: 0; font-size: 15px; }
+.ofv-x:hover { background: rgba(255,255,255,.26); }
+.ofv-amount { position: relative; z-index: 1; margin-top: 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.ofv-amount-label { font-size: 12px; opacity: .78; font-weight: 550; margin-bottom: 4px; }
+.ofv-amount-value { font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ofv-amount-value small { font-size: 15px; font-weight: 600; opacity: .78; margin-right: 6px; letter-spacing: 0; }
+.ofv-dates { display: flex; gap: 22px; flex-wrap: wrap; } .ofv-dates div span { display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; font-weight: 650; margin-bottom: 3px; } .ofv-dates div b { font-size: 13.5px; font-weight: 650; }
+.ofv-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ofv-party { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--surface2); display: flex; gap: 12px; min-width: 0; }
+.ofv-party .ofr-av { grid-row: auto; flex: none; }
+.ofv-party small { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--accent-ink); margin-bottom: 4px; }
+.ofv-party b { display: block; font-size: 14.5px; letter-spacing: -.01em; overflow-wrap: anywhere; } .ofv-party p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.ofv-sec { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin: 2px 0 -6px; }
+.ofv-table { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.ofv-tr { display: grid; grid-template-columns: minmax(0, 1fr) 56px 110px 120px; gap: 10px; padding: 11px 16px; align-items: center; font-size: 13px; }
+.ofv-tr + .ofv-tr { border-top: 1px solid var(--border); } .ofv-tr:nth-child(even):not(.ofv-th) { background: color-mix(in srgb, var(--surface2) 55%, transparent); }
+.ofv-th { background: var(--surface2); color: var(--muted); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; padding-top: 9px; padding-bottom: 9px; }
+.ofv-tr .n { text-align: center; } .ofv-tr .m { text-align: right; font-variant-numeric: tabular-nums; } .ofv-tr .m.strong { font-weight: 700; }
+.ofv-item-name { font-weight: 620; overflow-wrap: anywhere; } .ofv-item-desc { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.ofv-qty { display: inline-block; min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; font-size: 12px; text-align: center; }
+.ofv-totals { margin-left: auto; width: min(340px, 100%); border: 1px solid var(--border); border-radius: 14px; padding: 6px 16px; background: var(--surface2); }
+.ofv-tl { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .ofv-tl b { color: var(--text); font-weight: 600; }
+.ofv-tl.grand { border-top: 1px dashed var(--border); margin-top: 4px; padding: 12px 0 10px; font-size: 14px; color: var(--text); font-weight: 650; } .ofv-tl.grand b { font-size: 18px; font-weight: 750; color: var(--accent-ink); letter-spacing: -.02em; }
+.ofv-note { border: 1px solid var(--st-over-line); background: var(--st-over-soft); color: var(--st-over-ink); border-radius: 12px; padding: 11px 14px; font-size: 13px; }
+.ofv-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 26px 18px; border-top: 1px solid var(--border); background: var(--surface); flex: none; flex-wrap: wrap; }
+.ofv-foot .l { font-size: 12px; color: var(--muted); } .ofv-foot .r { display: flex; gap: 8px; flex-wrap: wrap; }
+.ofv-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 11px; padding: 9px 15px; font: inherit; font-size: 13px; font-weight: 620; cursor: pointer; transition: background .15s, border-color .15s; }
+.ofv-btn:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); }
+.ofv-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .ofv-btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.ofv-btn svg { width: 15px; height: 15px; }
+@media (max-width: 640px) {
+  #of-order-dialog:has(.ofv) .of-order-dialog-card { width: 100vw !important; max-width: 100vw !important; max-height: 94vh; border-radius: 22px 22px 0 0 !important; }
+  .ofv-hero { padding: 20px 18px 18px; } .ofv-scroll { padding: 16px 16px 6px; } .ofv-parties { grid-template-columns: 1fr; } .ofv-amount-value { font-size: 28px; }
+  .ofv-tr { grid-template-columns: minmax(0, 1fr) 40px 92px; } .ofv-tr .m:nth-child(3) { display: none; } .ofv-foot { padding: 12px 16px 16px; } .ofv-foot .r { width: 100%; } .ofv-foot .r .ofv-btn { flex: 1; justify-content: center; }
+}
+
+/* ---------- Misc polish ---------- */
+.of-inbox-toolbar { display: none !important; }
+.conversation-list .ofs-conv:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .ofe-art::after, .ofe-art i, .ofs, #of-splash .of-splash-logo, #of-splash .of-splash-bar::after { animation: none !important; } }
+
+#of-order-dialog .of-order-dialog-card > .ofv { margin: 0 !important; }
+#customers-card-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important; }
+
 </style>
-
-<script id="of-premium-js">
-(() => {
-  const root = document.documentElement;
-
-  /* ---- 1. Boot gate: never show the dashboard behind the sign-in screen ---- */
-  const auth = document.getElementById("auth-screen");
-  const syncAuth = () => {
-    const open = !!auth && auth.style.display !== "none" && getComputedStyle(auth).display !== "none";
-    root.classList.toggle("of-auth-open", open);
-    if (open) bootDone();
-  };
-  function bootDone() { root.classList.remove("of-booting"); }
-  window.__ofBootDone = () => { syncAuth(); bootDone(); };
-  if (auth) new MutationObserver(syncAuth).observe(auth, { attributes: true, attributeFilter: ["style", "class"] });
-  setTimeout(() => { syncAuth(); bootDone(); }, 5000);   // failsafe
-
-  /* ---- 2. Network: dedupe + 6s cache for GET /api, progress bar ---- */
-  const bar = document.createElement("div"); bar.id = "of-progress"; document.body.append(bar);
-  let inflight = 0, hideT;
-  const start = () => { clearTimeout(hideT); if (!inflight++) { bar.className = ""; void bar.offsetWidth; bar.className = "on"; } };
-  const end = () => { if (!--inflight) { bar.className = "done"; hideT = setTimeout(() => bar.className = "", 600); } };
-  const nativeFetch = window.fetch.bind(window), cache = new Map(), TTL = 6000;
-  window.fetch = function (input, init = {}) {
-    const url = typeof input === "string" ? input : input?.url || "";
-    const method = (init.method || (typeof input !== "string" && input?.method) || "GET").toUpperCase();
-    if (!/\/api\//.test(url)) return nativeFetch(input, init);
-    if (method !== "GET") { cache.clear(); start(); return nativeFetch(input, init).finally(end); }
-    const hdr = init.headers || {}; const tok = (hdr.Authorization || hdr.authorization || (hdr.get && hdr.get("Authorization")) || "");
-    const key = tok.slice(-16) + "|" + url, hit = cache.get(key);
-    if (hit && Date.now() - hit.t < TTL) return hit.p.then(r => r.clone());
-    start();
-    const p = nativeFetch(input, init).then(r => { if (!r.ok) cache.delete(key); return r; }, e => { cache.delete(key); throw e; });
-    p.finally(end).catch(() => {});
-    cache.set(key, { t: Date.now(), p });
-    if (cache.size > 60) cache.delete(cache.keys().next().value);
-    return p.then(r => r.clone());
-  };
-
-  /* ---- 3. Premium empty & error states ---- */
-  const ICONS = {
-    orders: '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
-    customers: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
-    invoices: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
-    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
-    err: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>'
-  };
-  const LISTS = {
-    "orders-card-list":    { kind: "orders",    noun: "orders",    search: "orders-search",    filter: "orders-status-filter",   empty: "Orders appear here as soon as customers message you or you create one." },
-    "customers-card-list": { kind: "customers", noun: "customers", search: "customers-search", filter: null,                     empty: "Customers are added automatically when they place an order or message you." },
-    "invoices-card-list":  { kind: "invoices",  noun: "invoices",  search: "invoices-search",  filter: "invoices-status-filter", empty: "An invoice is generated automatically for every order you create." }
-  };
-  const $ = id => document.getElementById(id);
-  const mkEl = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-
-  function upgrade(node, cfg) {
-    if (node.dataset.of) return; node.dataset.of = "1";
-    const text = node.textContent || "";
-    const q = (cfg.search && $(cfg.search)?.value || "").trim();
-    const fEl = cfg.filter && $(cfg.filter), f = fEl && fEl.value !== "all" && fEl.value !== "" ? fEl.value : "";
-    const fLabel = f && fEl.selectedOptions[0] ? fEl.selectedOptions[0].textContent.trim().toLowerCase() : "";
-    const filtered = !!(q || f);
-    const isErr = !/\b(no |will appear|appear here)/i.test(text) || /could not|failed|error/i.test(text);
-    let icon, title, desc;
-    if (isErr) { icon = ICONS.err; title = "Something went wrong"; desc = text.length < 140 ? text : "We couldn’t load your " + cfg.noun + ". Please try again."; node.classList.add("err"); }
-    else if (filtered) {
-      icon = ICONS.search;
-      title = f && !q ? `No ${fLabel} ${cfg.noun}` : q && !f ? `No results for “${q.length > 28 ? q.slice(0, 28) + "…" : q}”` : `No ${fLabel} ${cfg.noun} match “${q.slice(0, 20)}”`;
-      desc = f && !q ? `You don’t have any ${cfg.noun} with the status “${fLabel}” right now.` : "Try a different spelling or clear your filters to see everything.";
-    } else { icon = ICONS[cfg.kind]; title = `No ${cfg.noun} yet`; desc = cfg.empty; }
-    node.classList.add("of-es"); node.replaceChildren();
-    const art = mkEl("div", "of-es-art"); art.innerHTML = icon;
-    const actions = mkEl("div", "of-es-actions");
-    if (isErr || filtered) {
-      const b = mkEl("button", "of-es-btn" + (isErr ? " primary" : ""), isErr ? "Try again" : "Clear filters"); b.type = "button";
-      b.onclick = () => {
-        if (!isErr) { [cfg.search, cfg.filter].forEach(id => { const el = id && $(id); if (el) el.value = el.tagName === "SELECT" ? (el.querySelector('option[value="all"]') ? "all" : el.options[0].value) : ""; }); }
-        const t = (cfg.filter && $(cfg.filter)) || $(cfg.search);
-        t && (t.dispatchEvent(new Event("input", { bubbles: true })), t.dispatchEvent(new Event("change", { bubbles: true })));
-      };
-      actions.append(b);
-    }
-    node.append(art, mkEl("h3", "", title), mkEl("p", "", desc));
-    if (actions.childNodes.length) node.append(actions);
-  }
-  Object.entries(LISTS).forEach(([id, cfg]) => {
-    const host = $(id); if (!host) return;
-    const scan = () => host.querySelectorAll(".of-record-empty:not([data-of])").forEach(n => upgrade(n, cfg));
-    new MutationObserver(scan).observe(host, { childList: true });
-    scan();
-  });
-
-  /* ---- 4. Modal scroll-lock ---- */
-  const wire = () => { const d = $("of-order-dialog"); if (!d) return false;
-    new MutationObserver(() => root.classList.toggle("of-modal-open", !d.hidden)).observe(d, { attributes: true, attributeFilter: ["hidden"] }); return true; };
-  if (!wire()) { const mo = new MutationObserver(() => wire() && mo.disconnect()); mo.observe(document.body, { childList: true }); }
-})();
-</script>
 </body>
 </html>
