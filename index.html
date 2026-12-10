@@ -8477,11 +8477,53 @@ button.btn-approve {
     order.forEach(el => { if (anchor && anchor !== el) anchor.after(el); anchor = el; });
   }
 
+  /* ---------- Friendly placeholders for Overview, Analytics and the message pane ---------- */
+  const goInbox = () => window.showView && window.showView("inbox");
+  function placeholderFor(text) {
+    const t = String(text || "").trim();
+    const m = (re) => re.test(t);
+    if (m(/^Loading/i)) return { skeleton: true };
+    if (m(/^No completed orders/)) return { kind: "invoices", art: "invoices", title: "No revenue yet", text: "Revenue is counted from completed orders. Try a longer date range, or mark an order as completed." };
+    if (m(/^No orders in this period/)) return { kind: "orders", title: "No orders in this period", text: "Nothing was ordered in these dates. Try a longer range, or extract an order from a conversation.", actions: [{ label: "Open Smart Inbox", onClick: goInbox }] };
+    if (m(/^No conversations in this period/)) return { kind: "inbox", title: "No conversations in this period", text: "No customers wrote in during these dates. Try a longer range.", actions: [{ label: "Open Smart Inbox", onClick: goInbox }] };
+    if (m(/^No conversations yet/)) return { kind: "inbox", title: "No conversations yet", text: "Connect Gmail, WhatsApp or Instagram and customer messages will show up here.", actions: [{ label: "Connect a channel", primary: true, onClick: goInbox }] };
+    if (m(/^Activity from your orders/)) return { kind: "inbox", title: "No activity yet", text: "New orders, messages and review requests will appear here as they happen." };
+    if (m(/^No orders in this period/)) return null;
+    if (m(/^No requests have needed human review/)) return { kind: "ok", title: "Nothing needed review", text: "Refunds, cancellations and other sensitive requests are listed here when the AI hands them to you." };
+    if (m(/^Usage will appear/)) return { kind: "search", art: "search", title: "Usage not available yet", text: "Your plan and usage show up here as soon as your subscription loads." };
+    if (m(/^Choose a conversation/)) return { kind: "inbox", title: "Select a conversation", text: "Pick one from the list to read the thread, draft a reply or extract an order." };
+    if (m(/^No messages saved in this conversation/)) return { kind: "inbox", title: "No messages yet", text: "Messages in this conversation will appear here once they are saved." };
+    return null;
+  }
+  function upgradePlaceholders() {
+    document.querySelectorAll(".ofx-empty:not([data-up]), #messages > .empty-state:not([data-up])").forEach(node => {
+      if (node.children.length) return;
+      const spec = placeholderFor(node.textContent);
+      if (!spec) { node.dataset.up = "1"; return; }
+      if (spec.skeleton) {
+        const sk = document.createElement("div"); sk.className = "ofx-skel"; sk.dataset.up = "1"; sk.setAttribute("aria-hidden", "true");
+        sk.innerHTML = '<span class="ofs" style="height:14px;width:42%"></span><span class="ofs" style="height:90px"></span><span class="ofs" style="height:14px;width:68%"></span>';
+        node.replaceWith(sk); return;
+      }
+      const e = window.ofEmpty(Object.assign({ compact: true }, spec));
+      e.classList.add("in-panel"); e.dataset.up = "1";
+      node.replaceWith(e);
+    });
+  }
+  function watchPlaceholders() {
+    if (!window.MutationObserver) return;
+    let raf = 0;
+    const obs = new MutationObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; try { upgradePlaceholders(); } catch (_) {} obs.takeRecords(); }); });
+    ["view-overview", "view-analytics", "messages"].forEach(id => { const n = $id(id); if (n) obs.observe(n, { childList: true, subtree: true }); });
+    upgradePlaceholders();
+  }
+
   /* ---------- Start ---------- */
   function start() {
     watchAuth();
     initComposer();
     watchApprovals();
+    watchPlaceholders();
     placeInboxTools();
     [["orders-card-list", "orders"], ["customers-card-list", "customers"], ["invoices-card-list", "orders"]].forEach(([id, type]) => {
       const c = $id(id); if (c && c.querySelector(".of-record-empty") && !c.querySelector(".of-order-row,.of-customer-card")) { c.replaceChildren(window.ofSkeletonRows(4, type)); }
@@ -22050,6 +22092,13 @@ button:not(:disabled):active { transform: translateY(0.5px) scale(.99); }
   .of-order-row .of-order-customer { grid-column: 1 / -1; }
   .of-order-row .of-order-actions { grid-column: 1 / -1; }
 }
+
+/* ---------- Round 6f ---------- */
+.ofx-chbadge.instagram { font-size: 15px !important; font-weight: 400 !important; font-synthesis: none; letter-spacing: .01em !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+#selected-channel.of-header-platform.instagram .of-header-platform-name { font-synthesis: none; font-weight: 400 !important; }
+.ofe.in-panel { border: 0; background: radial-gradient(ellipse 60% 60% at 50% 0%, color-mix(in srgb, var(--ofe-c) 9%, transparent), transparent 70%); padding: 26px 12px 22px; }
+.ofe.in-panel p { margin-bottom: 14px; }
+.ofx-skel { display: grid; gap: 14px; padding: 18px 4px; }
 
 </style>
 </body>
