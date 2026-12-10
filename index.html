@@ -22002,6 +22002,23 @@ window.ofChooseWhatsAppMode = function () {
 #view-inbox .of-tool-toggle-wrap { max-width: none !important; width: 100% !important; margin: 14px 0 0 !important; padding: 0 !important; }
 #view-inbox #ai-test-panel { margin-top: 14px !important; }
 
+/* ---------- Round 6c: transparent multi-tone glyphs, smaller badges ---------- */
+.of-list-channel-logo.instagram, .of-header-platform-logo.instagram { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%2221%22%20y1%3D%222%22%20x2%3D%223%22%20y2%3D%2222%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237B3FE4%22%2F%3E%3Cstop%20offset%3D%22.3%22%20stop-color%3D%22%23D6249F%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23F0373D%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%23FD8D32%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FFC857%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2218%22%20height%3D%2218%22%20rx%3D%225.2%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224.1%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%2217.5%22%20cy%3D%226.5%22%20r%3D%221.3%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E") !important; border-radius: 0 !important; }
+.of-list-channel-logo.whatsapp, .of-header-platform-logo.whatsapp { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235CF08F%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2316A34A%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url%28%23w%29%22%20d%3D%22M12%202.1a9.7%209.7%200%200%200-8.3%2014.8L2.4%2021.6l4.8-1.3A9.8%209.8%200%201%200%2012%202.1Zm0%2017.5a7.8%207.8%200%200%201-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8%207.8%200%201%201%2012%2019.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2%200-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2%200-.3%200-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2%200-.4.1-.6.3-.2.2-.8.8-.8%201.9s.8%202.2.9%202.3c.1.2%201.6%202.5%203.9%203.4.5.2.9.3%201.2.4.5.2%201%20.1%201.4.1.4-.1%201.5-.6%201.7-1.1.2-.5.2-1%20.1-1.1-.1-.1-.3-.2-.5-.3Z%22%2F%3E%3C%2Fsvg%3E") !important; border-radius: 0 !important; }
+.of-header-platform-logo { width: 16px !important; height: 16px !important; flex: 0 0 16px !important; }
+#selected-channel.of-header-platform { gap: 6px !important; }
+#selected-channel.of-header-platform.instagram .of-header-platform-name { font-size: 16px; }
+#selected-channel.of-header-platform.gmail .of-header-platform-name,
+#selected-channel.of-header-platform.whatsapp .of-header-platform-name,
+#selected-channel.of-header-platform.outlook .of-header-platform-name { font-size: 12.5px; }
+
+/* Channel chip in Customer details: neutral, always readable */
+.ofx-chbadge { min-height: 26px !important; padding: 3px 11px 3px 8px !important; gap: 7px !important; border-radius: 999px;
+  background: var(--surface2) !important; border: 1px solid var(--border) !important; box-shadow: inset 3px 0 0 var(--b); padding-left: 12px !important;
+  color: var(--text) !important; font-family: inherit !important; font-size: 12.5px !important; font-weight: 650 !important; letter-spacing: 0 !important; }
+.ofx-chbadge .of-list-channel-logo { width: 15px !important; height: 15px !important; flex: 0 0 15px !important; }
+:root[data-theme="dark"] .ofx-chbadge { background: color-mix(in srgb, var(--b) 10%, var(--surface2)) !important; border-color: color-mix(in srgb, var(--b) 28%, var(--border)) !important; }
+
 </style>
 </body>
 </html>
