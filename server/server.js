@@ -3,8 +3,6 @@
 const express = require("express");
 
 const path = require("path");
-let compression = null;
-try { compression = require("compression"); } catch { /* optional: npm i compression */ }
 const crypto = require("crypto");
 
 
@@ -411,10 +409,12 @@ const PORT = process.env.PORT || 3000;
 
 
 
-// Short-lived caches keep every API call from re-validating the token and
-// re-reading the workspace from the database.
+// Short-lived caches keep every dashboard request from paying for a
+// Supabase auth round trip and two workspace lookups.
 const AUTH_CACHE = new Map();
+const AUTH_CACHE_TTL_MS = 60 * 1000;
 const WORKSPACE_CACHE = new Map();
+const WORKSPACE_CACHE_TTL_MS = 60 * 1000;
 
 async function authenticateUser(req, res, next) {
 
@@ -458,16 +458,21 @@ async function authenticateUser(req, res, next) {
 
 
 
-    const tokenKey = crypto.createHash("sha256").update(token).digest("hex");
-    const cachedAuth = AUTH_CACHE.get(tokenKey);
     let data, error;
-    if (cachedAuth && cachedAuth.exp > Date.now()) {
+    const cachedAuth = AUTH_CACHE.get(token);
+
+    if (cachedAuth && cachedAuth.expires > Date.now()) {
       data = { user: cachedAuth.user };
+      error = null;
     } else {
       ({ data, error } = await supabase.auth.getUser(token));
-      if (data?.user && !error) {
-        if (AUTH_CACHE.size > 500) AUTH_CACHE.delete(AUTH_CACHE.keys().next().value);
-        AUTH_CACHE.set(tokenKey, { user: data.user, exp: Date.now() + 30000 });
+
+      if (!error && data?.user) {
+        if (AUTH_CACHE.size > 500) AUTH_CACHE.clear();
+        AUTH_CACHE.set(token, {
+          user: data.user,
+          expires: Date.now() + AUTH_CACHE_TTL_MS
+        });
       }
     }
 
@@ -1127,7 +1132,7 @@ app.post(
 
 
 app.use(express.json({
-  limit: "20kb",
+  limit: "64kb",
   verify: (req, res, buf) => {
     const webhookPath = req.originalUrl?.split("?")[0];
 
@@ -1186,11 +1191,25 @@ async function getUserWorkspace(userId) {
     return { workspace: null, error: "not_configured" };
   }
 
-  const cachedWs = WORKSPACE_CACHE.get(userId);
-  if (cachedWs && cachedWs.exp > Date.now()) {
-    return { workspace: cachedWs.workspace, error: null };
+  const cachedWorkspace = WORKSPACE_CACHE.get(userId);
+  if (cachedWorkspace && cachedWorkspace.expires > Date.now()) {
+    return { workspace: cachedWorkspace.workspace, error: null };
   }
 
+  const result = await loadUserWorkspace(userId);
+
+  if (result.workspace) {
+    if (WORKSPACE_CACHE.size > 500) WORKSPACE_CACHE.clear();
+    WORKSPACE_CACHE.set(userId, {
+      workspace: result.workspace,
+      expires: Date.now() + WORKSPACE_CACHE_TTL_MS
+    });
+  }
+
+  return result;
+}
+
+async function loadUserWorkspace(userId) {
   const { data, error } = await supabase
     .from("workspace_members")
     .select("workspace_id, role")
@@ -1223,11 +1242,13 @@ async function getUserWorkspace(userId) {
     return { workspace: null, error: "workspace_lookup_failed" };
   }
 
-  const workspaceResult = { ...workspaceData, role: data[0].role };
-  if (WORKSPACE_CACHE.size > 500) WORKSPACE_CACHE.delete(WORKSPACE_CACHE.keys().next().value);
-  WORKSPACE_CACHE.set(userId, { workspace: workspaceResult, exp: Date.now() + 60000 });
-
-  return { workspace: workspaceResult, error: null };
+  return {
+    workspace: {
+      ...workspaceData,
+      role: data[0].role
+    },
+    error: null
+  };
 }
 
 
@@ -1771,15 +1792,7 @@ app.delete("/api/ai-settings", authenticateUser, async (req, res) => {
 
 // Serve the existing dashboard from the project root.
 
-if (compression) app.use(compression());
-app.use(express.static(path.join(__dirname, ".."), {
-  etag: true,
-  maxAge: "1h",
-  setHeaders: (res, filePath) => {
-    // HTML must always revalidate so deploys show up instantly.
-    if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
-  }
-}));
+app.use(express.static(path.join(__dirname, "..")));
 
 
 
@@ -2576,12 +2589,9 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       ? req.query.search.trim().slice(0, 200)
       : "";
 
-    let status = typeof req.query.status === "string"
+    const status = typeof req.query.status === "string"
       ? req.query.status.trim().toLowerCase()
       : "all";
-
-    // "Processing" is the customer-facing name for the stored "pending" status.
-    if (status === "processing") status = "pending";
 
     // Search and paginate across the complete workspace dataset.
     const { data: searchResults, error: searchError } =
@@ -2613,7 +2623,8 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
 
     const totalCount = Number(resultRow?.total_count || 0);
 
-    // Only retrieve customers associated with this page of orders.
+    // Customers and items depend only on this page of orders, so
+    // they are fetched together instead of one after the other.
     const customerIds = [
       ...new Set(
         orders
@@ -2622,7 +2633,6 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       )
     ];
 
-    // Customers and items are independent, so fetch them in parallel.
     const [customersResult, itemsResult] = await Promise.all([
       customerIds.length
         ? supabase
@@ -2630,13 +2640,13 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
             .select("id, name, email")
             .eq("workspace_id", workspaceId)
             .in("id", customerIds)
-        : { data: [], error: null },
+        : Promise.resolve({ data: [], error: null }),
       orders.length
         ? supabase
             .from("order_items")
             .select("id, order_id, product_name, quantity, unit_price, options")
             .in("order_id", orders.map(order => order.id))
-        : { data: [], error: null }
+        : Promise.resolve({ data: [], error: null })
     ]);
 
     if (customersResult.error) {
@@ -2649,12 +2659,11 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       return res.status(503).json({ error: "Could not load order items." });
     }
 
-    const customers = customersResult.data || [];
-    const items = itemsResult.data || [];
-
     const customerMap = new Map(
-      customers.map(customer => [customer.id, customer])
+      (customersResult.data || []).map(customer => [customer.id, customer])
     );
+
+    const items = itemsResult.data || [];
 
     // Group items by order so we don't repeatedly filter the full list.
     const itemsByOrder = new Map();
@@ -3242,7 +3251,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
       });
     }
 
-    if (!["pending", "processing", "review", "needs_review"].includes(current)) {
+    if (!["pending", "review", "needs_review"].includes(current)) {
       return res.status(409).json({
         error: "This order's current status does not allow this action."
       });
@@ -5824,7 +5833,8 @@ if (conversationIds.length) {
     .select("conversation_id, body_text, direction, created_at, is_ai_draft")
     .eq("workspace_id", workspace.id)
     .in("conversation_id", conversationIds)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(Math.min(1000, conversationIds.length * 8));
 
   if (messagesError) {
     console.error("Inbox preview lookup failed:", messagesError.message);
@@ -6766,7 +6776,57 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
 
 
 
-async function sendNativeGmailReply(workspaceId, conversation, body) {
+// Allow-list sanitiser for rich-text replies. Only simple formatting
+// tags survive; every attribute except safe link targets is removed.
+function sanitizeReplyHtml(input) {
+  if (typeof input !== "string" || !input.trim()) return "";
+
+  const allowed = new Set([
+    "p", "br", "strong", "b", "em", "i", "u", "s", "h1", "h2", "h3", "h4",
+    "ul", "ol", "li", "a", "hr", "div", "span", "blockquote"
+  ]);
+
+  const clean = input
+    .slice(0, 40000)
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|iframe|object|embed|svg|form)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<\/?([a-z0-9]+)((?:\s[^<>]*)?)>/gi, (match, rawTag, attrs) => {
+      const tag = rawTag.toLowerCase();
+      if (!allowed.has(tag)) return "";
+      if (match.startsWith("</")) return `</${tag}>`;
+
+      if (tag === "a") {
+        const found = /href\s*=\s*"([^"]*)"/i.exec(attrs || "") ||
+          /href\s*=\s*'([^']*)'/i.exec(attrs || "");
+        const url = found ? found[1].trim() : "";
+        return /^(https?:|mailto:|tel:)/i.test(url)
+          ? `<a href="${url.replace(/"/g, "&quot;")}">`
+          : "<a>";
+      }
+
+      return `<${tag}>`;
+    });
+
+  return clean.trim();
+}
+
+function styleReplyHtml(html) {
+  const styled = html
+    .replace(/<h[12]>/g, '<h2 style="margin:18px 0 8px;font-size:18px;line-height:1.3;color:#0f172a">')
+    .replace(/<h[34]>/g, '<h3 style="margin:16px 0 6px;font-size:15px;line-height:1.35;color:#0f172a">')
+    .replace(/<\/h[12]>/g, "</h2>")
+    .replace(/<\/h[34]>/g, "</h3>")
+    .replace(/<p>/g, '<p style="margin:0 0 10px">')
+    .replace(/<ul>/g, '<ul style="margin:0 0 12px;padding-left:22px">')
+    .replace(/<ol>/g, '<ol style="margin:0 0 12px;padding-left:22px">')
+    .replace(/<li>/g, '<li style="margin:3px 0">')
+    .replace(/<hr>/g, '<hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0">')
+    .replace(/<a href=/g, '<a style="color:#2563eb" href=');
+
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b">${styled}</div>`;
+}
+
+async function sendNativeGmailReply(workspaceId, conversation, body, html = "") {
   const { gmail, connection } =
     await getGmailClientForWorkspace(workspaceId);
 
@@ -6866,17 +6926,50 @@ async function sendNativeGmailReply(workspaceId, conversation, body) {
     "utf8"
   ).toString("base64");
 
-  const mimeMessage = [
+  const headerLines = [
     `To: ${recipient.email}`,
     `Subject: ${encodedSubject}`,
     `In-Reply-To: ${messageId}`,
     `References: ${references}`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
-    "",
-    encodedBody
-  ].join("\r\n");
+    "MIME-Version: 1.0"
+  ];
+
+  let mimeMessage;
+
+  if (html) {
+    // Formatted replies go out as multipart/alternative so clients
+    // that cannot show HTML still receive the plain-text version.
+    const boundary = `of_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+    const encodedHtml = Buffer.from(
+      styleReplyHtml(html).replace(/\r?\n/g, "\r\n"),
+      "utf8"
+    ).toString("base64");
+
+    mimeMessage = [
+      ...headerLines,
+      `Content-Type: multipart/alternative; boundary="${boundary}"`,
+      "",
+      `--${boundary}`,
+      'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      encodedBody,
+      `--${boundary}`,
+      'Content-Type: text/html; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      encodedHtml,
+      `--${boundary}--`
+    ].join("\r\n");
+  } else {
+    mimeMessage = [
+      ...headerLines,
+      'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      encodedBody
+    ].join("\r\n");
+  }
 
   const raw = Buffer.from(mimeMessage, "utf8")
     .toString("base64")
@@ -6921,6 +7014,8 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
 
   const body = inboxText(req.body?.body, 10000);
   if (!body) return res.status(400).json({ success: false, error: "Reply text is required." });
+
+  const replyHtml = sanitizeReplyHtml(req.body?.html);
 
   const { data: conversation, error: conversationError } = await supabase
     .from("inbox_conversations")
@@ -6974,7 +7069,8 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
       sent = await sendNativeGmailReply(
         workspace.id,
         conversation,
-        body
+        body,
+        replyHtml
       );
     } catch (error) {
       console.error("Gmail reply sending failed:", error.message);
