@@ -8047,7 +8047,8 @@ button.btn-approve {
     badge.className = "ofx-chbadge " + key;
     const logo = typeof window.createChannelLogo === "function" ? window.createChannelLogo(key) : null;
     if (logo) badge.append(logo);
-    badge.append(document.createTextNode(CH_LABEL[key]));
+    const label = document.createElement("span"); label.className = "ofx-chlabel"; label.textContent = CH_LABEL[key];
+    badge.append(label);
     el.append(badge);
   };
 
@@ -22019,14 +22020,36 @@ window.ofChooseWhatsAppMode = function () {
 .ofx-chbadge .of-list-channel-logo { width: 15px !important; height: 15px !important; flex: 0 0 15px !important; }
 :root[data-theme="dark"] .ofx-chbadge { background: color-mix(in srgb, var(--b) 10%, var(--surface2)) !important; border-color: color-mix(in srgb, var(--b) 28%, var(--border)) !important; }
 
-/* ---------- Round 6d: optical alignment + brand wordmarks inside the chip ---------- */
-#selected-channel.of-header-platform .of-header-platform-logo { margin-left: -1px; }
-#selected-channel.of-header-platform.instagram .of-header-platform-logo { margin-left: -1.5px; }
-#selected-channel.of-header-platform { min-height: 20px; margin-top: 1px; }
+/* ---------- Round 6d: header hierarchy ---------- */
+#selected-name { display: block; line-height: 1.25; }
+#selected-channel.of-header-platform { margin-top: 5px !important; min-height: 20px; }
 .ofx-chbadge.instagram { color: var(--wm-ig) !important; font-family: "Grand Hotel", "Snell Roundhand", cursive !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .02em !important; line-height: 1; padding-top: 2px !important; padding-bottom: 2px !important; }
 .ofx-chbadge.gmail { color: var(--wm-gm) !important; font-family: "Google Sans", "Product Sans", Roboto, Inter, sans-serif !important; font-weight: 500 !important; font-size: 13px !important; }
 .ofx-chbadge.whatsapp { color: var(--wm-wa) !important; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; font-weight: 500 !important; font-size: 13px !important; }
 .ofx-chbadge.outlook { color: var(--wm-ol) !important; font-family: "Segoe UI", Selawik, Inter, sans-serif !important; font-weight: 600 !important; font-size: 13px !important; }
+
+/* Centre labels on the logo regardless of each font's built-in spacing */
+.ofx-chlabel, #selected-channel .of-header-platform-name { display: block; line-height: 1.15; }
+@supports (text-box: trim-both cap alphabetic) {
+  .ofx-chlabel, #selected-channel .of-header-platform-name { text-box: trim-both cap alphabetic; line-height: 1.3; }
+}
+.ofx-chbadge, #selected-channel.of-header-platform { align-items: center !important; }
+
+/* ---------- Round 6e: site-wide polish ---------- */
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: inherit; }
+button:not(:disabled):active { transform: translateY(0.5px) scale(.99); }
+.metric-value, .ofx-kpi-value, .of-order-total, .ofv-amount-value, .ofv-tl, .ofv-tr .m { font-variant-numeric: tabular-nums; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+.conversation { transition: background .15s ease, border-color .15s ease; }
+.person-avatar { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent); }
+.of-order-row:focus-visible { outline-offset: -2px; }
+@media (hover: none) { .of-order-row:hover { transform: none; } }
+@media (max-width: 700px) {
+  .of-orders-list .of-order-row, .of-invoices-list .of-order-row { grid-template-columns: 1fr 1fr !important; row-gap: 8px !important; column-gap: 12px !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+  .of-order-row .of-order-customer { grid-column: 1 / -1; }
+  .of-order-row .of-order-actions { grid-column: 1 / -1; }
+}
 
 </style>
 </body>
