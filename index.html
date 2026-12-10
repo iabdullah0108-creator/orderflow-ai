@@ -8522,13 +8522,15 @@ button.btn-approve {
   const SECTION_ICON = { "customer details": "card", "intent detection": "spark", "linked order": "box" };
   const TONES = {
     "detail-customer-status": t => /^new/.test(t) ? "info" : /return|loyal|vip|repeat|customer/.test(t) ? "ok" : "neutral",
-    "detail-priority": t => /high|urgent|critical/.test(t) ? "risk" : /medium|normal/.test(t) ? "info" : /low/.test(t) ? "ok" : "neutral",
-    "detail-confidence": t => /high/.test(t) ? "ok" : /medium|mid/.test(t) ? "warn" : /low/.test(t) ? "risk" : "neutral"
+    "detail-priority": t => /pending|not yet/.test(t) ? "warn" : /high|urgent|critical/.test(t) ? "risk" : /medium|normal/.test(t) ? "info" : /low/.test(t) ? "ok" : "neutral",
+    "detail-confidence": t => /pending|not yet/.test(t) ? "warn" : /high/.test(t) ? "ok" : /medium|mid/.test(t) ? "warn" : /low/.test(t) ? "risk" : "neutral"
   };
   function decorateDetails() {
     document.querySelectorAll(".details-title h3").forEach(h => { const k = SECTION_ICON[h.textContent.trim().toLowerCase()]; if (k && h.dataset.ofico !== k) h.dataset.ofico = k; });
     const tot = $id("conversation-total"); if (tot && tot.parentElement.dataset.ofico !== "chat") tot.parentElement.dataset.ofico = "chat";
     Object.keys(TONES).forEach(id => { const e = $id(id); if (!e) return; const tone = TONES[id](e.textContent.trim().toLowerCase()); if (e.dataset.tone !== tone) e.dataset.tone = tone; });
+    const it = $id("detail-intent"); if (it) { let t = it.textContent.trim(); const n = t ? t.replace(/[_-]+/g, " ").replace(/^\s*[a-z]/, m => m.toUpperCase()) : t; if (n !== it.textContent) it.textContent = n; }
+    const ex = $id("intent-explanation"); void ex;
     const s = $id("inbox-search"); if (s && /^⌕/.test(s.placeholder)) s.placeholder = "Search conversations";
   }
   function watchDetails() {
@@ -8559,6 +8561,13 @@ button.btn-approve {
     document.querySelectorAll(".metrics").forEach(g => obs.observe(g, { childList: true, characterData: true, subtree: true }));
   }
 
+  /* ---------- Popups: tag customer dialogs with a kind for the shared design ---------- */
+  function ofPopKind(d) { const h = d.querySelector("h2"); const t = h ? h.textContent.toLowerCase() : ""; return /delete|remove/.test(t) ? "delete" : /edit/.test(t) ? "edit" : "info"; }
+  function watchPopups() {
+    if (!window.MutationObserver) return;
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.matches && n.matches("dialog.of-customer-dialog") && !n.dataset.pop) n.dataset.pop = ofPopKind(n); }))).observe(document.body, { childList: true });
+  }
+
   /* ---------- Start ---------- */
   function start() {
     watchAuth();
@@ -8566,6 +8575,7 @@ button.btn-approve {
     watchApprovals();
     watchDetails();
     watchMetrics();
+    watchPopups();
     watchPlaceholders();
     placeInboxTools();
     [["orders-card-list", "orders"], ["customers-card-list", "customers"], ["invoices-card-list", "orders"]].forEach(([id, type]) => {
@@ -22272,6 +22282,92 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: color-mix
 .pill { transition: background .15s, color .15s; }
 @keyframes ofPulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
+/* toast: never visible unless showing a message */
+.toast:not(.show), .toast:empty { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+.toast.show { visibility: visible; }
+
+/* ---------- Round 6i: badges, caps headings, unified popups ---------- */
+.details-section .detail-row > [data-tone] { font-weight: 650 !important; }
+.details-section [data-tone="ok"]      { color: #0b6b43 !important; background: #e1f5ea !important; border-color: #a9dfc3 !important; }
+.details-section [data-tone="info"]    { color: #1c43b8 !important; background: #e6eeff !important; border-color: #b6c9fb !important; }
+.details-section [data-tone="warn"]    { color: #8a4f00 !important; background: #fff1d1 !important; border-color: #f2d089 !important; }
+.details-section [data-tone="risk"]    { color: #a31d2a !important; background: #fde8ea !important; border-color: #f4b9bf !important; }
+.details-section [data-tone="neutral"] { color: #3d4658 !important; background: #eceff4 !important; border-color: #d3d9e3 !important; }
+:root[data-theme="dark"] .details-section [data-tone="ok"]      { color: #7be0ac !important; background: #0f2e22 !important; border-color: #1f6a4a !important; }
+:root[data-theme="dark"] .details-section [data-tone="info"]    { color: #a9c1ff !important; background: #172449 !important; border-color: #31478b !important; }
+:root[data-theme="dark"] .details-section [data-tone="warn"]    { color: #ffcf7a !important; background: #3a2a0b !important; border-color: #7a5a1c !important; }
+:root[data-theme="dark"] .details-section [data-tone="risk"]    { color: #ff9aa2 !important; background: #3a1a20 !important; border-color: #6a2d37 !important; }
+:root[data-theme="dark"] .details-section [data-tone="neutral"] { color: #c3cadb !important; background: #232a3a !important; border-color: #3a4358 !important; }
+.details-section [data-tone]::before { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+/* caps headings */
+.details-title h3, h2[data-ofico="chat"] { text-transform: uppercase; letter-spacing: .09em; font-size: 12px !important; font-weight: 750 !important;
+  background: linear-gradient(90deg, var(--accent-ink), color-mix(in srgb, var(--accent-ink) 55%, #a855f7)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+:root[data-theme="dark"] .details-title h3, :root[data-theme="dark"] h2[data-ofico="chat"] { background: linear-gradient(90deg, #b9ccff, #d8b4fe); -webkit-background-clip: text; background-clip: text; }
+.details-title h3::selection { -webkit-text-fill-color: initial; }
+.details-section { position: relative; }
+.details-section + .details-section::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 35%, var(--border)), transparent); }
+
+/* ===== Unified popup system ===== */
+.modal-overlay, .subscription-modal-backdrop, .of-confirm-overlay, .of-plan-confirm-overlay { background: rgba(10,14,28,.52) !important; backdrop-filter: blur(8px) saturate(1.1) !important; -webkit-backdrop-filter: blur(8px) saturate(1.1); }
+.modal-overlay:not([hidden]), .subscription-modal-backdrop:not([hidden]), .of-confirm-overlay:not([hidden]) { animation: ofFade .25s both; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser) {
+  position: relative; border-radius: 22px !important; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border)) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)) 0, var(--surface) 120px) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 40px 90px -24px rgba(15,23,42,.55), 0 12px 30px -12px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+  color: var(--text); overflow-x: hidden; animation: ofPopIn .38s var(--ease) both; }
+:is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser)::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #2b59e8, #7c5cff, #e879f9); opacity: .9; z-index: 2; }
+:root[data-theme="dark"] :is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser) { box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 40px 90px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.03) !important; }
+.of-customer-dialog { padding: 26px !important; width: min(440px, calc(100vw - 32px)); }
+.of-customer-dialog::backdrop { background: rgba(10,14,28,.52) !important; backdrop-filter: blur(8px); }
+.of-customer-dialog h2, .modal-card h2, .subscription-modal h2 { letter-spacing: -.02em; font-weight: 720; }
+.of-customer-dialog[data-pop] h2 { display: flex; align-items: center; gap: 12px; font-size: 19px; margin-bottom: 6px; }
+.of-customer-dialog[data-pop] h2::before { content: ""; flex: none; width: 40px; height: 40px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), color-mix(in srgb, var(--accent) 7%, var(--surface)));
+  -webkit-mask: none; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.of-customer-dialog[data-pop] h2::after { content: ""; position: absolute; left: 36px; top: 38px; width: 20px; height: 20px; background: var(--accent-ink); -webkit-mask: var(--pg) center / contain no-repeat; mask: var(--pg) center / contain no-repeat; }
+.of-customer-dialog[data-pop="edit"] { --pg: var(--of-i-user); } .of-customer-dialog[data-pop="info"] { --pg: var(--of-i-spark); }
+.of-customer-dialog[data-pop="delete"] { --pg: var(--of-i-flag); }
+.of-customer-dialog[data-pop="delete"] h2::before { background: linear-gradient(145deg, #fde8ea, #fbd3d7); border-color: #f4b9bf; } .of-customer-dialog[data-pop="delete"] h2::after { background: #c02636; }
+:root[data-theme="dark"] .of-customer-dialog[data-pop="delete"] h2::before { background: linear-gradient(145deg, #4a1f27, #33161c); border-color: #6a2d37; } :root[data-theme="dark"] .of-customer-dialog[data-pop="delete"] h2::after { background: #ff9aa2; }
+.of-customer-dialog .of-dialog-description { margin: 4px 0 20px 52px; font-size: 13px; }
+.of-customer-dialog[data-pop="edit"] .of-dialog-description { margin-left: 0; margin-top: 8px; padding-bottom: 14px; border-bottom: 1px dashed var(--border); }
+.of-customer-dialog label, .modal-card form label, .modal-card label { font-size: 11.5px !important; font-weight: 650 !important; letter-spacing: .03em; text-transform: uppercase; color: var(--muted) !important; }
+.of-customer-dialog input, .modal-card input, .modal-card select, .modal-card textarea { min-height: 42px; border-radius: 12px !important; background: var(--surface2, var(--surface)) !important; border: 1px solid var(--border) !important; transition: border-color .15s, box-shadow .15s, background .15s; }
+.of-customer-dialog input:hover, .modal-card input:hover, .modal-card select:hover, .modal-card textarea:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; }
+.of-customer-dialog input:focus, .modal-card input:focus, .modal-card select:focus, .modal-card textarea:focus { background: var(--surface) !important; border-color: var(--accent) !important; box-shadow: var(--of-ring) !important; outline: none; }
+.of-customer-dialog .of-dialog-actions, .modal-actions { margin: 22px -26px -26px !important; padding: 16px 26px !important; background: color-mix(in srgb, var(--surface2, var(--surface)) 80%, transparent); border-top: 1px solid var(--border); border-radius: 0 0 22px 22px; }
+.of-dialog-btn, .modal-card .btn, .of-confirm-btn, .of-plan-confirm-modal button { border-radius: 12px !important; min-height: 40px; font-weight: 650; transition: transform .15s var(--ease), box-shadow .2s, background .15s, border-color .15s; }
+.of-dialog-btn:not(:disabled):hover, .modal-card .btn:not(:disabled):hover, .of-confirm-btn:hover { transform: translateY(-1px); }
+.of-dialog-btn:active, .modal-card .btn:active, .of-confirm-btn:active { transform: scale(.97); }
+.of-dialog-primary, .modal-card .btn-primary { background-image: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)) !important; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent) !important; }
+/* create-order modal */
+.modal-card .modal-header { margin: -26px -26px 20px !important; padding: 24px 26px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), transparent); }
+.modal-card .modal-header h2 { font-size: 21px; margin: 2px 0 4px; }
+.modal-card .eyebrow, .modal-header .eyebrow, .modal-header [class*="eyebrow"] { color: var(--accent-ink) !important; letter-spacing: .12em; font-weight: 750; }
+#close-order-modal, .subscription-modal-close { width: 36px; height: 36px; min-height: 36px; padding: 0 !important; border-radius: 12px !important; display: grid; place-items: center; transition: transform .2s var(--of-spring), background .15s; }
+#close-order-modal:hover, .subscription-modal-close:hover { transform: rotate(90deg); background: color-mix(in srgb, #ef4444 12%, var(--surface)); }
+.modal-items-heading, .modal-card .order-total-row { padding: 0 0 2px; }
+.order-total-row strong, #order-total { font-size: 20px; letter-spacing: -.02em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+/* subscription popups */
+.subscription-modal { padding: 26px !important; }
+.subscription-modal-header { padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.subscription-modal-footer { margin: 18px -26px -26px !important; padding: 16px 26px !important; background: color-mix(in srgb, var(--surface2, var(--surface)) 80%, transparent); border-top: 1px solid var(--border); border-radius: 0 0 22px 22px; }
+.subscription-modal-actions > *, .subscription-modal [class*="-action"] { transition: transform .18s var(--ease), border-color .15s, box-shadow .2s, background .15s; }
+.subscription-modal-actions > *:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--accent) 55%, transparent); }
+/* confirm modals */
+.of-confirm-modal, .of-plan-confirm-modal { padding: 28px !important; text-align: left; }
+.of-confirm-icon { width: 48px !important; height: 48px !important; border-radius: 15px !important; box-shadow: 0 10px 20px -10px rgba(220,38,38,.55); animation: ofPop .5s var(--of-spring) both .1s; }
+:root[data-theme="dark"] .of-confirm-icon { background: #3a1a20 !important; color: #ff9aa2 !important; }
+.of-confirm-actions { margin: 22px -28px -28px !important; padding: 16px 28px; background: color-mix(in srgb, var(--surface2, var(--surface)) 80%, transparent); border-top: 1px solid var(--border); border-radius: 0 0 22px 22px; }
+/* live order review & whatsapp chooser */
+#live-order-review-dialog { padding: 26px !important; }
+#live-order-review-dialog::backdrop, .of-wa-chooser::backdrop { background: rgba(10,14,28,.52); backdrop-filter: blur(8px); }
+#live-order-review-dialog :is(input, textarea, select) { min-height: 40px; border-radius: 12px; }
+.of-wa-option { border-radius: 16px !important; transition: transform .18s var(--ease), border-color .15s, box-shadow .2s !important; } .of-wa-option:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)) !important; box-shadow: 0 14px 26px -16px color-mix(in srgb, var(--accent) 55%, transparent); }
+@media (max-width: 560px) { .modal-card, .of-customer-dialog, .subscription-modal { border-radius: 20px !important; } }
+h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transform: none; letter-spacing: 0; background-clip: border-box; -webkit-background-clip: border-box; }
+.details-title .pill { text-transform: none; letter-spacing: 0; }
 
 </style>
 </body>
