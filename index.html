@@ -22019,6 +22019,15 @@ window.ofChooseWhatsAppMode = function () {
 .ofx-chbadge .of-list-channel-logo { width: 15px !important; height: 15px !important; flex: 0 0 15px !important; }
 :root[data-theme="dark"] .ofx-chbadge { background: color-mix(in srgb, var(--b) 10%, var(--surface2)) !important; border-color: color-mix(in srgb, var(--b) 28%, var(--border)) !important; }
 
+/* ---------- Round 6d: optical alignment + brand wordmarks inside the chip ---------- */
+#selected-channel.of-header-platform .of-header-platform-logo { margin-left: -1px; }
+#selected-channel.of-header-platform.instagram .of-header-platform-logo { margin-left: -1.5px; }
+#selected-channel.of-header-platform { min-height: 20px; margin-top: 1px; }
+.ofx-chbadge.instagram { color: var(--wm-ig) !important; font-family: "Grand Hotel", "Snell Roundhand", cursive !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .02em !important; line-height: 1; padding-top: 2px !important; padding-bottom: 2px !important; }
+.ofx-chbadge.gmail { color: var(--wm-gm) !important; font-family: "Google Sans", "Product Sans", Roboto, Inter, sans-serif !important; font-weight: 500 !important; font-size: 13px !important; }
+.ofx-chbadge.whatsapp { color: var(--wm-wa) !important; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; font-weight: 500 !important; font-size: 13px !important; }
+.ofx-chbadge.outlook { color: var(--wm-ol) !important; font-family: "Segoe UI", Selawik, Inter, sans-serif !important; font-weight: 600 !important; font-size: 13px !important; }
+
 </style>
 </body>
 </html>
