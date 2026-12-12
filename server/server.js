@@ -5555,6 +5555,122 @@ app.post(
 
 
 
+app.post(
+  "/api/integrations/whatsapp/waha/disconnect",
+  authenticateUser,
+  async (req, res) => {
+    try {
+      const workspace = await requireWorkspace(req, res);
+      if (!workspace) return;
+
+      const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
+      const wahaKey = process.env.WAHA_API_KEY;
+
+      if (!wahaUrl || !wahaKey) {
+        return res.status(500).json({
+          success: false,
+          error: "WhatsApp connection service is not configured."
+        });
+      }
+
+      const sessionName =
+        "of_" + workspace.id.replace(/-/g, "");
+
+      const externalAccountId = `waha:${workspace.id}`;
+
+      const headers = {
+        "X-Api-Key": wahaKey,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      };
+
+      // Log out the WhatsApp account from this workspace's session.
+      const logoutResponse = await fetch(
+        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}/logout`,
+        {
+          method: "POST",
+          headers,
+          signal: AbortSignal.timeout(15000)
+        }
+      );
+
+      if (!logoutResponse.ok) {
+        const errorBody = await logoutResponse.text();
+
+        console.error("WAHA logout failed:", errorBody);
+
+        return res.status(502).json({
+          success: false,
+          error: "Could not disconnect the WhatsApp account."
+        });
+      }
+
+      // Update only this workspace's WAHA connection.
+      const now = new Date().toISOString();
+
+      const { error: updateError } = await supabase
+        .from("provider_connections")
+        .update({
+          display_name: "WhatsApp",
+          status: "disconnected",
+          connected_at: null,
+          last_error: null,
+          metadata: {
+            provider: "waha",
+            session_name: sessionName,
+            engine: "GOWS",
+            session_status: "STOPPED"
+          },
+          updated_at: now
+        })
+        .eq("workspace_id", workspace.id)
+        .eq("channel", "whatsapp")
+        .eq("external_account_id", externalAccountId);
+
+      if (updateError) {
+        console.error(
+          "WAHA disconnect database update failed:",
+          updateError.message
+        );
+
+        return res.status(500).json({
+          success: false,
+          error: "WhatsApp logged out, but connection status could not be updated."
+        });
+      }
+
+      return res.json({
+        success: true,
+        disconnected: true,
+        status: "STOPPED"
+      });
+
+    } catch (error) {
+      console.error("WAHA disconnect failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        error: "Could not disconnect WhatsApp."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 app.get(
   "/api/integrations/whatsapp/waha/qr",
