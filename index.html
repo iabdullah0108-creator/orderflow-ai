@@ -17146,7 +17146,7 @@ async function showConnectInfo(channel) {
 
 
 
-  
+
 if (channel === "whatsapp") {
   const button = document.querySelector(
     '[data-connect-channel="whatsapp"]'
@@ -17159,10 +17159,9 @@ if (channel === "whatsapp") {
   try {
     if (button) {
       button.disabled = true;
-      button.textContent = "Starting WhatsApp…";
+      button.textContent = "Checking WhatsApp…";
     }
 
-    // Use the signed-in user's Supabase session.
     const { data: { session } } =
       await window.supabaseClient.auth.getSession();
 
@@ -17170,8 +17169,6 @@ if (channel === "whatsapp") {
       throw new Error("Please sign in again.");
     }
 
-    // Dedicated request helper. WAHA's master API key
-    // remains exclusively on the backend.
     const wahaRequest = async (path, options = {}) => {
       const response = await fetch(path, {
         ...options,
@@ -17191,97 +17188,234 @@ if (channel === "whatsapp") {
       return data;
     };
 
-    // Create or retrieve this workspace's WAHA session.
-    await wahaRequest(
-      "/api/integrations/whatsapp/waha/connect",
-      { method: "POST" }
+    // Find this workspace's WAHA connection.
+    const connectionData = await wahaRequest(
+      "/api/integrations/connections"
     );
 
-    // Build the QR dialog.
-    dialog = document.createElement("dialog");
-    dialog.style.cssText = `
-      width: min(420px, calc(100% - 32px));
-      max-width: 420px;
-      border: 1px solid rgba(120,140,180,.25);
-      border-radius: 18px;
-      padding: 26px;
-      background: var(--surface, #111827);
-      color: var(--text, #fff);
-      text-align: center;
-    `;
+    const wahaConnection = (connectionData.connections || []).find(
+      row =>
+        row.channel === "whatsapp" &&
+        (
+          row.metadata?.provider === "waha" ||
+          String(row.external_account_id || "").startsWith("waha:")
+        )
+    );
 
-    const heading = document.createElement("h2");
-    heading.textContent = "Connect WhatsApp";
+    const isConnected =
+      wahaConnection?.status === "connected";
 
-    const description = document.createElement("p");
-    description.textContent =
-      "Preparing your WhatsApp connection…";
+    // Show account management when already connected.
+    if (isConnected) {
+      dialog = document.createElement("dialog");
 
-    const qrImage = document.createElement("img");
-    qrImage.alt = "WhatsApp connection QR code";
-    qrImage.style.cssText = `
-      display: none;
-      width: 240px;
-      height: 240px;
-      object-fit: contain;
-      margin: 20px auto;
-      background: white;
-      padding: 10px;
-      border-radius: 12px;
-    `;
+      dialog.style.cssText = `
+        width: min(420px, calc(100% - 32px));
+        max-width: 420px;
+        border: 1px solid rgba(120,140,180,.25);
+        border-radius: 18px;
+        padding: 26px;
+        background: var(--surface, #111827);
+        color: var(--text, #fff);
+      `;
 
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.textContent = "Cancel";
-    closeButton.className = "btn btn-soft";
-    closeButton.addEventListener("click", () => dialog.close());
+      const heading = document.createElement("h2");
+      heading.textContent = "Manage WhatsApp";
 
-    dialog.append(heading, description, qrImage, closeButton);
-    document.body.appendChild(dialog);
-    dialog.showModal();
+      const account = document.createElement("p");
+      account.textContent =
+        "Connected account: " +
+        (wahaConnection.display_name || "WhatsApp account");
 
-    // Poll until the QR is ready or WhatsApp is connected.
-    let connected = false;
+      const description = document.createElement("p");
+      description.textContent =
+        "Your WhatsApp account is connected to this workspace.";
 
-    for (let attempt = 0; attempt < 60; attempt++) {
-      if (!dialog.open) break;
+      const disconnectButton = document.createElement("button");
+      disconnectButton.type = "button";
+      disconnectButton.className = "btn btn-soft";
+      disconnectButton.textContent = "Disconnect WhatsApp";
 
-      const result = await wahaRequest(
-        "/api/integrations/whatsapp/waha/qr"
+      const replaceButton = document.createElement("button");
+      replaceButton.type = "button";
+      replaceButton.className = "btn";
+      replaceButton.textContent = "Connect a different account";
+
+      const closeButton = document.createElement("button");
+      closeButton.type = "button";
+      closeButton.className = "btn btn-soft";
+      closeButton.textContent = "Close";
+
+      closeButton.addEventListener("click", () => dialog.close());
+
+      const disconnectAccount = async () => {
+        const result = await wahaRequest(
+          "/api/integrations/whatsapp/waha/disconnect",
+          { method: "POST" }
+        );
+
+        if (!result.disconnected) {
+          throw new Error("WhatsApp could not be disconnected.");
+        }
+
+        await refreshConnectionStatus();
+      };
+
+      disconnectButton.addEventListener("click", async () => {
+        if (!confirm(
+          "Disconnect this WhatsApp account? Your existing inbox history will be preserved."
+        )) return;
+
+        disconnectButton.disabled = true;
+        disconnectButton.textContent = "Disconnecting…";
+
+        try {
+          await disconnectAccount();
+
+          dialog.close();
+
+          notifyUser("WhatsApp disconnected successfully.");
+        } catch (error) {
+          notifyUser(error.message);
+          disconnectButton.disabled = false;
+          disconnectButton.textContent = "Disconnect WhatsApp";
+        }
+      });
+
+      replaceButton.addEventListener("click", async () => {
+        if (!confirm(
+          "Disconnect the current WhatsApp account and connect a different one?"
+        )) return;
+
+        replaceButton.disabled = true;
+        replaceButton.textContent = "Switching account…";
+
+        try {
+          await disconnectAccount();
+          dialog.close();
+
+          // Continue into the QR connection flow below.
+          await startConnection();
+        } catch (error) {
+          notifyUser(error.message);
+          replaceButton.disabled = false;
+          replaceButton.textContent = "Connect a different account";
+        }
+      });
+
+      dialog.append(
+        heading,
+        account,
+        description,
+        disconnectButton,
+        replaceButton,
+        closeButton
       );
 
-      if (result.connected || result.status === "WORKING") {
-        connected = true;
-        description.textContent =
-          "WhatsApp connected successfully!";
-        qrImage.style.display = "none";
-        closeButton.textContent = "Done";
-        break;
-      }
+      document.body.appendChild(dialog);
+      dialog.showModal();
 
-      if (result.qr) {
-        const qr = result.qr;
-
-        qrImage.src = qr.startsWith("data:")
-          ? qr
-          : `data:image/png;base64,${qr}`;
-
-        qrImage.style.display = "block";
-
-        description.textContent =
-          "Open WhatsApp Business on your phone, go to Linked Devices, then scan this QR code.";
-      } else {
-        description.textContent =
-          "Preparing your QR code. Please wait…";
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      return;
     }
 
-    if (!connected && dialog.open) {
+    // Start a new WhatsApp connection.
+    async function startConnection() {
+      await wahaRequest(
+        "/api/integrations/whatsapp/waha/connect",
+        { method: "POST" }
+      );
+
+      dialog = document.createElement("dialog");
+
+      dialog.style.cssText = `
+        width: min(420px, calc(100% - 32px));
+        max-width: 420px;
+        border: 1px solid rgba(120,140,180,.25);
+        border-radius: 18px;
+        padding: 26px;
+        background: var(--surface, #111827);
+        color: var(--text, #fff);
+        text-align: center;
+      `;
+
+      const heading = document.createElement("h2");
+      heading.textContent = "Connect WhatsApp";
+
+      const description = document.createElement("p");
       description.textContent =
-        "The connection is taking longer than expected. Close this window and try again.";
+        "Preparing your WhatsApp connection…";
+
+      const qrImage = document.createElement("img");
+      qrImage.alt = "WhatsApp connection QR code";
+      qrImage.style.cssText = `
+        display: none;
+        width: 240px;
+        height: 240px;
+        object-fit: contain;
+        margin: 20px auto;
+        background: white;
+        padding: 10px;
+        border-radius: 12px;
+      `;
+
+      const closeButton = document.createElement("button");
+      closeButton.type = "button";
+      closeButton.className = "btn btn-soft";
+      closeButton.textContent = "Cancel";
+      closeButton.addEventListener("click", () => dialog.close());
+
+      dialog.append(heading, description, qrImage, closeButton);
+      document.body.appendChild(dialog);
+      dialog.showModal();
+
+      let connected = false;
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        if (!dialog.open) break;
+
+        const result = await wahaRequest(
+          "/api/integrations/whatsapp/waha/qr"
+        );
+
+        if (result.connected || result.status === "WORKING") {
+          connected = true;
+
+          description.textContent =
+            "WhatsApp connected successfully!";
+
+          qrImage.style.display = "none";
+          closeButton.textContent = "Done";
+
+          await refreshConnectionStatus();
+          break;
+        }
+
+        if (result.qr) {
+          const qr = result.qr;
+
+          qrImage.src = qr.startsWith("data:")
+            ? qr
+            : `data:image/png;base64,${qr}`;
+
+          qrImage.style.display = "block";
+
+          description.textContent =
+            "Open WhatsApp Business on your phone, go to Linked Devices, then scan this QR code.";
+        } else {
+          description.textContent =
+            "Preparing your QR code. Please wait…";
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      if (!connected && dialog.open) {
+        description.textContent =
+          "The connection is taking longer than expected. Close this window and try again.";
+      }
     }
+
+    await startConnection();
 
   } catch (error) {
     notifyUser("WhatsApp connection failed: " + error.message);
@@ -17291,6 +17425,8 @@ if (channel === "whatsapp") {
       button.disabled = false;
       button.textContent = originalText || "Connect WhatsApp";
     }
+
+    await refreshConnectionStatus().catch(() => {});
   }
 
   return;
