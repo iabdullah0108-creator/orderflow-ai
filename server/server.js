@@ -6362,14 +6362,14 @@ app.get("/api/inbox/conversations", authenticateUser, async (req, res) => {
 
   const channel = inboxText(req.query.channel, 20);
   const status = inboxText(req.query.status, 30);
-  const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
+  const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 300);
 
   let query = supabase
     .from("inbox_conversations")
     .select("id, channel, external_thread_id, customer_id, customer_name, customer_email, customer_phone, subject, status, last_message_at, unread_count, metadata")
     .eq("workspace_id", workspace.id)
     .order("last_message_at", { ascending: false })
-    .limit(limit);
+    .limit(limit + 1);
 
   if (channel && validChannel(channel)) query = query.eq("channel", channel);
   if (status && ["open", "pending", "resolved", "needs_review"].includes(status)) {
@@ -6386,7 +6386,8 @@ if (error) {
   });
 }
 
-const conversations = data || [];
+const hasMore = (data || []).length > limit;
+const conversations = (data || []).slice(0, limit);
 const conversationIds = conversations.map(c => c.id);
 
 let latestMessagesByConversation = new Map();
@@ -6421,6 +6422,7 @@ if (conversationIds.length) {
 
 return res.json({
   success: true,
+  has_more: hasMore,
   conversations: conversations.map(c => ({
     ...c,
     latest_message_preview:
@@ -6569,7 +6571,7 @@ app.get("/api/approvals", authenticateUser, async (req, res) => {
   const status = inboxText(req.query.status, 30);
   const limit = Math.min(
     Math.max(Number.parseInt(req.query.limit, 10) || 50, 1),
-    100
+    300
   );
 
   const validStatuses = [
@@ -6605,7 +6607,7 @@ app.get("/api/approvals", authenticateUser, async (req, res) => {
     `)
     .eq("workspace_id", workspace.id)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(limit + 1);
 
   if (status && validStatuses.includes(status)) {
     query = query.eq("status", status);
@@ -6613,7 +6615,9 @@ app.get("/api/approvals", authenticateUser, async (req, res) => {
     query = query.in("status", ["pending", "in_review"]);
   }
 
-  const { data: cases, error } = await query;
+  const { data: casesRaw, error } = await query;
+  const hasMore = (casesRaw || []).length > limit;
+  const cases = (casesRaw || []).slice(0, limit);
 
   if (error) {
     console.error("Approval cases query failed:", error.message);
@@ -6690,7 +6694,8 @@ app.get("/api/approvals", authenticateUser, async (req, res) => {
 
   return res.json({
     success: true,
-    approvals: enrichedCases
+    approvals: enrichedCases,
+    has_more: hasMore
   });
 });
 
