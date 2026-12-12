@@ -7759,8 +7759,239 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
 
 
   
-  // WhatsApp replies are sent directly through the connected WhatsApp Cloud API account.
+  // WhatsApp replies are sent directly through the connected WhatsApp Cloud API account. ON HOLD
+
+  // WhatsApp replies are routed through WAHA or Meta Cloud API, depending on the connection.
   if (conversation.channel === "whatsapp") {
+
+
+
+
+
+
+
+    
+  // WAHA conversations use a separate workspace-specific session.
+  if (String(conversation.external_account_id || "").startsWith("waha:")) {
+    const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
+    const wahaKey = process.env.WAHA_API_KEY;
+    const sessionName = "of_" + workspace.id.replace(/-/g, "");
+    const chatId = conversation.external_thread_id;
+
+    if (!wahaUrl || !wahaKey || !chatId) {
+      return res.status(503).json({
+        success: false,
+        error: "WhatsApp connection settings or customer chat ID are missing."
+      });
+    }
+
+    const { data: connection, error: connectionError } = await supabase
+      .from("provider_connections")
+      .select("id, display_name, metadata")
+      .eq("workspace_id", workspace.id)
+      .eq("channel", "whatsapp")
+      .eq("external_account_id", conversation.external_account_id)
+      .contains("metadata", {
+        provider: "waha",
+        session_name: sessionName
+      })
+      .maybeSingle();
+
+    if (connectionError || !connection) {
+      return res.status(409).json({
+        success: false,
+        error: "The WAHA WhatsApp connection for this workspace was not found."
+      });
+    }
+
+    // Confirm that this workspace's WhatsApp session is online.
+    let statusResponse;
+
+    try {
+      statusResponse = await fetch(
+        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+        {
+          headers: {
+            "X-Api-Key": wahaKey,
+            Accept: "application/json"
+          },
+          signal: AbortSignal.timeout(8000)
+        }
+      );
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        error: "Could not reach the WhatsApp service."
+      });
+    }
+
+    if (!statusResponse.ok) {
+      return res.status(409).json({
+        success: false,
+        error: "Could not verify the WhatsApp session status."
+      });
+    }
+
+    const sessionData = await statusResponse.json();
+
+    if (sessionData.status !== "WORKING") {
+      return res.status(409).json({
+        success: false,
+        error: "WhatsApp is not connected. Reconnect this workspace's WhatsApp account."
+      });
+    }
+
+    // Save the outgoing message before sending it.
+    const { data: outgoingMessage, error: insertError } = await supabase
+      .from("inbox_messages")
+      .insert({
+        workspace_id: workspace.id,
+        conversation_id: conversation.id,
+        direction: "outbound",
+        sender_name: connection.display_name || "Business",
+        body_text: body,
+        delivery_status: "sending",
+        is_ai_draft: false,
+        requires_review: false
+      })
+      .select("id")
+      .single();
+
+    if (insertError || !outgoingMessage) {
+      return res.status(500).json({
+        success: false,
+        error: "Could not save the outgoing WhatsApp message."
+      });
+    }
+
+    // Send through this workspace's WAHA session.
+    let sendResponse;
+
+    try {
+      sendResponse = await fetch(`${wahaUrl}/api/sendText`, {
+        method: "POST",
+        headers: {
+          "X-Api-Key": wahaKey,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          session: sessionName,
+          chatId,
+          text: body
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+    } catch (error) {
+      await supabase
+        .from("inbox_messages")
+        .update({
+          delivery_status: "unknown",
+          provider_payload: {
+            provider: "waha",
+            session_name: sessionName,
+            error: error.message
+          }
+        })
+        .eq("id", outgoingMessage.id)
+        .eq("workspace_id", workspace.id);
+
+      return res.status(502).json({
+        success: false,
+        sent: "unknown",
+        error: "The WhatsApp send result is unknown. Check the recipient's chat before retrying."
+      });
+    }
+
+    let sentData = {};
+
+    try {
+      sentData = await sendResponse.json();
+    } catch {
+      // A successful HTTP response is still treated as accepted.
+    }
+
+    if (!sendResponse.ok) {
+      await supabase
+        .from("inbox_messages")
+        .update({
+          delivery_status: sendResponse.status < 500 ? "failed" : "unknown",
+          provider_payload: {
+            provider: "waha",
+            session_name: sessionName,
+            http_status: sendResponse.status,
+            response: sentData
+          }
+        })
+        .eq("id", outgoingMessage.id)
+        .eq("workspace_id", workspace.id);
+
+      return res.status(502).json({
+        success: false,
+        error: "WhatsApp could not accept the message.",
+        delivery_status: sendResponse.status < 500 ? "failed" : "unknown"
+      });
+    }
+
+    const sentAt = new Date().toISOString();
+
+    const { data: savedMessage, error: saveError } = await supabase
+      .from("inbox_messages")
+      .update({
+        external_message_id:
+          sentData.id || sentData.key?.id || null,
+        sender_address: connection.display_name || "Business",
+        provider_payload: {
+          provider: "waha",
+          session_name: sessionName,
+          chat_id: chatId,
+          response: sentData
+        },
+        delivery_status: "sent",
+        sent_at: sentAt
+      })
+      .eq("id", outgoingMessage.id)
+      .eq("workspace_id", workspace.id)
+      .select("id, direction, body_text, delivery_status, created_at, sent_at")
+      .single();
+
+    if (saveError || !savedMessage) {
+      return res.json({
+        success: true,
+        sent: true,
+        saved: false,
+        warning: "WhatsApp accepted the message, but the inbox record could not be updated. Do not resend blindly."
+      });
+    }
+
+    await supabase
+      .from("inbox_conversations")
+      .update({
+        last_message_at: sentAt,
+        updated_at: sentAt
+      })
+      .eq("id", conversation.id)
+      .eq("workspace_id", workspace.id);
+
+    return res.json({
+      success: true,
+      sent: true,
+      message: savedMessage
+    });
+  }
+
+
+
+    
+
+
+
+    
+
+
+
+
+    
     const phoneNumberId = conversation.external_account_id;
 
     if (!phoneNumberId || !conversation.external_thread_id) {
@@ -11396,7 +11627,68 @@ app.post(
         throw new Error("WAHA_CONVERSATION_LOOKUP_FAILED");
       }
 
-      const customerName = "WhatsApp customer";
+
+
+
+
+
+      
+      // Retrieve the customer's WhatsApp profile name.
+      let profileName = null;
+
+      try {
+        const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
+        const wahaKey = process.env.WAHA_API_KEY;
+
+        if (wahaUrl && wahaKey) {
+          const contactParams = new URLSearchParams({
+            contactId: senderId,
+            session: sessionName
+          });
+
+          const contactResponse = await fetch(
+            `${wahaUrl}/api/contacts?${contactParams.toString()}`,
+            {
+              headers: {
+                "X-Api-Key": wahaKey,
+                Accept: "application/json"
+              },
+              signal: AbortSignal.timeout(5000)
+            }
+          );
+
+          if (contactResponse.ok) {
+            const contact = await contactResponse.json();
+
+            profileName = inboxText(
+              contact.name ||
+              contact.pushname ||
+              contact.shortName ||
+              "",
+              200
+            ) || null;
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "WAHA contact name lookup failed:",
+          error.message
+        );
+      }
+
+      const customerName =
+        profileName ||
+        (customerPhone ? `+${customerPhone}` : "WhatsApp contact");
+
+
+
+
+      
+
+
+
+
+      
 
       if (!conversation) {
         const inserted = await supabase
