@@ -5389,6 +5389,107 @@ app.post(
         sessionData = await startResponse.json().catch(() => sessionData);
       }
 
+
+
+
+      
+      // Configure this workspace's incoming-message webhook.
+      const appUrl = process.env.APP_URL?.replace(/\/+$/, "");
+      const webhookSecret = process.env.WAHA_WEBHOOK_SECRET;
+
+      if (!appUrl || !webhookSecret) {
+        throw new Error("WAHA_WEBHOOK_CONFIGURATION_MISSING");
+      }
+
+      const webhookUrl =
+        `${appUrl}/api/integrations/whatsapp/waha/webhook`;
+
+      // Read the current session configuration so we preserve
+      // existing GOWS storage and other session settings.
+      const configResponse = await fetch(
+        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+        { headers }
+      );
+
+      if (!configResponse.ok) {
+        throw new Error("Could not read WAHA session configuration.");
+      }
+
+      const currentSession = await configResponse.json();
+      const sessionConfig = currentSession.config || {};
+
+      const webhooks = Array.isArray(sessionConfig.webhooks)
+        ? [...sessionConfig.webhooks]
+        : [];
+
+      const webhookIndex = webhooks.findIndex(
+        item => item.url === webhookUrl
+      );
+
+      const existingWebhook =
+        webhookIndex >= 0 ? webhooks[webhookIndex] : {};
+
+      const customHeaders = (
+        existingWebhook.customHeaders || []
+      ).filter(
+        item => item.name !== "X-OrderFlow-WAHA-Secret"
+      );
+
+      customHeaders.push({
+        name: "X-OrderFlow-WAHA-Secret",
+        value: webhookSecret
+      });
+
+      const updatedWebhook = {
+        ...existingWebhook,
+        url: webhookUrl,
+        events: ["message"],
+        customHeaders,
+        retries: {
+          policy: "exponential",
+          delaySeconds: 2,
+          attempts: 5
+        }
+      };
+
+      // Avoid restarting the WhatsApp session unnecessarily.
+      const alreadyConfigured =
+        webhookIndex >= 0 &&
+        JSON.stringify(existingWebhook) === JSON.stringify(updatedWebhook);
+
+      if (!alreadyConfigured) {
+        if (webhookIndex >= 0) {
+          webhooks[webhookIndex] = updatedWebhook;
+        } else {
+          webhooks.push(updatedWebhook);
+        }
+
+        sessionConfig.webhooks = webhooks;
+
+        const updateResponse = await fetch(
+          `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+          {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({
+              name: sessionName,
+              config: sessionConfig
+            })
+          }
+        );
+
+        if (!updateResponse.ok) {
+          const errorBody = await updateResponse.text();
+          console.error("WAHA webhook configuration failed:", errorBody);
+          throw new Error("Could not configure the WhatsApp webhook.");
+        }
+      }
+
+
+
+
+      
+
       // Store WAHA separately from the existing Meta connection.
       const externalAccountId = `waha:${workspace.id}`;
 
@@ -11137,6 +11238,276 @@ app.post(
 );
 
 
+
+
+
+
+
+
+app.post(
+  "/api/integrations/whatsapp/waha/webhook",
+  async (req, res) => {
+    try {
+      // Authenticate WAHA using the private custom header.
+      const expectedSecret = process.env.WAHA_WEBHOOK_SECRET;
+      const suppliedSecret =
+        req.get("X-OrderFlow-WAHA-Secret") || "";
+
+      if (!expectedSecret || !suppliedSecret) {
+        return res.sendStatus(401);
+      }
+
+      const expectedBuffer = Buffer.from(expectedSecret);
+      const suppliedBuffer = Buffer.from(suppliedSecret);
+
+      if (
+        expectedBuffer.length !== suppliedBuffer.length ||
+        !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)
+      ) {
+        return res.sendStatus(401);
+      }
+
+      const event = req.body || {};
+
+      if (event.event !== "message") {
+        return res.sendStatus(200);
+      }
+
+      const sessionName = String(event.session || "");
+      const incoming = event.payload || {};
+
+      if (!sessionName || !incoming.id || !incoming.from) {
+        return res.sendStatus(200);
+      }
+
+      // Never process messages sent by the business itself.
+      if (incoming.fromMe === true) {
+        return res.sendStatus(200);
+      }
+
+      const senderId = String(incoming.from);
+
+      // Initially support individual customer chats only.
+      if (
+        senderId.endsWith("@g.us") ||
+        senderId.endsWith("@newsletter") ||
+        senderId === "status@broadcast"
+      ) {
+        return res.sendStatus(200);
+      }
+
+      const externalMessageId = String(incoming.id);
+
+      // Find the exact workspace associated with this WAHA session.
+      // Do not filter by connection status: the QR flow may have
+      // connected the session before its database status was refreshed.
+      const { data: connections, error: connectionError } =
+        await supabase
+          .from("provider_connections")
+          .select("id, workspace_id, external_account_id")
+          .eq("channel", "whatsapp")
+          .contains("metadata", {
+            provider: "waha",
+            session_name: sessionName
+          })
+          .limit(2);
+
+      if (connectionError) {
+        throw new Error("WAHA_CONNECTION_LOOKUP_FAILED");
+      }
+
+      if (!connections || connections.length !== 1) {
+        console.warn("WAHA event ignored: no unique workspace found.");
+        return res.sendStatus(200);
+      }
+
+      const connection = connections[0];
+      const workspaceId = connection.workspace_id;
+      const accountId = connection.external_account_id;
+
+      // Convert the WAHA timestamp (Unix seconds) to ISO format.
+      const timestamp = Number(incoming.timestamp);
+
+      const receivedAt =
+        Number.isFinite(timestamp) && timestamp > 0
+          ? new Date(timestamp * 1000).toISOString()
+          : new Date().toISOString();
+
+      // Prepare text or a readable media placeholder.
+      let rawBody = incoming.body || "";
+
+      if (!rawBody && incoming.hasMedia) {
+        const mediaType = incoming.media?.mimetype || "";
+
+        if (mediaType.startsWith("image/")) {
+          rawBody = "Customer sent a WhatsApp image.";
+        } else if (mediaType.startsWith("audio/")) {
+          rawBody = "Customer sent a WhatsApp audio message.";
+        } else if (mediaType.startsWith("video/")) {
+          rawBody = "Customer sent a WhatsApp video.";
+        } else {
+          rawBody = "Customer sent a WhatsApp attachment.";
+        }
+      }
+
+      const bodyText = inboxText(rawBody, 20000);
+
+      if (!bodyText) {
+        return res.sendStatus(200);
+      }
+
+      // Prevent duplicate webhook deliveries.
+      const { data: existingMessage, error: duplicateError } =
+        await supabase
+          .from("inbox_messages")
+          .select("id")
+          .eq("workspace_id", workspaceId)
+          .eq("external_message_id", externalMessageId)
+          .maybeSingle();
+
+      if (duplicateError) {
+        throw new Error("WAHA_DUPLICATE_LOOKUP_FAILED");
+      }
+
+      if (existingMessage) {
+        return res.sendStatus(200);
+      }
+
+      // Preserve the original WhatsApp chat ID.
+      // It may be an @lid identifier rather than a phone number.
+      const customerPhone = senderId.endsWith("@c.us")
+        ? senderId.replace("@c.us", "")
+        : senderId.endsWith("@s.whatsapp.net")
+          ? senderId.replace("@s.whatsapp.net", "")
+          : null;
+
+      // Find this customer's conversation for this WAHA connection.
+      let { data: conversation, error: conversationError } =
+        await supabase
+          .from("inbox_conversations")
+          .select("id, unread_count")
+          .eq("workspace_id", workspaceId)
+          .eq("channel", "whatsapp")
+          .eq("external_account_id", accountId)
+          .eq("external_thread_id", senderId)
+          .maybeSingle();
+
+      if (conversationError) {
+        throw new Error("WAHA_CONVERSATION_LOOKUP_FAILED");
+      }
+
+      const customerName = "WhatsApp customer";
+
+      if (!conversation) {
+        const inserted = await supabase
+          .from("inbox_conversations")
+          .insert({
+            workspace_id: workspaceId,
+            channel: "whatsapp",
+            external_thread_id: senderId,
+            external_account_id: accountId,
+            customer_name: customerName,
+            customer_phone: customerPhone,
+            status: "open",
+            last_message_at: receivedAt,
+            unread_count: 1
+          })
+          .select("id, unread_count")
+          .single();
+
+        if (inserted.error) {
+          // Check whether another webhook created it concurrently.
+          const retry = await supabase
+            .from("inbox_conversations")
+            .select("id, unread_count")
+            .eq("workspace_id", workspaceId)
+            .eq("channel", "whatsapp")
+            .eq("external_account_id", accountId)
+            .eq("external_thread_id", senderId)
+            .maybeSingle();
+
+          if (retry.error || !retry.data) {
+            throw new Error("WAHA_CONVERSATION_CREATE_FAILED");
+          }
+
+          conversation = retry.data;
+        } else {
+          conversation = inserted.data;
+        }
+      } else {
+        const { error: updateError } = await supabase
+          .from("inbox_conversations")
+          .update({
+            last_message_at: receivedAt,
+            unread_count: (conversation.unread_count || 0) + 1
+          })
+          .eq("id", conversation.id)
+          .eq("workspace_id", workspaceId);
+
+        if (updateError) {
+          throw new Error("WAHA_CONVERSATION_UPDATE_FAILED");
+        }
+      }
+
+      // Save the message using the existing Smart Inbox schema.
+      const { data: savedMessage, error: saveError } =
+        await supabase
+          .from("inbox_messages")
+          .insert({
+            workspace_id: workspaceId,
+            conversation_id: conversation.id,
+            external_message_id: externalMessageId,
+            direction: "inbound",
+            sender_name: customerName,
+            sender_address: senderId,
+            body_text: bodyText,
+            delivery_status: "received",
+            ai_processing_status: "pending",
+            provider_payload: {
+              provider: "waha",
+              session_name: sessionName,
+              thread_id: senderId,
+              timestamp: receivedAt,
+              has_media: Boolean(incoming.hasMedia),
+              media: incoming.media || null,
+              message: incoming
+            }
+          })
+          .select("id")
+          .single();
+
+      if (saveError) {
+        if (saveError.code === "23505") {
+          return res.sendStatus(200);
+        }
+
+        throw new Error("WAHA_MESSAGE_SAVE_FAILED");
+      }
+
+      // Reuse the existing AI classification and human-review workflow.
+      await processInboundInboxMessage(workspaceId, {
+        id: savedMessage.id,
+        conversationId: conversation.id,
+        senderName: customerName,
+        senderEmail: null,
+        subject: null,
+        bodyText,
+        timestamp: receivedAt,
+        threadId: senderId
+      });
+
+      return res.status(200).send("EVENT_RECEIVED");
+
+    } catch (error) {
+      console.error(
+        "WAHA webhook processing failed:",
+        error.message
+      );
+
+      return res.sendStatus(500);
+    }
+  }
+);
 
 
 
