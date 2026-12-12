@@ -8586,6 +8586,140 @@ button.btn-approve {
 })();
 </script>
 
+<script id="orderflow-r7-js">
+(function () {
+  "use strict";
+  /* ---------- WhatsApp text formatting (*bold* _italic_ ~strike~ `code` lists quotes) ---------- */
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const PRE = "(^|[\\s(\\[{>\"'.,;:!?\\-\\u2014*_~])", POST = "(?=$|[\\s)\\]}<\"'.,;:!?\\-\\u2014*_~])";
+  function mk(ch, tag) { return { re: new RegExp(PRE + "\\" + ch + "(?!\\s)([^\\" + ch + "\\n]*?[^\\s\\" + ch + "]|[^\\s\\" + ch + "])\\" + ch + POST, "g"), tag }; }
+  const RULES = [mk("*", "strong"), mk("_", "em"), mk("~", "s")];
+  function inline(t) {
+    const hold = [];
+    t = t.replace(/`([^`\n]+)`/g, (m, c) => { hold.push("<code>" + c + "</code>"); return "\u0001" + (hold.length - 1) + "\u0001"; });
+    t = t.replace(/https?:\/\/(?:(?!&quot;|&gt;|&lt;)[^\s<])+/g, u => {
+      const m = /[.,;:!?)\]]+$/.exec(u), tail = m ? m[0] : "", url = tail ? u.slice(0, -tail.length) : u;
+      hold.push('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>"); return "\u0001" + (hold.length - 1) + "\u0001" + tail;
+    });
+    for (let pass = 0; pass < 2; pass++) RULES.forEach(r => { t = t.replace(r.re, (m, p, c) => p + "<" + r.tag + ">" + c + "</" + r.tag + ">"); });
+    return t.replace(/\u0001(\d+)\u0001/g, (m, i) => hold[+i]);
+  }
+  function block(p) {
+    let html = "", prevBlock = false;
+    p.split("\n").forEach((line, i) => {
+      const e = esc(line); let seg, isBlock = false, m;
+      if ((m = /^&gt;\s?(.*)$/.exec(e))) { seg = '<span class="ofwa-q">' + inline(m[1]) + "</span>"; isBlock = true; }
+      else if ((m = /^\s*[*\-•]\s+(.*)$/.exec(e))) { seg = '<span class="ofwa-li"><i class="ofwa-b">•</i><span>' + inline(m[1]) + "</span></span>"; isBlock = true; }
+      else if ((m = /^\s*(\d+)[.)]\s+(.*)$/.exec(e))) { seg = '<span class="ofwa-li"><i class="ofwa-n">' + m[1] + '.</i><span>' + inline(m[2]) + "</span></span>"; isBlock = true; }
+      else { seg = inline(e); if (seg === "" && prevBlock) { seg = '<span class="ofwa-gap"></span>'; isBlock = true; } }
+      if (i > 0 && !isBlock && !prevBlock) html += "\n";
+      html += seg; prevBlock = isBlock;
+    });
+    return html;
+  }
+  window.ofWaFormat = function (text) {
+    const raw = String(text == null ? "" : text);
+    if (!/[*_~`>]|https?:\/\/|^\s*(?:[-•]|\d+[.)])\s/m.test(raw)) return esc(raw);
+    return raw.split(/```([\s\S]*?)```/).map((p, i) => i % 2 ? '<code class="ofwa-pre">' + esc(p.replace(/^\n|\n$/g, "")) + "</code>" : block(p)).join("");
+  };
+  window.ofWaStrip = function (text) {
+    const raw = String(text == null ? "" : text); if (!/[*_~`]/.test(raw)) return raw;
+    const d = document.createElement("div"); d.innerHTML = window.ofWaFormat(raw); return d.textContent;
+  };
+
+  /* ---------- Themed dialog helpers (shared with the customer dialogs) ---------- */
+  const WA_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.1a9.7 9.7 0 0 0-8.3 14.8L2.4 21.6l4.8-1.3A9.8 9.8 0 1 0 12 2.1Zm0 17.5a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8 7.8 0 1 1 12 19.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.5-.6 1.7-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>';
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, cls) { const b = el("button", "of-dialog-btn " + (cls || ""), label); b.type = "button"; return b; }
+  function mount(d) {
+    document.body.append(d);
+    d.addEventListener("close", () => setTimeout(() => d.remove(), 250));
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+    d.showModal();
+  }
+
+  window.ofConfirm = function (o) {
+    return new Promise(resolve => {
+      const d = el("dialog", "of-customer-dialog"); d.dataset.pop = o.danger ? "delete" : "info";
+      const actions = el("div", "of-dialog-actions"), no = btn(o.cancelText || "Cancel"), yes = btn(o.confirmText || "Confirm", o.danger ? "of-dialog-danger" : "of-dialog-primary");
+      let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+      no.onclick = () => { fin(false); d.close(); }; yes.onclick = () => { fin(true); d.close(); };
+      d.addEventListener("close", () => fin(false));
+      actions.append(no, yes); d.append(el("h2", "", o.title || "Are you sure?"), el("p", "of-dialog-description", o.message || ""), actions);
+      mount(d);
+    });
+  };
+
+  window.ofWaManageDialog = function (o) {
+    const d = el("dialog", "of-customer-dialog of-wa-dialog"); d.dataset.pop = "wa";
+    const h = el("h2", "", "Manage WhatsApp");
+    const body = el("div", "ofwa-body"); const err = el("p", "of-dialog-error"); err.hidden = true; err.setAttribute("role", "alert");
+    const actions = el("div", "of-dialog-actions ofwa-actions");
+    d.append(h, body, err, actions); mount(d);
+
+    function run(button, label, fn) {
+      return async () => {
+        const all = actions.querySelectorAll("button"); all.forEach(b => b.disabled = true); const old = button.textContent; button.textContent = label; err.hidden = true;
+        try { await fn(); } catch (e) { err.textContent = e.message || "Something went wrong."; err.hidden = false; all.forEach(b => b.disabled = false); button.textContent = old; }
+      };
+    }
+    function home() {
+      h.textContent = "Manage WhatsApp"; body.replaceChildren(); actions.replaceChildren(); actions.classList.add("ofwa-stack");
+      const card = el("div", "ofwa-account");
+      const av = el("span", "ofwa-av"); av.innerHTML = WA_GLYPH;
+      const info = el("div", "ofwa-info"); info.append(el("strong", "", o.account || "WhatsApp account"), el("span", "ofwa-live", "Connected"));
+      card.append(av, info); body.append(card, el("p", "of-dialog-description", "Your WhatsApp account is linked to this workspace. Customer messages arrive in Smart Inbox and your approved replies are sent from this number."));
+      const sw = btn("Connect a different account"), off = btn("Disconnect WhatsApp", "of-dialog-danger ofwa-soft-danger"), close = btn("Close", "ofwa-ghost");
+      sw.onclick = () => confirmView("switch"); off.onclick = () => confirmView("off"); close.onclick = () => d.close();
+      actions.append(sw, off, close);
+    }
+    function confirmView(kind) {
+      const off = kind === "off"; d.dataset.pop = off ? "delete" : "wa";
+      h.textContent = off ? "Disconnect WhatsApp?" : "Switch WhatsApp account?"; body.replaceChildren(); actions.replaceChildren(); actions.classList.remove("ofwa-stack");
+      body.append(el("p", "of-dialog-description", off ? "Your WhatsApp will stop receiving and sending through OrderFlow. Your existing inbox history is preserved." : "The current account will be disconnected, then you'll scan a QR code to link a different one. Your inbox history is preserved."));
+      const back = btn("Back"), go = btn(off ? "Disconnect" : "Continue", off ? "of-dialog-danger" : "of-dialog-primary");
+      back.onclick = () => { d.dataset.pop = "wa"; home(); };
+      go.onclick = run(go, off ? "Disconnecting…" : "Switching…", async () => { await (off ? o.onDisconnect() : o.onSwitch()); d.close(); });
+      actions.append(back, go);
+    }
+    home(); return d;
+  };
+
+  window.ofWaQrDialog = function () {
+    const d = el("dialog", "of-customer-dialog of-wa-dialog ofwa-qr"); d.dataset.pop = "wa";
+    const h = el("h2", "", "Connect WhatsApp");
+    const steps = el("ol", "ofwa-steps"); ["Open WhatsApp on your phone", "Go to Settings → Linked devices", "Tap Link a device and scan the code"].forEach(s => steps.append(el("li", "", s)));
+    const frame = el("div", "ofwa-qrframe is-loading"); const img = el("img"); img.alt = "WhatsApp connection QR code"; img.hidden = true;
+    const sk = el("div", "ofwa-skel"); const ok = el("div", "ofwa-ok"); ok.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; ok.hidden = true;
+    frame.append(sk, img, ok);
+    const status = el("p", "ofwa-status"); const dot = el("i", "ofwa-pulse"); const st = el("span", "", "Preparing your QR code…"); status.append(dot, st);
+    const actions = el("div", "of-dialog-actions"); const close = btn("Cancel"); close.onclick = () => d.close(); actions.append(close);
+    d.append(h, steps, frame, status, actions); mount(d);
+    return {
+      isOpen: () => d.open,
+      setQr(src) { if (img.src !== src) img.src = src; img.hidden = false; sk.hidden = true; frame.classList.remove("is-loading"); st.textContent = "Waiting for you to scan…"; },
+      waiting() { st.textContent = "Preparing your QR code…"; },
+      connected() { steps.hidden = true; img.hidden = true; sk.hidden = true; ok.hidden = false; frame.classList.add("is-done"); frame.classList.remove("is-loading"); h.textContent = "WhatsApp connected"; status.classList.add("is-done"); st.textContent = "Your account is linked. Messages will start arriving in Smart Inbox."; close.textContent = "Done"; close.className = "of-dialog-btn of-dialog-primary"; },
+      timedOut() { status.classList.add("is-warn"); st.textContent = "This is taking longer than expected. Close this window and try again."; close.textContent = "Close"; }
+    };
+  };
+
+  /* ---------- Apply an approval decision to the inbox instantly ---------- */
+  window.ofApplyApprovalLocal = function (a, status) {
+    try {
+      const c = (typeof conversations !== "undefined" ? conversations : []).find(x => x.id === a.conversation_id);
+      if (!c) return;
+      if (status === "approved") {
+        c.approvalId = null; c.review = false;
+        if (a.trigger_message_id) { c.approvedReviewMessageIds = (c.approvedReviewMessageIds || []).concat(a.trigger_message_id); }
+      } else if (status === "rejected" || status === "dismissed" || status === "resolved") { c.approvalId = null; }
+      if (typeof renderInbox === "function") renderInbox();
+      if (typeof renderSelected === "function" && typeof selectedId !== "undefined" && selectedId === c.id) renderSelected();
+    } catch (e) { /* the background refresh will reconcile */ }
+  };
+})();
+</script>
+
 </head>
 <body>
 <div id="of-splash" aria-hidden="true"><div class="of-splash-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h16M4 17h8"/><circle cx="18" cy="7" r="2" fill="currentColor"/></svg></div><div class="of-splash-name">OrderFlow <b>AI</b></div><div class="of-splash-bar"></div></div>
@@ -9999,6 +10133,7 @@ const selectedConversation = () => conversations.find(c => c.id === selectedId);
 
   let gmailSyncInProgress = false;
 let inboxLoadInProgress = false;
+let inboxReloadQueued = false;
 
 async function syncGmailAndRefreshInbox() {
   if (gmailSyncInProgress) return;
@@ -10087,7 +10222,7 @@ function scheduleActiveInboxRealtimeRefresh() {
 
 async function loadLiveConversations() {
   // Prevent overlapping inbox loads.
-  if (inboxLoadInProgress) return;
+  if (inboxLoadInProgress) { inboxReloadQueued = true; return; }
   inboxLoadInProgress = true;
 
   // Preserve the current conversation selection.
@@ -10095,10 +10230,13 @@ async function loadLiveConversations() {
 
   try {
     // Conversations and both approval lists are independent, so they load together.
-    const [result, approvalResult, approvedResult] = await Promise.all([
+    const [result, approvalResult, approvedResult, prefetchedMessages] = await Promise.all([
       window.OrderFlowPersistentInbox.loadPersistentConversations({ limit: 50 }),
       window.OrderFlowPersistentInbox.loadApprovals(),
-      window.OrderFlowPersistentInbox.loadApprovals("approved")
+      window.OrderFlowPersistentInbox.loadApprovals("approved"),
+      previousSelectedId
+        ? window.OrderFlowPersistentInbox.loadPersistentMessages(previousSelectedId).catch(() => null)
+        : null
     ]);
 
     const approvalsByConversation = new Map(
@@ -10163,7 +10301,7 @@ async function loadLiveConversations() {
         review: c.status === "needs_review" || approvalsByConversation.has(c.id),
         resolved: c.status === "resolved",
         messages: [],
-latestMessagePreview: c.latest_message_preview || "",
+latestMessagePreview: (String(c.channel || "").toLowerCase() === "whatsapp" && window.ofWaStrip) ? window.ofWaStrip(c.latest_message_preview || "") : (c.latest_message_preview || ""),
 customerEmail: c.customer_email,
         customerId: c.customer_id
       };
@@ -10192,7 +10330,9 @@ customerEmail: c.customer_email,
 
     if (selectedId) {
       const messageResult =
-        await window.OrderFlowPersistentInbox.loadPersistentMessages(selectedId);
+        (prefetchedMessages && selectedId === previousSelectedId)
+          ? prefetchedMessages
+          : await window.OrderFlowPersistentInbox.loadPersistentMessages(selectedId);
 
       const selected = selectedConversation();
 
@@ -10231,6 +10371,7 @@ renderSelected();
     notify("Could not load live conversations: " + error.message);
   } finally {
     inboxLoadInProgress = false;
+    if (inboxReloadQueued) { inboxReloadQueued = false; setTimeout(loadLiveConversations, 0); }
   }
 }
 
@@ -10555,7 +10696,12 @@ function renderMessages(c) {
       "message " + (isBusiness ? "business" : "customer")
     );
 
-    const bubble = make("div", "message-bubble", messageText);
+    const bubble = make("div", "message-bubble");
+    if (platform === "whatsapp" && window.ofWaFormat) {
+      bubble.innerHTML = window.ofWaFormat(messageText);
+    } else {
+      bubble.textContent = messageText;
+    }
 
     if (!isBusiness && platform !== "other") {
       bubble.classList.add("of-bubble-" + platform);
@@ -13490,9 +13636,9 @@ if (channelLogo) {
             status
           );
 
+          window.ofApplyApprovalLocal && window.ofApplyApprovalLocal(a, status);
           notify("Approval case updated.");
-          await loadLiveConversations();
-          await renderApprovals();
+          await Promise.all([loadLiveConversations(), renderApprovals()]);
           updateCounts();
         } catch (error) {
           button.disabled = false;
@@ -14201,6 +14347,16 @@ $("escalate-btn").addEventListener("click", async () => {
 
     if (!result.approval?.id) {
       throw new Error("Approval case was not returned.");
+    }
+
+    if (
+      result.existing &&
+      ["approved", "rejected", "resolved", "dismissed"].includes(result.approval.status)
+    ) {
+      button.disabled = false;
+      window.ofApplyApprovalLocal && window.ofApplyApprovalLocal(result.approval, result.approval.status);
+      notify("This message has already been reviewed (" + result.approval.status + ").");
+      return;
     }
 
     c.approvalId = result.approval.id;
@@ -16425,7 +16581,7 @@ button.of-return-demo-btn:focus-visible {
     whatsapp: {
       label: "WhatsApp",
       css: "whatsapp",
-      description: "Connect an eligible WhatsApp Business account through Meta and your automation workflow.",
+      description: "Link your WhatsApp by scanning a QR code. Customer chats arrive in Smart Inbox and approved replies go out from your number.",
       logo: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path fill="#25D366" d="M24 3.5A20 20 0 0 0 6.8 33.7L4 44l10.6-2.8A20 20 0 1 0 24 3.5z"/>
         <path fill="#fff" d="M24 7.3A16.2 16.2 0 0 0 10.1 32l-1.7 6.2 6.4-1.7A16.2 16.2 0 1 0 24 7.3z"/>
@@ -17205,173 +17361,31 @@ if (channel === "whatsapp") {
     const isConnected =
       wahaConnection?.status === "connected";
 
-    // Show account management when already connected.
-    if (isConnected) {
-      dialog = document.createElement("dialog");
-
-      dialog.style.cssText = `
-        width: min(420px, calc(100% - 32px));
-        max-width: 420px;
-        border: 1px solid rgba(120,140,180,.25);
-        border-radius: 18px;
-        padding: 26px;
-        background: var(--surface, #111827);
-        color: var(--text, #fff);
-      `;
-
-      const heading = document.createElement("h2");
-      heading.textContent = "Manage WhatsApp";
-
-      const account = document.createElement("p");
-      account.textContent =
-        "Connected account: " +
-        (wahaConnection.display_name || "WhatsApp account");
-
-      const description = document.createElement("p");
-      description.textContent =
-        "Your WhatsApp account is connected to this workspace.";
-
-      const disconnectButton = document.createElement("button");
-      disconnectButton.type = "button";
-      disconnectButton.className = "btn btn-soft";
-      disconnectButton.textContent = "Disconnect WhatsApp";
-
-      const replaceButton = document.createElement("button");
-      replaceButton.type = "button";
-      replaceButton.className = "btn";
-      replaceButton.textContent = "Connect a different account";
-
-      const closeButton = document.createElement("button");
-      closeButton.type = "button";
-      closeButton.className = "btn btn-soft";
-      closeButton.textContent = "Close";
-
-      closeButton.addEventListener("click", () => dialog.close());
-
-      const disconnectAccount = async () => {
-        const result = await wahaRequest(
-          "/api/integrations/whatsapp/waha/disconnect",
-          { method: "POST" }
-        );
-
-        if (!result.disconnected) {
-          throw new Error("WhatsApp could not be disconnected.");
-        }
-
-        await refreshConnectionStatus();
-      };
-
-      disconnectButton.addEventListener("click", async () => {
-        if (!confirm(
-          "Disconnect this WhatsApp account? Your existing inbox history will be preserved."
-        )) return;
-
-        disconnectButton.disabled = true;
-        disconnectButton.textContent = "Disconnecting…";
-
-        try {
-          await disconnectAccount();
-
-          dialog.close();
-
-          notifyUser("WhatsApp disconnected successfully.");
-        } catch (error) {
-          notifyUser(error.message);
-          disconnectButton.disabled = false;
-          disconnectButton.textContent = "Disconnect WhatsApp";
-        }
-      });
-
-      replaceButton.addEventListener("click", async () => {
-        if (!confirm(
-          "Disconnect the current WhatsApp account and connect a different one?"
-        )) return;
-
-        replaceButton.disabled = true;
-        replaceButton.textContent = "Switching account…";
-
-        try {
-          await disconnectAccount();
-          dialog.close();
-
-          // Continue into the QR connection flow below.
-          await startConnection();
-        } catch (error) {
-          notifyUser(error.message);
-          replaceButton.disabled = false;
-          replaceButton.textContent = "Connect a different account";
-        }
-      });
-
-      dialog.append(
-        heading,
-        account,
-        description,
-        disconnectButton,
-        replaceButton,
-        closeButton
+    const disconnectAccount = async () => {
+      const result = await wahaRequest(
+        "/api/integrations/whatsapp/waha/disconnect",
+        { method: "POST" }
       );
 
-      document.body.appendChild(dialog);
-      dialog.showModal();
+      if (!result.disconnected) {
+        throw new Error("WhatsApp could not be disconnected.");
+      }
 
-      return;
-    }
+      await refreshConnectionStatus();
+    };
 
-    // Start a new WhatsApp connection.
+    // Start a new WhatsApp connection (QR flow) in a themed dialog.
     async function startConnection() {
       await wahaRequest(
         "/api/integrations/whatsapp/waha/connect",
         { method: "POST" }
       );
 
-      dialog = document.createElement("dialog");
-
-      dialog.style.cssText = `
-        width: min(420px, calc(100% - 32px));
-        max-width: 420px;
-        border: 1px solid rgba(120,140,180,.25);
-        border-radius: 18px;
-        padding: 26px;
-        background: var(--surface, #111827);
-        color: var(--text, #fff);
-        text-align: center;
-      `;
-
-      const heading = document.createElement("h2");
-      heading.textContent = "Connect WhatsApp";
-
-      const description = document.createElement("p");
-      description.textContent =
-        "Preparing your WhatsApp connection…";
-
-      const qrImage = document.createElement("img");
-      qrImage.alt = "WhatsApp connection QR code";
-      qrImage.style.cssText = `
-        display: none;
-        width: 240px;
-        height: 240px;
-        object-fit: contain;
-        margin: 20px auto;
-        background: white;
-        padding: 10px;
-        border-radius: 12px;
-      `;
-
-      const closeButton = document.createElement("button");
-      closeButton.type = "button";
-      closeButton.className = "btn btn-soft";
-      closeButton.textContent = "Cancel";
-      closeButton.addEventListener("click", () => dialog.close());
-
-      dialog.append(heading, description, qrImage, closeButton);
-      document.body.appendChild(dialog);
-      dialog.showModal();
-
+      const qr = window.ofWaQrDialog();
       let connected = false;
 
       for (let attempt = 0; attempt < 60; attempt++) {
-        if (!dialog.open) break;
+        if (!qr.isOpen()) break;
 
         const result = await wahaRequest(
           "/api/integrations/whatsapp/waha/qr"
@@ -17379,40 +17393,44 @@ if (channel === "whatsapp") {
 
         if (result.connected || result.status === "WORKING") {
           connected = true;
-
-          description.textContent =
-            "WhatsApp connected successfully!";
-
-          qrImage.style.display = "none";
-          closeButton.textContent = "Done";
-
+          qr.connected();
           await refreshConnectionStatus();
           break;
         }
 
         if (result.qr) {
-          const qr = result.qr;
-
-          qrImage.src = qr.startsWith("data:")
-            ? qr
-            : `data:image/png;base64,${qr}`;
-
-          qrImage.style.display = "block";
-
-          description.textContent =
-            "Open WhatsApp Business on your phone, go to Linked Devices, then scan this QR code.";
+          qr.setQr(
+            result.qr.startsWith("data:")
+              ? result.qr
+              : `data:image/png;base64,${result.qr}`
+          );
         } else {
-          description.textContent =
-            "Preparing your QR code. Please wait…";
+          qr.waiting();
         }
 
         await new Promise(resolve => setTimeout(resolve, 2000));
       }
 
-      if (!connected && dialog.open) {
-        description.textContent =
-          "The connection is taking longer than expected. Close this window and try again.";
-      }
+      if (!connected && qr.isOpen()) qr.timedOut();
+    }
+
+    // Already connected: show the themed management dialog.
+    if (isConnected) {
+      window.ofWaManageDialog({
+        account: wahaConnection.display_name || "WhatsApp account",
+        onDisconnect: async () => {
+          await disconnectAccount();
+          notifyUser("WhatsApp disconnected successfully.");
+        },
+        onSwitch: async () => {
+          await disconnectAccount();
+          setTimeout(() => {
+            startConnection().catch(error => notifyUser(error.message));
+          }, 200);
+        }
+      });
+
+      return;
     }
 
     await startConnection();
@@ -22709,6 +22727,60 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 :is(.modal-card, .of-customer-dialog, .subscription-modal, .of-confirm-modal, .of-plan-confirm-modal, .of-wa-chooser, #live-order-review-dialog)::before { top: calc(var(--pp, 26px) * -1); }
 #create-order-modal .form-group { margin-top: 24px !important; }
 #create-order-modal #new-customer-fields:not([hidden]) { margin-bottom: 4px; }
+
+</style>
+<style id="orderflow-r7">
+/* ---------- Round 7: WhatsApp dialogs, rich WhatsApp bubbles, WhatsApp logo/wordmark ---------- */
+:root { --wa-g1: #25d366; --wa-g2: #128c7e; }
+.message-bubble strong { font-weight: 700; } .message-bubble s { opacity: .8; }
+.message-bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.message-bubble code.ofwa-pre { display: block; white-space: pre-wrap; padding: 9px 11px; margin: 4px 0; border-radius: 10px; }
+.message-bubble a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.ofwa-q { display: block; margin: 3px 0; padding: 2px 0 2px 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); opacity: .92; }
+.ofwa-li { display: flex; gap: 8px; margin: 1px 0; } .ofwa-li > span { min-width: 0; }
+.ofwa-li i { font-style: normal; flex: none; color: var(--accent-ink); font-weight: 700; min-width: 1em; text-align: right; }
+.ofwa-gap { display: block; height: 6px; }
+
+/* WhatsApp dialog kind */
+.of-customer-dialog[data-pop="wa"] h2::before { background: linear-gradient(145deg, #2ee27a, #12a150); border-color: #1fa85a; box-shadow: 0 8px 16px -8px rgba(18,161,80,.7); }
+.of-customer-dialog[data-pop="wa"] h2::after { background: #fff; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.1a9.7 9.7 0 0 0-8.3 14.8L2.4 21.6l4.8-1.3A9.8 9.8 0 1 0 12 2.1Zm0 17.5a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8 7.8 0 1 1 12 19.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.5-.6 1.7-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.1a9.7 9.7 0 0 0-8.3 14.8L2.4 21.6l4.8-1.3A9.8 9.8 0 1 0 12 2.1Zm0 17.5a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8 7.8 0 1 1 12 19.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.5-.6 1.7-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.of-wa-dialog { width: min(440px, calc(100vw - 32px)); }
+.of-wa-dialog .ofwa-body .of-dialog-description, .of-wa-dialog > .of-dialog-description { margin: 10px 0 4px; }
+.of-wa-dialog h2 { margin-bottom: 4px; }
+.ofwa-account { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; padding: 14px 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, #25d366 30%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, #25d366 12%, var(--surface)), var(--surface)); }
+.ofwa-av { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(145deg, #2ee27a, #12a150); color: #fff; box-shadow: 0 8px 16px -8px rgba(18,161,80,.7); }
+.ofwa-av svg { width: 24px; height: 24px; }
+.ofwa-info { display: grid; gap: 3px; min-width: 0; } .ofwa-info strong { font-size: 15px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofwa-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; color: #0b7a3e; } :root[data-theme="dark"] .ofwa-live { color: #6ee7a0; }
+.ofwa-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.22); animation: ofwaPulse 2s ease-in-out infinite; }
+@keyframes ofwaPulse { 50% { box-shadow: 0 0 0 6px rgba(34,197,94,0); } }
+.of-wa-dialog .of-dialog-actions.ofwa-stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.of-wa-dialog .of-dialog-actions.ofwa-stack .of-dialog-btn { width: 100%; justify-content: center; }
+.ofwa-soft-danger { background: color-mix(in srgb, #ef4444 8%, var(--surface)) !important; color: #c02636 !important; border: 1px solid color-mix(in srgb, #ef4444 32%, var(--border)) !important; }
+:root[data-theme="dark"] .ofwa-soft-danger { color: #ff9aa2 !important; }
+.ofwa-soft-danger:not(:disabled):hover { background: #dc2626 !important; color: #fff !important; }
+.ofwa-ghost { background: transparent !important; border-color: transparent !important; color: var(--muted) !important; }
+/* QR dialog */
+.ofwa-steps { list-style: none; counter-reset: s; margin: 12px 0 18px; padding: 0; display: grid; gap: 9px; }
+.ofwa-steps li { counter-increment: s; display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text); }
+.ofwa-steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 750; color: #0b7a3e; background: color-mix(in srgb, #25d366 18%, var(--surface)); border: 1px solid color-mix(in srgb, #25d366 40%, var(--border)); }
+:root[data-theme="dark"] .ofwa-steps li::before { color: #6ee7a0; }
+.ofwa-qrframe { position: relative; width: 236px; height: 236px; margin: 0 auto 16px; padding: 12px; border-radius: 22px; background: #fff; border: 1px solid var(--border); box-shadow: 0 18px 40px -20px rgba(15,23,42,.45), 0 0 0 6px color-mix(in srgb, #25d366 10%, transparent); display: grid; place-items: center; }
+.ofwa-qrframe img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; animation: ofFade .4s both; }
+.ofwa-skel { position: absolute; inset: 12px; border-radius: 12px; background: linear-gradient(100deg, #eef1f5 30%, #f8fafc 50%, #eef1f5 70%) 0 0 / 220% 100%; animation: ofwaShim 1.3s linear infinite; }
+@keyframes ofwaShim { to { background-position: -120% 0; } }
+.ofwa-ok { width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(145deg, #2ee27a, #12a150); animation: ofPop .5s var(--of-spring, ease) both; box-shadow: 0 16px 30px -12px rgba(18,161,80,.7); }
+.ofwa-ok svg { width: 48px; height: 48px; }
+.ofwa-status { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 4px; font-size: 13px; color: var(--muted); text-align: center; }
+.ofwa-pulse { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #25d366; animation: ofwaPulse 1.6s ease-in-out infinite; }
+.ofwa-status.is-done { color: var(--text); } .ofwa-status.is-done .ofwa-pulse { animation: none; }
+.ofwa-status.is-warn .ofwa-pulse { background: #f59e0b; animation: none; }
+.ofwa-qr .of-dialog-actions { justify-content: center; }
+
+/* WhatsApp logo: same optical size as the other channels, Inter wordmark */
+.of-list-channel-logo.whatsapp, .of-header-platform-logo.whatsapp { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 22 22'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235CF08F'/%3E%3Cstop offset='1' stop-color='%2316A34A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23w)' d='M12 2.1a9.7 9.7 0 0 0-8.3 14.8L2.4 21.6l4.8-1.3A9.8 9.8 0 1 0 12 2.1Zm0 17.5a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8 7.8 0 1 1 12 19.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.5-.6 1.7-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z'/%3E%3C/svg%3E") !important; }
+.ofx-chbadge.whatsapp { font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif !important; font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+#selected-channel.of-header-platform.whatsapp .of-header-platform-name { font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif !important; font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: -.01em; }
 
 </style>
 </body>
