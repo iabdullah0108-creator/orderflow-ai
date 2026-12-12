@@ -8460,6 +8460,10 @@ button.btn-approve {
   setTimeout(() => { inboxGiveUp = true; window.__ofInboxLoaded = true; try { if (typeof renderInbox === "function") renderInbox(); } catch (_) {} }, 9000);
   window.ofInboxEmpty = function (filter, search) {
     if (!window.__ofInboxLoaded && !inboxGiveUp) return window.ofSkeletonConversations(6);
+    if (window.__ofChannel && !search) {
+      const nm = { gmail: "Gmail", whatsapp: "WhatsApp", instagram: "Instagram", outlook: "Outlook" }[window.__ofChannel] || "channel";
+      return window.ofEmpty({ kind: "inbox", compact: true, title: "No " + nm + " conversations", text: "Nothing here for " + nm + " with the current filters. Try another channel or clear the filter." });
+    }
     if (search) return window.ofEmpty({ kind: "inbox", tone: "search", art: "search", compact: true, title: "No matches", text: "No conversation matches “" + search + "”." });
     if (filter === "review") return window.ofEmpty({ kind: "ok", compact: true, title: "Nothing needs review", text: "Sensitive requests that need a person will be listed here." });
     if (filter === "unread") return window.ofEmpty({ kind: "ok", compact: true, title: "You’re all caught up", text: "There are no unread conversations." });
@@ -8594,10 +8598,10 @@ button.btn-approve {
   const PRE = "(^|[\\s(\\[{>\"'.,;:!?\\-\\u2014*_~])", POST = "(?=$|[\\s)\\]}<\"'.,;:!?\\-\\u2014*_~])";
   function mk(ch, tag) { return { re: new RegExp(PRE + "\\" + ch + "(?!\\s)([^\\" + ch + "\\n]*?[^\\s\\" + ch + "]|[^\\s\\" + ch + "])\\" + ch + POST, "g"), tag }; }
   const RULES = [mk("*", "strong"), mk("_", "em"), mk("~", "s")];
-  function inline(t) {
+  function inline(t, noLinks) {
     const hold = [];
     t = t.replace(/`([^`\n]+)`/g, (m, c) => { hold.push("<code>" + c + "</code>"); return "\u0001" + (hold.length - 1) + "\u0001"; });
-    t = t.replace(/https?:\/\/(?:(?!&quot;|&gt;|&lt;)[^\s<])+/g, u => {
+    if (!noLinks) t = t.replace(/https?:\/\/(?:(?!&quot;|&gt;|&lt;)[^\s<])+/g, u => {
       const m = /[.,;:!?)\]]+$/.exec(u), tail = m ? m[0] : "", url = tail ? u.slice(0, -tail.length) : u;
       hold.push('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>"); return "\u0001" + (hold.length - 1) + "\u0001" + tail;
     });
@@ -8702,6 +8706,74 @@ button.btn-approve {
       connected() { steps.hidden = true; img.hidden = true; sk.hidden = true; ok.hidden = false; frame.classList.add("is-done"); frame.classList.remove("is-loading"); h.textContent = "WhatsApp connected"; status.classList.add("is-done"); st.textContent = "Your account is linked. Messages will start arriving in Smart Inbox."; close.textContent = "Done"; close.className = "of-dialog-btn of-dialog-primary"; },
       timedOut() { status.classList.add("is-warn"); st.textContent = "This is taking longer than expected. Close this window and try again."; close.textContent = "Close"; }
     };
+  };
+
+
+  /* ---------- Inbox filter counts + channel filter ---------- */
+  window.ofUpdateFilterCounts = function (list) {
+    const key = c => (window.ofChannelKey ? window.ofChannelKey(c.channel) : "");
+    const n = { all: list.length, review: 0, unread: 0, gmail: 0, whatsapp: 0, instagram: 0, outlook: 0 };
+    list.forEach(c => { if (c.review) n.review++; if (c.unread) n.unread++; const k = key(c); if (k in n) n[k]++; });
+    document.querySelectorAll("[data-n]").forEach(e => { const v = String(n[e.dataset.n] || 0); if (e.textContent !== v) e.textContent = v; });
+    document.querySelectorAll("[data-nc]").forEach(e => {
+      const v = String(n[e.dataset.nc] || 0); if (e.textContent !== v) e.textContent = v;
+      const b = e.closest(".ofx-chf"); if (b) b.classList.toggle("is-empty", !n[e.dataset.nc]);
+    });
+  };
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest(".ofx-chf"); if (!b) return;
+    const k = b.dataset.chf; window.__ofChannel = window.__ofChannel === k ? "" : k;
+    document.querySelectorAll(".ofx-chf").forEach(x => { const on = x.dataset.chf === window.__ofChannel; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on); });
+    if (typeof renderInbox === "function") renderInbox();
+  });
+
+
+  /* ---------- Rich, single-line previews for the conversation list ---------- */
+  window.ofWaInline = function (text) {
+    let t = String(text == null ? "" : text).replace(/```([\s\S]*?)```/g, "$1");
+    t = t.replace(/(^|\n)\s*(?:[-*\u2022]|\d+[.)]|>)\s+/g, "$1").replace(/\s*\n+\s*/g, " \u00b7 ").trim();
+    return inline(esc(t), true);
+  };
+
+  /* ---------- Dates ---------- */
+  const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = d => Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
+  const hm = d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  window.ofWhen = function (iso, withTime) {
+    if (!iso) return ""; const d = new Date(iso); if (isNaN(d)) return "";
+    const diff = dayDiff(d);
+    if (diff <= 0) return hm(d);
+    if (diff === 1) return withTime ? "Yesterday, " + hm(d) : "Yesterday";
+    const same = d.getFullYear() === new Date().getFullYear();
+    const label = diff < 7 ? d.toLocaleDateString([], { weekday: "short" })
+      : d.toLocaleDateString([], same ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+    return withTime ? (diff < 7 ? label + ", " : label + ", ") + hm(d) : label;
+  };
+  window.ofDayLabel = function (iso) {
+    const d = new Date(iso), diff = dayDiff(d);
+    if (diff <= 0) return "Today"; if (diff === 1) return "Yesterday";
+    const same = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString([], same ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" });
+  };
+
+  /* ---------- "Load more" button ---------- */
+  window.__ofConvLimit = window.__ofConvLimit || 25; window.__ofApprLimit = window.__ofApprLimit || 25;
+  const STEP = 25;
+  window.ofLoadMore = function (kind, shown) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ofx-more";
+    b.innerHTML = '<span class="ofx-more-ic"></span><span class="ofx-more-t">Load ' + STEP + ' more</span><span class="ofx-more-s">' + shown + ' shown</span>';
+    b.addEventListener("click", async () => {
+      if (b.disabled) return; b.disabled = true; b.classList.add("is-loading"); b.querySelector(".ofx-more-t").textContent = "Loading\u2026";
+      const sel = kind === "approvals" ? "#approval-list .approval-item" : "#conversation-list .conversation";
+      const before = document.querySelectorAll(sel).length;
+      try {
+        if (kind === "approvals") { window.__ofApprLimit += STEP; await renderApprovals(); }
+        else { window.__ofConvLimit += STEP; await loadLiveConversations(); }
+        const first = document.querySelectorAll(sel)[before];
+        if (first) first.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } catch (e) { /* the next refresh will retry */ }
+    });
+    return b;
   };
 
   /* ---------- Apply an approval decision to the inbox instantly ---------- */
@@ -9060,11 +9132,18 @@ button.btn-approve {
             <div class="inbox-list-header">
               <h2>Conversations <span class="pill" id="conversation-total">6</span></h2>
               <input class="search" id="inbox-search" placeholder="⌕ Search customers or messages..." aria-label="Search conversations">
-              <div class="filter-row">
-                <button class="filter-chip active" data-filter="all">All</button>
-                <button class="filter-chip" data-filter="routine">Routine</button>
-                <button class="filter-chip" data-filter="review">Needs review</button>
-                <button class="filter-chip" data-filter="unread">Unread</button>
+              <div class="filter-row ofx-filters">
+                <div class="ofx-fgroup">
+                  <button class="filter-chip active" data-filter="all">All <i class="ofx-n" data-n="all">0</i></button>
+                  <button class="filter-chip" data-filter="review">Needs review <i class="ofx-n" data-n="review">0</i></button>
+                  <button class="filter-chip" data-filter="unread">Unread <i class="ofx-n" data-n="unread">0</i></button>
+                </div>
+                <div class="ofx-fgroup ofx-chgroup" role="group" aria-label="Filter by channel">
+                  <button type="button" class="ofx-chf" data-chf="gmail" aria-pressed="false"><span class="of-list-channel-logo gmail"></span><span>Gmail</span><i class="ofx-n" data-nc="gmail">0</i></button>
+                  <button type="button" class="ofx-chf" data-chf="whatsapp" aria-pressed="false"><span class="of-list-channel-logo whatsapp"></span><span>WhatsApp</span><i class="ofx-n" data-nc="whatsapp">0</i></button>
+                  <button type="button" class="ofx-chf" data-chf="instagram" aria-pressed="false"><span class="of-list-channel-logo instagram"></span><span>Instagram</span><i class="ofx-n" data-nc="instagram">0</i></button>
+                  <button type="button" class="ofx-chf" data-chf="outlook" aria-pressed="false"><span class="of-list-channel-logo outlook"></span><span>Outlook</span><i class="ofx-n" data-nc="outlook">0</i></button>
+                </div>
               </div>
             </div>
             <div class="conversation-list" id="conversation-list"></div>
@@ -10231,7 +10310,7 @@ async function loadLiveConversations() {
   try {
     // Conversations and both approval lists are independent, so they load together.
     const [result, approvalResult, approvedResult, prefetchedMessages] = await Promise.all([
-      window.OrderFlowPersistentInbox.loadPersistentConversations({ limit: 50 }),
+      window.OrderFlowPersistentInbox.loadPersistentConversations({ limit: window.__ofConvLimit || 25 }),
       window.OrderFlowPersistentInbox.loadApprovals(),
       window.OrderFlowPersistentInbox.loadApprovals("approved"),
       previousSelectedId
@@ -10262,6 +10341,7 @@ async function loadLiveConversations() {
         .push(approval.trigger_message_id);
     });
 
+    window.__ofConvHasMore = !!result.has_more;
     const liveConversations = (result.conversations || []).map(c => {
       const name = c.customer_name || c.customer_email || "Unknown customer";
 
@@ -10282,12 +10362,8 @@ async function loadLiveConversations() {
 
         channel: c.channel || "Email",
 
-        time: c.last_message_at
-          ? new Date(c.last_message_at).toLocaleTimeString([], {
-              hour: "numeric",
-              minute: "2-digit"
-            })
-          : "",
+        time: window.ofWhen(c.last_message_at),
+        timeFull: window.ofWhen(c.last_message_at, true),
 
         category: c.subject || "Customer message",
         priority: "Normal",
@@ -10301,7 +10377,7 @@ async function loadLiveConversations() {
         review: c.status === "needs_review" || approvalsByConversation.has(c.id),
         resolved: c.status === "resolved",
         messages: [],
-latestMessagePreview: (String(c.channel || "").toLowerCase() === "whatsapp" && window.ofWaStrip) ? window.ofWaStrip(c.latest_message_preview || "") : (c.latest_message_preview || ""),
+latestMessagePreview: c.latest_message_preview || "",
 customerEmail: c.customer_email,
         customerId: c.customer_id
       };
@@ -10322,19 +10398,26 @@ customerEmail: c.customer_email,
     window.__ofInboxLoaded = true;
 
     // Keep the previously selected conversation whenever possible.
-    selectedId = conversations.some(c => c.id === previousSelectedId)
-      ? previousSelectedId
-      : conversations.length
+    // Use the conversation the person has open *now* (they may have clicked
+    // another one while this refresh was in flight), not the one open when it began.
+    selectedId = conversations.some(c => c.id === selectedId)
+      ? selectedId
+      : conversations.some(c => c.id === previousSelectedId)
+        ? previousSelectedId
+        : conversations.length
         ? conversations[0].id
         : null;
 
     if (selectedId) {
+      const loadedFor = selectedId;
       const messageResult =
-        (prefetchedMessages && selectedId === previousSelectedId)
+        (prefetchedMessages && loadedFor === previousSelectedId)
           ? prefetchedMessages
-          : await window.OrderFlowPersistentInbox.loadPersistentMessages(selectedId);
+          : await window.OrderFlowPersistentInbox.loadPersistentMessages(loadedFor);
 
-      const selected = selectedConversation();
+      // Attach the messages to the conversation they belong to, even if
+      // the person has since opened a different one.
+      const selected = conversations.find(c => c.id === loadedFor);
 
       if (selected) {
         selected.messages = (messageResult.messages || []).map(m => ({
@@ -10497,11 +10580,14 @@ function renderInbox() {
     if (activeFilter === "routine" && (c.review || c.resolved)) return false;
     if (activeFilter === "review" && !c.review) return false;
     if (activeFilter === "unread" && !c.unread) return false;
+    if (window.__ofChannel && window.ofChannelKey && window.ofChannelKey(c.channel) !== window.__ofChannel) return false;
     return true;
   });
-  $("conversation-total").textContent = visible.length;
+  window.ofUpdateFilterCounts && window.ofUpdateFilterCounts(conversations);
+  $("conversation-total").textContent = visible.length + (window.__ofConvHasMore ? "+" : "");
   if (!visible.length) {
     list.append(window.ofInboxEmpty(activeFilter, search));
+    if (window.__ofConvHasMore) list.append(window.ofLoadMore("conversations", conversations.length));
     return;
   }
   visible.forEach(c => {
@@ -10597,7 +10683,9 @@ const previewText =
   c.latestMessagePreview ||
   "No messages";
 
-const preview = make("div", "convo-preview", previewText);
+const preview = make("div", "convo-preview");
+if (channelText.includes("whatsapp") && window.ofWaInline) preview.innerHTML = window.ofWaInline(previewText);
+else preview.textContent = previewText;
     
     const bottom = make("div","convo-bottom");
     const tag = make("span","convo-tag",c.review ? "Needs human review" : c.resolved ? "Resolved" : c.category);
@@ -10626,8 +10714,9 @@ const preview = make("div", "convo-preview", previewText);
 
       if (selectedId !== c.id) return;
 
-
-      c.messages = (result.messages || []).map(m => ({
+      // A background refresh may have replaced the conversation objects.
+      const liveConv = conversations.find(x => x.id === c.id) || c;
+      liveConv.messages = (result.messages || []).map(m => ({
   ...m,
   from: m.direction === "inbound" ? "customer" : "business",
   text: m.body_text || ""
@@ -10648,6 +10737,8 @@ renderSelected();
     
     list.append(button);
   });
+
+  if (window.__ofConvHasMore) list.append(window.ofLoadMore("conversations", conversations.length));
 }
 
 
@@ -10668,9 +10759,14 @@ function renderMessages(c) {
 
   const messages = Array.isArray(c.messages) ? c.messages : [];
 
-  container.append(
-    make("div", "date-separator", "CONVERSATION HISTORY")
-  );
+  const hasStamps = messages.some(m => m.sent_at || m.created_at);
+  if (!hasStamps) {
+    container.append(
+      make("div", "date-separator", "CONVERSATION HISTORY")
+    );
+  }
+
+  let lastDay = "";
 
   messages.forEach(m => {
     const isBusiness = m.direction
@@ -10682,14 +10778,19 @@ function renderMessages(c) {
     const timestamp = m.sent_at || m.created_at || null;
 
     const time = timestamp
-      ? new Date(timestamp).toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit"
-        })
+      ? window.ofWhen(timestamp, true)
       : (m.time || "");
 
     const isDraft = Boolean(m.is_ai_draft);
     if (isDraft) return;
+
+    if (timestamp) {
+      const dayKey = new Date(timestamp).toDateString();
+      if (dayKey !== lastDay) {
+        lastDay = dayKey;
+        container.append(make("div", "date-separator ofx-day", window.ofDayLabel(timestamp)));
+      }
+    }
 
     const wrap = make(
       "div",
@@ -13532,7 +13633,7 @@ async function renderApprovals() {
 
   try {
     const data =
-      await window.OrderFlowPersistentInbox.loadApprovals();
+      await window.OrderFlowPersistentInbox.loadApprovals("", window.__ofApprLimit || 25);
 
     const pending = data.approvals || [];
     list.replaceChildren();
@@ -13669,6 +13770,8 @@ if (channelLogo) {
       card.append(header, grid, footer);
       list.append(card);
     });
+
+    if (data.has_more) list.append(window.ofLoadMore("approvals", pending.length));
   } catch (error) {
     list.replaceChildren(
       make(
@@ -15000,10 +15103,11 @@ $("theme-toggle").addEventListener("click",() => {
 
 
 
-    async function loadApprovals(status = "") {
+    async function loadApprovals(status = "", limit = 0) {
     const params = new URLSearchParams();
 
     if (status) params.set("status", status);
+    if (limit) params.set("limit", String(limit));
 
     const query = params.toString();
     return api(`/api/approvals${query ? "?" + query : ""}`);
@@ -22825,11 +22929,90 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 /* the big dot lives in the card's top-right corner, no outline */
 .of-channel-card { position: relative; }
 .of-channel-card.is-connected .of-channel-icon::after { content: none !important; }
-.of-channel-card.is-connected::after { content: ""; position: absolute; top: 14px; right: 14px; width: 12px; height: 12px; border-radius: 50%; border: 0; background: var(--c); --c: var(--c); animation: ofBreathe 3.6s ease-in-out infinite; pointer-events: none; }
-.of-channel-card.is-connected::before { content: ""; position: absolute; top: 14px; right: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); animation: ofHalo 3.6s ease-in-out infinite; pointer-events: none; }
+.of-channel-card.is-connected::after { content: ""; position: absolute; top: 14px; right: 14px; width: 13px; height: 13px; border-radius: 50%; border: 0; background: var(--c); animation: ofBreathe 3.6s ease-in-out infinite; pointer-events: none; }
 /* status dot aligned to the first line of text */
 .of-channel-status[data-state] { align-items: flex-start !important; line-height: 1.4 !important; }
 .of-channel-status[data-state]::before { margin-top: calc((1.4em - 8px) / 2) !important; }
+
+/* ---------- Inbox filters ---------- */
+.ofx-filters { display: grid !important; gap: 10px; margin-top: 12px; }
+.ofx-fgroup { display: flex; flex-wrap: wrap; gap: 7px; }
+.ofx-filters .filter-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; font-size: 12px; font-weight: 600; transition: background .18s, color .18s, border-color .18s, transform .15s var(--ease), box-shadow .2s; }
+.ofx-filters .filter-chip:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.ofx-filters .filter-chip.active { background: linear-gradient(180deg, color-mix(in srgb, #fff 12%, var(--accent)), var(--accent)); color: #fff; border-color: transparent; box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ofx-n { font-style: normal; font-weight: 700; font-size: 10.5px; line-height: 1; min-width: 18px; padding: 3px 5px; text-align: center; border-radius: 999px; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); transition: background .18s, color .18s; }
+.filter-chip.active .ofx-n { background: rgba(255,255,255,.24); color: #fff; }
+.ofx-chgroup { position: relative; padding-top: 10px; border-top: 1px dashed var(--border); }
+.ofx-chgroup::before { content: "Channels"; position: absolute; top: -7px; left: 0; padding: 0 8px 0 0; background: var(--surface); font-size: 9.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ofx-chf { --c: #8d95a9; --ci: #475467; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .15s var(--ease), box-shadow .25s; }
+.ofx-chf[data-chf="gmail"] { --c: #ea4335; --ci: #c5221f; --cd: #ff8a80; } .ofx-chf[data-chf="whatsapp"] { --c: #25d366; --ci: #0b7a3e; --cd: #6ee7a0; }
+.ofx-chf[data-chf="instagram"] { --c: #e1306c; --ci: #a21f6e; --cd: #ff9ad5; } .ofx-chf[data-chf="outlook"] { --c: #0078d4; --ci: #0b5cad; --cd: #8cc2ff; }
+.ofx-chf .of-list-channel-logo { width: 17px !important; height: 17px !important; flex: none; margin: 0 !important; filter: saturate(.55) opacity(.8); transition: filter .2s, transform .25s var(--of-spring); }
+.ofx-chf:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--c) 55%, var(--border)); }
+.ofx-chf:hover .of-list-channel-logo { filter: none; transform: scale(1.12); }
+.ofx-chf.is-empty:not(.active) { opacity: .55; }
+.ofx-chf.active { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, var(--surface)), color-mix(in srgb, var(--c) 7%, var(--surface))); border-color: color-mix(in srgb, var(--c) 60%, var(--border)); color: var(--ci); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--c) 75%, transparent), 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent); }
+:root[data-theme="dark"] .ofx-chf.active { color: var(--cd, var(--text)); }
+.ofx-chf.active .of-list-channel-logo { filter: none; }
+.ofx-chf.active .ofx-n { background: color-mix(in srgb, var(--c) 22%, transparent); color: inherit; }
+.ofx-chf:active { transform: scale(.96); }
+@media (max-width: 560px) { .ofx-chgroup { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -4px; padding-bottom: 2px; } .ofx-chgroup::-webkit-scrollbar { display: none; } .ofx-chf { flex: none; } }
+
+/* filter layout refinements */
+:root[data-theme="dark"] #inbox-search { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%239aa4bd%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22m20%2020-4.2-4.2%22%2F%3E%3C%2Fsvg%3E"); }
+.ofx-chgroup { display: grid !important; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ofx-chf { justify-content: flex-start; min-width: 0; } .ofx-chf > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ofx-chf .ofx-n { margin-left: auto; }
+.ofx-fgroup:first-child { flex-wrap: nowrap; } .ofx-fgroup:first-child .filter-chip { padding: 6px 10px; white-space: nowrap; }
+.ofx-fgroup .filter-chip[data-filter="all"] .ofx-n { display: none; }
+@media (max-width: 560px) { .ofx-chgroup { overflow: visible; flex-wrap: initial; } }
+
+/* ---------- Load more, day separators, long-name safety ---------- */
+.ofx-more { display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 24px); margin: 12px; padding: 12px 16px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 38%, var(--border)); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); color: var(--accent-ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: background .2s, border-color .2s, transform .15s var(--ease), box-shadow .2s; }
+#approval-list > .ofx-more { width: 100%; margin: 6px 0 2px; }
+.ofx-more:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); transform: translateY(-1px); box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ofx-more:active:not(:disabled) { transform: scale(.98); }
+.ofx-more-ic { width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--of-i-arrow) center / contain no-repeat; mask: var(--of-i-arrow) center / contain no-repeat; transform: rotate(90deg); transition: transform .2s var(--ease); }
+.ofx-more:hover .ofx-more-ic { transform: rotate(90deg) translateX(3px); }
+.ofx-more-s { font-size: 11px; font-weight: 600; color: var(--muted); padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.ofx-more.is-loading { cursor: progress; opacity: .85; }
+.ofx-more.is-loading .ofx-more-ic { border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-radius: 50%; background: none; -webkit-mask: none; mask: none; transform: none; animation: ofSpin .7s linear infinite; }
+@keyframes ofSpin { to { transform: rotate(360deg); } }
+.date-separator.ofx-day { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.date-separator.ofx-day::before, .date-separator.ofx-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border)); }
+.date-separator.ofx-day::after { background: linear-gradient(270deg, transparent, var(--border)); }
+.date-separator.ofx-day { white-space: nowrap; }
+/* rich previews: keep to one tidy line */
+.convo-preview strong { font-weight: 700; color: var(--text); } .convo-preview code { font-size: .92em; padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.convo-preview { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+/* names that are too long */
+.convo-top { display: flex; align-items: center; gap: 8px; min-width: 0; } .convo-main { min-width: 0; flex: 1; }
+.convo-identity { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; }
+.convo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-identity .of-list-channel-logo { flex: none; } .convo-top > :last-child:not(.convo-identity) { flex: none; white-space: nowrap; font-size: 11px; }
+.convo-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-bottom { min-width: 0; gap: 8px; } .convo-bottom .unread { flex: none; }
+#selected-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-header > *, .conversation-header .conversation-title, .chat-header > * { min-width: 0; }
+.details-section .detail-row { gap: 12px !important; } .details-section .detail-row > span:first-child { flex: none; }
+.details-section .detail-row > :last-child { overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+#detail-name, #detail-order, #linked-order-id { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
+#linked-order-items { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 170px; }
+.aq-who-text, .aq-who-text > * { min-width: 0; } .aq-who-text strong, .aq-who-text .aq-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aq-who { min-width: 0; } .aq-header { min-width: 0; gap: 12px; }
+.message-bubble { overflow-wrap: anywhere; } .message-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.chat-header { gap: 12px; } .chat-person { min-width: 0; flex: 1 1 auto; } .chat-person > div:not(.person-avatar) { min-width: 0; flex: 1 1 auto; }
+.chat-header > :not(.chat-person) { flex: none; }
+.ofx-fgroup:first-child { flex-wrap: wrap !important; gap: 6px; } .ofx-fgroup:first-child .filter-chip { padding: 5px 9px; font-size: 11.5px; }
+.ofx-chgroup { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px; }
+.ofx-chf { height: 30px; padding: 0 7px; gap: 6px; font-size: 11.5px; }
+.ofx-chf .ofx-n { font-size: 10px; min-width: 16px; padding: 2px 4px; } .ofx-chf .of-list-channel-logo { width: 16px !important; height: 16px !important; }
+.ofx-filters .ofx-n { font-size: 10px; min-width: 16px; padding: 2px 4px; }
+.ofx-chf { position: relative; }
+.ofx-chf .ofx-n { position: absolute; top: -6px; right: -3px; margin: 0 !important; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; font-size: 9.5px; border: 2px solid var(--surface); box-sizing: content-box; background: color-mix(in srgb, var(--muted) 26%, var(--surface)); color: var(--text); box-shadow: 0 2px 6px -2px rgba(15,23,42,.35); }
+.ofx-chf.active .ofx-n { background: var(--c); color: #fff; }
+.ofx-chf.is-empty .ofx-n { display: none; }
+.ofx-chf { justify-content: center; } .ofx-chgroup { padding-top: 14px; gap: 9px 8px; }
+.ofx-chf { justify-content: flex-start; padding: 0 14px 0 9px; } .ofx-chf .ofx-n { right: -4px; top: -7px; }
 
 </style>
 </body>
