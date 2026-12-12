@@ -14103,7 +14103,7 @@ $("approve-send-btn").addEventListener("click", async () => {
     return;
   }
 
-  if (!["gmail", "instagram"].includes(c.channel)) {
+if (!["gmail", "instagram", "whatsapp"].includes(c.channel)) {
   notify("Native sending is not available for this channel yet.");
   return;
 }
