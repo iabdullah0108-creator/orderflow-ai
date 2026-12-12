@@ -5305,6 +5305,271 @@ app.get(
 
 
 
+app.post(
+  "/api/integrations/whatsapp/waha/connect",
+  authenticateUser,
+  async (req, res) => {
+    try {
+      const workspace = await requireWorkspace(req, res);
+      if (!workspace) return;
+
+      const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
+      const wahaKey = process.env.WAHA_API_KEY;
+
+      if (!wahaUrl || !wahaKey) {
+        return res.status(500).json({
+          success: false,
+          error: "WhatsApp connection service is not configured."
+        });
+      }
+
+      // One stable WAHA session per workspace.
+      const sessionName =
+        "of_" + workspace.id.replace(/-/g, "");
+
+      const headers = {
+        "X-Api-Key": wahaKey,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      };
+
+      // Check whether this workspace already has a WAHA session.
+      let sessionResponse = await fetch(
+        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+        { headers }
+      );
+
+      let sessionData = null;
+
+      if (sessionResponse.ok) {
+        sessionData = await sessionResponse.json();
+      } else if (sessionResponse.status === 404) {
+        // Create a new session for this workspace.
+        sessionResponse = await fetch(
+          `${wahaUrl}/api/sessions`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              name: sessionName,
+              config: {
+                metadata: {
+                  "orderflow.workspace_id": workspace.id
+                }
+              }
+            })
+          }
+        );
+
+        sessionData = await sessionResponse.json().catch(() => ({}));
+
+        if (!sessionResponse.ok) {
+          console.error("WAHA session creation failed:", sessionData);
+
+          throw new Error("Could not create the WhatsApp session.");
+        }
+      } else {
+        throw new Error("Could not check the WhatsApp session.");
+      }
+
+      // Start an existing stopped session.
+      if (sessionData.status === "STOPPED") {
+        const startResponse = await fetch(
+          `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}/start`,
+          {
+            method: "POST",
+            headers
+          }
+        );
+
+        if (!startResponse.ok) {
+          throw new Error("Could not start the WhatsApp session.");
+        }
+
+        sessionData = await startResponse.json().catch(() => sessionData);
+      }
+
+      // Store WAHA separately from the existing Meta connection.
+      const externalAccountId = `waha:${workspace.id}`;
+
+      const { error: connectionError } = await supabase
+        .from("provider_connections")
+        .upsert(
+          {
+            workspace_id: workspace.id,
+            channel: "whatsapp",
+            external_account_id: externalAccountId,
+            display_name: "WhatsApp",
+            status:
+              sessionData.status === "WORKING"
+                ? "connected"
+                : "pending",
+            last_error: null,
+            metadata: {
+              provider: "waha",
+              session_name: sessionName,
+              engine: "GOWS",
+              session_status: sessionData.status || "STARTING"
+            },
+            connected_at:
+              sessionData.status === "WORKING"
+                ? new Date().toISOString()
+                : null,
+            updated_at: new Date().toISOString()
+          },
+          {
+            onConflict: "workspace_id,channel,external_account_id"
+          }
+        );
+
+      if (connectionError) {
+        console.error("WAHA connection storage failed:", connectionError.message);
+        throw new Error("Could not save the WhatsApp connection.");
+      }
+
+      return res.json({
+        success: true,
+        session: sessionName,
+        status: sessionData.status || "STARTING"
+      });
+
+    } catch (error) {
+      console.error("WAHA connection setup failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        error: "Could not start the WhatsApp connection."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
+
+
+
+app.get(
+  "/api/integrations/whatsapp/waha/qr",
+  authenticateUser,
+  async (req, res) => {
+    try {
+      const workspace = await requireWorkspace(req, res);
+      if (!workspace) return;
+
+      const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
+      const wahaKey = process.env.WAHA_API_KEY;
+
+      if (!wahaUrl || !wahaKey) {
+        return res.status(500).json({
+          success: false,
+          error: "WhatsApp connection service is not configured."
+        });
+      }
+
+      const sessionName =
+        "of_" + workspace.id.replace(/-/g, "");
+
+      const headers = {
+        "X-Api-Key": wahaKey,
+        Accept: "application/json"
+      };
+
+      const statusResponse = await fetch(
+        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+        { headers }
+      );
+
+      if (!statusResponse.ok) {
+        return res.status(404).json({
+          success: false,
+          error: "WhatsApp session was not found."
+        });
+      }
+
+      const session = await statusResponse.json();
+
+      if (session.status === "WORKING") {
+        return res.json({
+          success: true,
+          connected: true,
+          status: "WORKING"
+        });
+      }
+
+      if (session.status !== "SCAN_QR_CODE") {
+        return res.json({
+          success: true,
+          connected: false,
+          status: session.status || "STARTING",
+          message: "WhatsApp is preparing your QR code. Please try again shortly."
+        });
+      }
+
+      const qrResponse = await fetch(
+        `${wahaUrl}/api/${encodeURIComponent(sessionName)}/auth/qr`,
+        { headers }
+      );
+
+      if (!qrResponse.ok) {
+        throw new Error("Could not retrieve the WhatsApp QR code.");
+      }
+
+      const contentType = qrResponse.headers.get("content-type") || "";
+
+      if (contentType.includes("application/json")) {
+        const qrData = await qrResponse.json();
+
+        return res.json({
+          success: true,
+          connected: false,
+          status: "SCAN_QR_CODE",
+          qr: qrData.data || qrData.value || null
+        });
+      }
+
+      const qrBuffer = Buffer.from(await qrResponse.arrayBuffer());
+
+      return res.json({
+        success: true,
+        connected: false,
+        status: "SCAN_QR_CODE",
+        qr: `data:${contentType || "image/png"};base64,${qrBuffer.toString("base64")}`
+      });
+
+    } catch (error) {
+      console.error("WAHA QR retrieval failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        error: "Could not retrieve the WhatsApp QR code."
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
