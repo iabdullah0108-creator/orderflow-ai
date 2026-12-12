@@ -17131,17 +17131,23 @@ async function showConnectInfo(channel) {
     return;
   }
 
+  // if (channel === "whatsapp") {
+  //   const button = document.querySelector(
+  //     '[data-connect-channel="whatsapp"]'
+  //   );
+
+  //   const waMode = await window.ofChooseWhatsAppMode();
+  //   if (!waMode) return;
+
+  //   await whatsappEmbeddedSignup.start(button, waMode);
+  //   return;
+  // }
+
   if (channel === "whatsapp") {
-    const button = document.querySelector(
-      '[data-connect-channel="whatsapp"]'
-    );
-
-    const waMode = await window.ofChooseWhatsAppMode();
-    if (!waMode) return;
-
-    await whatsappEmbeddedSignup.start(button, waMode);
-    return;
-  }
+  notifyUser("The new WhatsApp connection flow is being configured.");
+  return;
+}
+  
 
   if (c) {
     notifyUser(
