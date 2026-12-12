@@ -7376,6 +7376,87 @@ function sanitizeReplyHtml(input) {
   return clean.trim();
 }
 
+// Convert the sanitized rich-text reply into WhatsApp's own formatting
+// (*bold*, _italic_, ~strike~, bullets, numbered lists, > quotes).
+function htmlToWhatsAppText(html) {
+  if (typeof html !== "string" || !html.trim()) return "";
+
+  const decode = value => value
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
+  const marks = { strong: "*", b: "*", h1: "*", h2: "*", h3: "*", h4: "*", em: "_", i: "_", s: "~" };
+  const blocks = new Set(["p", "div", "h1", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "hr"]);
+  const root = { tag: "root", out: "", n: 0 };
+  const stack = [root];
+  const top = () => stack[stack.length - 1];
+  const gap = (n) => {
+    const t = top();
+    t.out = t.out.replace(/[ \t]+$/, "");
+    if (!t.out) return;
+    const have = (/\n*$/.exec(t.out) || [""])[0].length;
+    if (have < n) t.out += "\n".repeat(n - have);
+  };
+
+  const parts = html.split(/(<\/?[a-z0-9]+(?:\s[^<>]*)?>)/i);
+
+  for (const part of parts) {
+    const tagMatch = /^<(\/?)([a-z0-9]+)(?:\s[^<>]*)?>$/i.exec(part);
+
+    if (!tagMatch) {
+      top().out += decode(part.replace(/\s+/g, " "));
+      continue;
+    }
+
+    const closing = tagMatch[1] === "/";
+    const tag = tagMatch[2].toLowerCase();
+
+    if (tag === "br") { top().out += "\n"; continue; }
+
+    if (!closing) {
+      if (blocks.has(tag)) gap(tag === "li" ? 1 : 2);
+      const node = { tag, out: "", n: 0 };
+      if (tag === "ol" || tag === "ul") node.n = 0;
+      if (tag === "hr") { top().out += "———"; gap(2); continue; }
+      stack.push(node);
+      continue;
+    }
+
+    // closing tag: find the matching open node
+    let idx = stack.length - 1;
+    while (idx > 0 && stack[idx].tag !== tag) idx--;
+    if (idx === 0) continue;
+    while (stack.length > idx + 1) stack.pop();
+    const node = stack.pop();
+    let text = node.out;
+
+    if (marks[tag]) {
+      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+      const core = marks[tag] === "*" ? m[2].replace(/\*/g, "") : m[2];
+      text = core ? m[1] + marks[tag] + core + marks[tag] + m[3] : text;
+    } else if (tag === "li") {
+      const parent = top();
+      const prefix = parent.tag === "ol" ? `${++parent.n}. ` : "• ";
+      text = prefix + text.trim().replace(/\n+/g, "\n   ");
+    } else if (tag === "blockquote") {
+      text = text.trim().split("\n").map(line => "> " + line).join("\n");
+    }
+
+    top().out += text;
+    if (blocks.has(tag)) gap(tag === "li" ? 1 : 2);
+  }
+
+  return root.out
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 4000);
+}
+
 function styleReplyHtml(html) {
   const styled = html
     .replace(/<h[12]>/g, '<h2 style="margin:18px 0 8px;font-size:18px;line-height:1.3;color:#0f172a">')
@@ -7963,6 +8044,8 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
 
   // WhatsApp replies are routed through WAHA or Meta Cloud API, depending on the connection.
   if (conversation.channel === "whatsapp") {
+    // Keep rich-text formatting for WhatsApp using its own markup.
+    const whatsappBody = (replyHtml ? htmlToWhatsAppText(replyHtml) : "") || body;
 
 
 
@@ -8049,7 +8132,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
         conversation_id: conversation.id,
         direction: "outbound",
         sender_name: connection.display_name || "Business",
-        body_text: body,
+        body_text: whatsappBody,
         delivery_status: "sending",
         is_ai_draft: false,
         requires_review: false
@@ -8078,7 +8161,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
         body: JSON.stringify({
           session: sessionName,
           chatId,
-          text: body
+          text: whatsappBody
         }),
         signal: AbortSignal.timeout(15000)
       });
@@ -8270,7 +8353,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
         conversation_id: conversation.id,
         direction: "outbound",
         sender_name: connection.display_name || "Business",
-        body_text: body,
+        body_text: whatsappBody,
         delivery_status: "sending",
         is_ai_draft: false,
         requires_review: false
@@ -8304,7 +8387,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
             type: "text",
             text: {
               preview_url: false,
-              body
+              body: whatsappBody
             }
           })
         }
