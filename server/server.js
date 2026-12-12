@@ -5596,13 +5596,60 @@ app.get(
 
       const session = await statusResponse.json();
 
-      if (session.status === "WORKING") {
-        return res.json({
-          success: true,
-          connected: true,
-          status: "WORKING"
-        });
-      }
+      
+
+
+
+
+      
+if (session.status === "WORKING") {
+  const accountId = `waha:${workspace.id}`;
+
+  const { error: connectionUpdateError } = await supabase
+    .from("provider_connections")
+    .update({
+      status: "connected",
+      connected_at: new Date().toISOString(),
+      last_error: null,
+      metadata: {
+        provider: "waha",
+        session_name: sessionName,
+        engine: "GOWS",
+        session_status: "WORKING"
+      },
+      updated_at: new Date().toISOString()
+    })
+    .eq("workspace_id", workspace.id)
+    .eq("channel", "whatsapp")
+    .eq("external_account_id", accountId);
+
+  if (connectionUpdateError) {
+    console.error(
+      "Could not update WAHA connection status:",
+      connectionUpdateError.message
+    );
+
+    return res.status(500).json({
+      success: false,
+      error: "WhatsApp is online, but its connection status could not be saved."
+    });
+  }
+
+  return res.json({
+    success: true,
+    connected: true,
+    status: "WORKING"
+  });
+}
+
+
+      
+
+
+
+
+
+      
 
       if (session.status !== "SCAN_QR_CODE") {
         return res.json({
