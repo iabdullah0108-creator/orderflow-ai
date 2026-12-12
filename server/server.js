@@ -5602,14 +5602,49 @@ app.get(
 
 
       
+
+      
 if (session.status === "WORKING") {
   const accountId = `waha:${workspace.id}`;
+  const now = new Date().toISOString();
+
+  // Retrieve the identity of the connected WhatsApp account.
+  let displayName = "WhatsApp account";
+
+  try {
+    const meResponse = await fetch(
+      `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}/me`,
+      {
+        headers,
+        signal: AbortSignal.timeout(5000)
+      }
+    );
+
+    if (meResponse.ok) {
+      const me = await meResponse.json();
+
+      const pushName = String(me?.pushName || "").trim();
+      const accountNumber = String(me?.id || "")
+        .split("@")[0]
+        .replace(/\D/g, "");
+
+      displayName =
+        pushName ||
+        (accountNumber ? `+${accountNumber}` : "WhatsApp account");
+    }
+  } catch (error) {
+    console.warn(
+      "Could not retrieve WAHA account identity:",
+      error.message
+    );
+  }
 
   const { error: connectionUpdateError } = await supabase
     .from("provider_connections")
     .update({
+      display_name: displayName,
       status: "connected",
-      connected_at: new Date().toISOString(),
+      connected_at: now,
       last_error: null,
       metadata: {
         provider: "waha",
@@ -5617,7 +5652,7 @@ if (session.status === "WORKING") {
         engine: "GOWS",
         session_status: "WORKING"
       },
-      updated_at: new Date().toISOString()
+      updated_at: now
     })
     .eq("workspace_id", workspace.id)
     .eq("channel", "whatsapp")
@@ -5638,9 +5673,11 @@ if (session.status === "WORKING") {
   return res.json({
     success: true,
     connected: true,
-    status: "WORKING"
+    status: "WORKING",
+    display_name: displayName
   });
 }
+
 
 
       
