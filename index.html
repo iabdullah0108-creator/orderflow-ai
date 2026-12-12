@@ -22817,6 +22817,20 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 .of-channel-card.is-connected .of-channel-icon::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); border: 2px solid var(--surface); animation: ofBreathe 3.6s ease-in-out infinite; }
 .of-channel-status[data-state] { align-items: flex-start; line-height: 1.4; } .of-channel-status[data-state]::before { margin-top: 5px; }
 
+/* ---------- Round 7b: per-channel connected colours, corner dot, alignment ---------- */
+.ofx-chan[data-channel="gmail"] { --ci: #c5221f; --cd: #ff8a80; } .ofx-chan[data-channel="whatsapp"] { --ci: #0b7a3e; --cd: #6ee7a0; }
+.ofx-chan[data-channel="instagram"] { --ci: #a21f6e; --cd: #ff9ad5; } .ofx-chan[data-channel="outlook"] { --ci: #0b5cad; --cd: #8cc2ff; }
+.ofx-chan.on .ofx-chan-state { color: var(--ci, var(--ok-ink)) !important; font-weight: 700; }
+:root[data-theme="dark"] .ofx-chan.on .ofx-chan-state { color: var(--cd, var(--ok-ink)) !important; background: color-mix(in srgb, var(--c) 18%, transparent); }
+/* the big dot lives in the card's top-right corner, no outline */
+.of-channel-card { position: relative; }
+.of-channel-card.is-connected .of-channel-icon::after { content: none !important; }
+.of-channel-card.is-connected::after { content: ""; position: absolute; top: 14px; right: 14px; width: 12px; height: 12px; border-radius: 50%; border: 0; background: var(--c); --c: var(--c); animation: ofBreathe 3.6s ease-in-out infinite; pointer-events: none; }
+.of-channel-card.is-connected::before { content: ""; position: absolute; top: 14px; right: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); animation: ofHalo 3.6s ease-in-out infinite; pointer-events: none; }
+/* status dot aligned to the first line of text */
+.of-channel-status[data-state] { align-items: flex-start !important; line-height: 1.4 !important; }
+.of-channel-status[data-state]::before { margin-top: calc((1.4em - 8px) / 2) !important; }
+
 </style>
 </body>
 </html>
