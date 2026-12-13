@@ -8430,9 +8430,9 @@ button.btn-approve {
     const g1 = document.createElement("div"); g1.className = "aq-chips";
     g1.append(chip("All", "status", "all", cards.length), chip("Pending", "status", "pending", pending), chip("In review", "status", "in_review", inRev));
     const g2 = document.createElement("div"); g2.className = "aq-chips";
-    if (channels.length > 1) { g2.append(chip("All channels", "channel", "all", cards.length)); channels.forEach(c => g2.append(chip(window.ofChannelLabel(c), "channel", c, count("channel", c), COLORS[c]))); }
+    if (channels.length >= 1) { g2.append(chip("All channels", "channel", "all", cards.length)); channels.forEach(c => g2.append(chip(window.ofChannelLabel(c), "channel", c, count("channel", c), COLORS[c]))); }
     bar.replaceChildren(summary, g1);
-    if (channels.length > 1) { const sep = document.createElement("span"); sep.className = "aq-sep"; bar.append(sep, g2); }
+    if (channels.length >= 1) { const sep = document.createElement("span"); sep.className = "aq-sep"; bar.append(sep, g2); }
     function apply() {
       let shown = 0;
       cards.forEach(c => { const ok = (state.st === "all" || c.dataset.status === state.st) && (state.ch === "all" || c.dataset.channel === state.ch); c.hidden = !ok; if (ok) shown++; });
@@ -16685,7 +16685,7 @@ button.of-return-demo-btn:focus-visible {
     whatsapp: {
       label: "WhatsApp",
       css: "whatsapp",
-      description: "Link your WhatsApp by scanning a QR code. Customer chats arrive in Smart Inbox and approved replies go out from your number.",
+      description: "Scan a QR code to link WhatsApp, receive customer chats and send approved replies.",
       logo: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path fill="#25D366" d="M24 3.5A20 20 0 0 0 6.8 33.7L4 44l10.6-2.8A20 20 0 1 0 24 3.5z"/>
         <path fill="#fff" d="M24 7.3A16.2 16.2 0 0 0 10.1 32l-1.7 6.2 6.4-1.7A16.2 16.2 0 1 0 24 7.3z"/>
@@ -23013,6 +23013,24 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 .ofx-chf.is-empty .ofx-n { display: none; }
 .ofx-chf { justify-content: center; } .ofx-chgroup { padding-top: 14px; gap: 9px 8px; }
 .ofx-chf { justify-content: flex-start; padding: 0 14px 0 9px; } .ofx-chf .ofx-n { right: -4px; top: -7px; }
+
+/* ---------- Round 7c: one-row channel filters, aligned cards, grey idle dot ---------- */
+.ofx-chgroup { display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; padding-top: 14px; align-items: center; }
+.ofx-chf { flex: 0 0 auto; width: 38px; height: 34px; padding: 0 !important; justify-content: center !important; gap: 0 !important; overflow: visible; transition: width .3s var(--ease), background .2s, border-color .2s, box-shadow .25s, transform .15s var(--ease); }
+.ofx-chf > span:nth-child(2) { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; margin-left: 0; transition: max-width .3s var(--ease), opacity .2s, margin .3s var(--ease); }
+.ofx-chf.active { width: auto; padding: 0 12px 0 9px !important; justify-content: flex-start !important; gap: 7px !important; }
+.ofx-chf.active > span:nth-child(2) { max-width: 90px; opacity: 1; }
+.ofx-chf .of-list-channel-logo { width: 18px !important; height: 18px !important; filter: none; }
+.ofx-chf:not(.active) .of-list-channel-logo { filter: saturate(.8); }
+.ofx-chf .ofx-n { right: -5px; top: -7px; }
+.ofx-chf:not(.active):hover .of-list-channel-logo { transform: scale(1.15); }
+/* connector cards: buttons line up */
+.of-channel-card { display: flex !important; flex-direction: column; }
+.of-channel-card [data-connect-channel] { margin-top: auto !important; }
+.of-channel-card > p, .of-channel-card .of-channel-description { margin-bottom: 14px; }
+/* idle (not connected) grey dot, top right, static */
+.of-channel-card:not(.is-connected)::after { content: ""; position: absolute; top: 14px; right: 14px; width: 13px; height: 13px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 55%, transparent); pointer-events: none; }
+.ofx-chf { width: 42px; } .ofx-chf .ofx-n { top: -9px; right: -7px; min-width: 15px; height: 15px; font-size: 9px; border-width: 2px; }
 
 </style>
 </body>
