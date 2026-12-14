@@ -7626,17 +7626,32 @@ async function sendNativeGmailReply(workspaceId, conversation, body, html = "") 
         Number(b.internalDate || 0)
     );
 
+  // When the customer has not written yet (a new email started from Gmail),
+  // continue the thread from our own latest message instead.
+  const lastSentMessage = (gmailThread.messages || [])
+    .filter(message => !(message.labelIds || []).includes("DRAFT"))
+    .sort((a, b) => Number(a.internalDate || 0) - Number(b.internalDate || 0))
+    .pop();
+
   const originalMessage =
-    inboundMessages[inboundMessages.length - 1];
+    inboundMessages[inboundMessages.length - 1] || lastSentMessage;
 
   if (!originalMessage) {
-    throw new Error("Could not find an incoming email to reply to.");
+    throw new Error("Could not find an email to reply to.");
   }
 
-  const recipient = parseGmailAddress(
-    getGmailHeader(originalMessage, "Reply-To") ||
-    getGmailHeader(originalMessage, "From")
-  );
+  const originalIsInbound = inboundMessages.includes(originalMessage);
+
+  const recipient = originalIsInbound
+    ? parseGmailAddress(
+        getGmailHeader(originalMessage, "Reply-To") ||
+        getGmailHeader(originalMessage, "From")
+      )
+    : (getGmailHeader(originalMessage, "To") || "")
+        .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+        .map(part => parseGmailAddress(part))
+        .find(person => person.email && person.email !== ownEmail) ||
+      { name: "", email: "" };
 
   if (!recipient.email) {
     throw new Error("Could not identify the email reply recipient.");
@@ -7762,6 +7777,95 @@ async function sendNativeGmailReply(workspaceId, conversation, body, html = "") 
 
 
 
+
+
+// Messages the business sends from the native Instagram / WhatsApp app arrive
+// as "echo" events. Add them to the customer's EXISTING conversation as
+// outbound messages. Never create a conversation from an echo, and never
+// duplicate a message that OrderFlow itself just sent.
+async function importOutboundEcho({
+  workspaceId,
+  channel,
+  threadId,
+  externalMessageId,
+  bodyText,
+  timestamp,
+  senderName
+}) {
+  try {
+    const text = inboxText(bodyText, 20000);
+    if (!workspaceId || !threadId || !externalMessageId || !text) return;
+
+    const { data: conversation } = await supabase
+      .from("inbox_conversations")
+      .select("id, last_message_at")
+      .eq("workspace_id", workspaceId)
+      .eq("channel", channel)
+      .eq("external_thread_id", String(threadId))
+      .maybeSingle();
+
+    if (!conversation) return;
+
+    // Give an in-flight OrderFlow send time to store its provider message ID.
+    await new Promise(resolve => setTimeout(resolve, 2500));
+
+    const { data: sameId } = await supabase
+      .from("inbox_messages")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("external_message_id", String(externalMessageId))
+      .limit(1);
+
+    if (sameId && sameId.length) return;
+
+    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: recent } = await supabase
+      .from("inbox_messages")
+      .select("id, body_text, external_message_id")
+      .eq("workspace_id", workspaceId)
+      .eq("conversation_id", conversation.id)
+      .eq("direction", "outbound")
+      .gte("created_at", since)
+      .limit(25);
+
+    const normalise = value => String(value || "").replace(/\s+/g, " ").trim();
+    if ((recent || []).some(row =>
+      !row.external_message_id && normalise(row.body_text) === normalise(text)
+    )) return;
+
+    const sentAt = Number.isFinite(Number(timestamp)) && Number(timestamp) > 0
+      ? new Date(Number(timestamp) < 1e12 ? Number(timestamp) * 1000 : Number(timestamp)).toISOString()
+      : new Date().toISOString();
+
+    const { error } = await supabase.from("inbox_messages").insert({
+      workspace_id: workspaceId,
+      conversation_id: conversation.id,
+      external_message_id: String(externalMessageId),
+      direction: "outbound",
+      sender_name: senderName || "Business",
+      body_text: text,
+      delivery_status: "sent",
+      ai_processing_status: "not_required",
+      sent_at: sentAt,
+      provider_payload: { provider: channel, echo: true }
+    });
+
+    if (error) {
+      if (error.code !== "23505") console.warn("Echo import failed:", error.message);
+      return;
+    }
+
+    if (!conversation.last_message_at || new Date(sentAt) > new Date(conversation.last_message_at)) {
+      await supabase
+        .from("inbox_conversations")
+        .update({ last_message_at: sentAt })
+        .eq("id", conversation.id)
+        .eq("workspace_id", workspaceId);
+    }
+  } catch (echoError) {
+    console.warn("Outbound echo import skipped:", echoError.message);
+  }
+}
 
 // Queue a real outbound reply through n8n. The API does not falsely claim it was sent.
 app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, async (req, res) => {
@@ -9695,7 +9799,11 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
       throw error;
     }
 
-    const gmailMessages = gmailThread.messages || [];
+    // Gmail saves a new draft message while the person is still typing.
+    // Drafts are not real conversation messages, so never import them.
+    const gmailMessages = (gmailThread.messages || []).filter(
+      message => !(message.labelIds || []).includes("DRAFT")
+    );
 
     if (!gmailMessages.length) continue;
 
@@ -9712,7 +9820,8 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
         id: message.id,
         threadId: message.threadId,
         sender,
-        direction: sender.email === ownEmail
+        direction: (sender.email && sender.email === ownEmail) ||
+          (message.labelIds || []).includes("SENT")
           ? "outbound"
           : "inbound",
         timestamp,
@@ -9729,16 +9838,39 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
       message => message.direction === "inbound"
     );
 
-    const customerMessage =
-      inboundMessages[0] || parsedMessages[0];
+    // The customer is the other party. For a thread that only contains
+    // emails we sent (for example a new email composed in Gmail), use the
+    // recipient instead of our own address.
+    let customerEmail = null;
+    let customerName = "";
 
-    const customerEmail =
-      customerMessage?.sender.email || null;
+    if (inboundMessages[0]) {
+      customerEmail = inboundMessages[0].sender.email || null;
+      customerName = inboundMessages[0].sender.name || "";
+    } else {
+      for (const message of gmailMessages) {
+        const recipients = [
+          getGmailHeader(message, "To"),
+          getGmailHeader(message, "Cc")
+        ]
+          .join(",")
+          .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+          .map(part => parseGmailAddress(part))
+          .filter(person => person.email && person.email !== ownEmail);
 
-    const customerName =
-      customerMessage?.sender.name ||
-      customerEmail ||
-      "Gmail customer";
+        if (recipients[0]) {
+          customerEmail = recipients[0].email;
+          customerName = recipients[0].name || "";
+          break;
+        }
+      }
+    }
+
+    if (!customerEmail && !customerName) {
+      customerEmail = parsedMessages[0]?.sender.email || null;
+    }
+
+    customerName = customerName || customerEmail || "Gmail customer";
 
     const latestMessage = parsedMessages.reduce(
       (latest, message) =>
@@ -9844,6 +9976,32 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
         conversation = data;
         importedThreads++;
       }
+    }
+
+    // Remove draft messages that an earlier sync stored before they were sent
+    // or discarded (they no longer exist in the Gmail thread).
+    try {
+      const liveIds = parsedMessages.map(message => message.id);
+      const { data: staleDrafts } = await supabase
+        .from("inbox_messages")
+        .select("id, external_message_id")
+        .eq("workspace_id", workspaceId)
+        .eq("conversation_id", conversation.id)
+        .contains("provider_payload", { provider: "gmail", labels: ["DRAFT"] });
+
+      const staleIds = (staleDrafts || [])
+        .filter(row => !liveIds.includes(row.external_message_id))
+        .map(row => row.id);
+
+      if (staleIds.length) {
+        await supabase
+          .from("inbox_messages")
+          .delete()
+          .eq("workspace_id", workspaceId)
+          .in("id", staleIds);
+      }
+    } catch (cleanupError) {
+      console.warn("Gmail draft cleanup skipped:", cleanupError.message);
     }
 
     for (const message of parsedMessages) {
@@ -11201,7 +11359,36 @@ app.post(
         for (const event of events) {
           const incoming = event.message;
 
-          // Ignore echoes and events that are not incoming messages.
+          // Echo of a message the business sent from the Instagram app.
+          if (
+            incoming &&
+            incoming.is_echo === true &&
+            incoming.mid &&
+            incoming.text &&
+            event.recipient?.id
+          ) {
+            const { data: echoConnections } = await supabase
+              .from("provider_connections")
+              .select("workspace_id")
+              .eq("channel", "instagram")
+              .eq("status", "connected")
+              .in("external_account_id", [entry.id, event.sender?.id].filter(Boolean).map(String))
+              .limit(2);
+
+            if (echoConnections && echoConnections.length === 1) {
+              await importOutboundEcho({
+                workspaceId: echoConnections[0].workspace_id,
+                channel: "instagram",
+                threadId: String(event.recipient.id),
+                externalMessageId: String(incoming.mid),
+                bodyText: incoming.text,
+                timestamp: event.timestamp
+              });
+            }
+            continue;
+          }
+
+          // Ignore events that are not incoming messages.
           if (
             !incoming ||
             incoming.is_echo === true ||
@@ -11903,8 +12090,38 @@ app.post(
         return res.sendStatus(200);
       }
 
-      // Never process messages sent by the business itself.
+      // Messages the business sent from the phone: add them to the
+      // customer's existing conversation as outbound messages only.
       if (incoming.fromMe === true) {
+        const chatId = String(incoming.to || "");
+        if (
+          chatId &&
+          incoming.body &&
+          !chatId.endsWith("@g.us") &&
+          !chatId.endsWith("@newsletter") &&
+          chatId !== "status@broadcast"
+        ) {
+          const { data: echoConnections } = await supabase
+            .from("provider_connections")
+            .select("workspace_id")
+            .eq("channel", "whatsapp")
+            .contains("metadata", { provider: "waha", session_name: sessionName })
+            .limit(2);
+
+          if (echoConnections && echoConnections.length === 1) {
+            // Do not hold the webhook open while the duplicate check waits.
+            res.sendStatus(200);
+            await importOutboundEcho({
+              workspaceId: echoConnections[0].workspace_id,
+              channel: "whatsapp",
+              threadId: chatId,
+              externalMessageId: String(incoming.id),
+              bodyText: incoming.body,
+              timestamp: incoming.timestamp
+            });
+            return;
+          }
+        }
         return res.sendStatus(200);
       }
 
