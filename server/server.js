@@ -5376,25 +5376,41 @@ app.post(
         Accept: "application/json"
       };
 
-      // Check whether this workspace already has a WAHA session.
-      let sessionResponse = await fetch(
-        `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+      
+      // Check all WAHA sessions, including STOPPED sessions.
+      // This avoids relying on a single-session GET returning 404.
+      const sessionsResponse = await fetch(
+        `${wahaUrl}/api/sessions?all=true`,
         { headers }
       );
 
-      let sessionData = null;
+      if (!sessionsResponse.ok) {
+        const errorBody = await sessionsResponse.text();
+        console.error("WAHA session list failed:", errorBody);
+        throw new Error("Could not check existing WhatsApp sessions.");
+      }
 
-      if (sessionResponse.ok) {
-        sessionData = await sessionResponse.json();
-      } else if (sessionResponse.status === 404) {
-        // Create a new session for this workspace.
-        sessionResponse = await fetch(
+      const sessions = await sessionsResponse.json();
+
+      if (!Array.isArray(sessions)) {
+        throw new Error("WAHA returned an invalid session list.");
+      }
+
+      // Match the exact session assigned to this workspace.
+      sessionData =
+        sessions.find(session => session.name === sessionName) || null;
+
+      if (!sessionData) {
+        console.log("Creating new WAHA session:", sessionName);
+
+        const createResponse = await fetch(
           `${wahaUrl}/api/sessions`,
           {
             method: "POST",
             headers,
             body: JSON.stringify({
               name: sessionName,
+              start: true,
               config: {
                 metadata: {
                   "orderflow.workspace_id": workspace.id
@@ -5404,16 +5420,40 @@ app.post(
           }
         );
 
-        sessionData = await sessionResponse.json().catch(() => ({}));
+        const createData = await createResponse.json().catch(() => ({}));
 
-        if (!sessionResponse.ok) {
-          console.error("WAHA session creation failed:", sessionData);
+        if (!createResponse.ok) {
+          console.error("WAHA session creation failed:", {
+            status: createResponse.status,
+            response: createData
+          });
 
-          throw new Error("Could not create the WhatsApp session.");
+          // Recover if another request created this session simultaneously.
+          const retryResponse = await fetch(
+            `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}`,
+            { headers }
+          );
+
+          if (!retryResponse.ok) {
+            throw new Error("Could not create the WhatsApp session.");
+          }
+
+          sessionData = await retryResponse.json();
+        } else {
+          sessionData = createData;
         }
+
+        console.log("WAHA session created:", {
+          name: sessionName,
+          status: sessionData.status
+        });
       } else {
-        throw new Error("Could not check the WhatsApp session.");
+        console.log("Existing WAHA session found:", {
+          name: sessionName,
+          status: sessionData.status
+        });
       }
+
 
       // Start an existing stopped session.
       if (sessionData.status === "STOPPED") {
