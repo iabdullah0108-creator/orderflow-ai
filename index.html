@@ -8414,33 +8414,101 @@ button.btn-approve {
     bar.hidden = cards.length === 0;
     list.querySelectorAll(".ofe.aq-filter-empty").forEach(e => e.remove());
     if (!cards.length) { bar.replaceChildren(); return; }
-    const state = decorateApprovals.state || (decorateApprovals.state = { ch: "all", st: "all" });
+    const state = decorateApprovals.state || (decorateApprovals.state = { ch: "all", st: "all", q: "" });
     const count = (attr, v) => cards.filter(c => c.dataset[attr] === v).length;
     const channels = [...new Set(cards.map(c => c.dataset.channel))].filter(Boolean);
     const COLORS = { whatsapp: "rgb(var(--ch-wa))", instagram: "rgb(var(--ch-ig))", gmail: "rgb(var(--ch-gm))", outlook: "rgb(var(--ch-ol))" };
+    const STAT = { pending: "Pending", in_review: "In review" };
+    cards.forEach(c => { if (c.__aqText == null || c.__aqLen !== c.textContent.length) { c.__aqText = (c.textContent + " " + (c.dataset.channel || "") + " " + (c.dataset.status || "").replace("_", " ")).toLowerCase(); c.__aqLen = c.textContent.length; } });
+
+    /* search (kept across re-renders so typing/focus is never lost) */
+    let sw = decorateApprovals.search;
+    if (!sw) {
+      sw = decorateApprovals.search = document.createElement("div"); sw.className = "aq-search";
+      sw.innerHTML = '<span class="aq-search-ico" aria-hidden="true"></span><input id="aq-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search name, message, reason, summary, channel…" aria-label="Search approval cases"><button type="button" class="aq-search-x" aria-label="Clear search" hidden>×</button><kbd class="aq-kbd" aria-hidden="true">/</kbd>';
+      const inp = sw.querySelector("input"), x = sw.querySelector(".aq-search-x");
+      let t = null;
+      inp.addEventListener("input", () => { x.hidden = !inp.value; sw.classList.toggle("has-q", !!inp.value); clearTimeout(t); t = setTimeout(() => { state.q = inp.value; decorateApprovals.apply && decorateApprovals.apply(); }, 120); });
+      inp.addEventListener("keydown", e => { if (e.key === "Escape" && inp.value) { e.preventDefault(); x.click(); } });
+      x.addEventListener("click", () => { inp.value = ""; x.hidden = true; sw.classList.remove("has-q"); state.q = ""; decorateApprovals.apply && decorateApprovals.apply(); inp.focus(); });
+      document.addEventListener("keydown", e => {
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || "";
+        if (/INPUT|TEXTAREA|SELECT/.test(tag) || (document.activeElement && document.activeElement.isContentEditable)) return;
+        const v = $id("view-approvals"); if (!v || v.offsetParent === null) return;
+        e.preventDefault(); inp.focus(); inp.select();
+      });
+    }
+    const inp = sw.querySelector("input");
+    if (inp.value !== state.q) { inp.value = state.q; sw.querySelector(".aq-search-x").hidden = !state.q; }
+
     const chip = (label, attr, val, n, color) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "aq-chip" + (state[attr === "channel" ? "ch" : "st"] === val ? " active" : "");
-      b.innerHTML = (color ? '<i style="--c:' + color + '"></i>' : "") + esc(label) + " <em>" + n + "</em>";
-      b.addEventListener("click", () => { state[attr === "channel" ? "ch" : "st"] = val; apply(); decorateApprovals(); });
+      const key = attr === "channel" ? "ch" : "st";
+      const b = document.createElement("button"); b.type = "button"; b.className = "aq-chip" + (state[key] === val ? " active" : "") + (n === 0 && val !== "all" ? " is-zero" : "");
+      b.setAttribute("aria-pressed", state[key] === val ? "true" : "false");
+      if (attr === "status") b.dataset.st = val;
+      b.innerHTML = (color ? '<i style="--c:' + color + '"></i>' : "") + "<span>" + esc(label) + "</span><em>" + n + "</em>";
+      b.addEventListener("click", () => { state[key] = val; decorateApprovals(); });
       return b;
     };
-    const summary = document.createElement("div"); summary.className = "aq-summary";
     const pending = count("status", "pending"), inRev = count("status", "in_review");
-    summary.innerHTML = "<strong>" + cards.length + "</strong>" + (cards.length === 1 ? "case" : "cases") + " waiting" + (inRev ? " · " + inRev + " in review" : "");
-    const g1 = document.createElement("div"); g1.className = "aq-chips";
+    const summary = document.createElement("div"); summary.className = "aq-summary"; summary.id = "aq-summary"; summary.setAttribute("aria-live", "polite");
+    const g1 = document.createElement("div"); g1.className = "aq-seg"; g1.setAttribute("role", "group"); g1.setAttribute("aria-label", "Filter by status");
     g1.append(chip("All", "status", "all", cards.length), chip("Pending", "status", "pending", pending), chip("In review", "status", "in_review", inRev));
-    const g2 = document.createElement("div"); g2.className = "aq-chips";
-    if (channels.length >= 1) { g2.append(chip("All channels", "channel", "all", cards.length)); channels.forEach(c => g2.append(chip(window.ofChannelLabel(c), "channel", c, count("channel", c), COLORS[c]))); }
-    bar.replaceChildren(summary, g1);
-    if (channels.length >= 1) { const sep = document.createElement("span"); sep.className = "aq-sep"; bar.append(sep, g2); }
-    function apply() {
-      let shown = 0;
-      cards.forEach(c => { const ok = (state.st === "all" || c.dataset.status === state.st) && (state.ch === "all" || c.dataset.channel === state.ch); c.hidden = !ok; if (ok) shown++; });
-      if (!shown) {
-        const e = window.ofEmpty({ kind: "ok", tone: "search", art: "search", compact: true, title: "No cases match these filters", text: "Try a different status or channel.", actions: [{ label: "Show all", primary: true, onClick: () => { state.st = "all"; state.ch = "all"; apply(); decorateApprovals(); } }] });
-        e.classList.add("aq-filter-empty"); list.append(e);
-      } else list.querySelectorAll(".aq-filter-empty").forEach(x => x.remove());
+    const row1 = document.createElement("div"); row1.className = "aq-row"; row1.append(sw, g1);
+    const row2 = document.createElement("div"); row2.className = "aq-row aq-row2";
+    row2.append(summary);
+    if (channels.length >= 1) {
+      const g2 = document.createElement("div"); g2.className = "aq-chips"; g2.setAttribute("role", "group"); g2.setAttribute("aria-label", "Filter by channel");
+      g2.append(chip("All channels", "channel", "all", cards.length));
+      channels.forEach(c => g2.append(chip(window.ofChannelLabel(c), "channel", c, count("channel", c), COLORS[c])));
+      row2.prepend(g2);
     }
+    bar.replaceChildren(row1, row2);
+
+    function highlight(tokens) {
+      try {
+        if (!window.CSS || !CSS.highlights || typeof Highlight === "undefined") return;
+        CSS.highlights.delete("aq-hit");
+        if (!tokens.length) return;
+        const ranges = [];
+        cards.forEach(c => {
+          if (c.hidden) return;
+          const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+          let n;
+          while ((n = w.nextNode())) {
+            const low = n.nodeValue.toLowerCase();
+            tokens.forEach(tk => { let i = low.indexOf(tk); while (i > -1 && ranges.length < 600) { const r = new Range(); r.setStart(n, i); r.setEnd(n, i + tk.length); ranges.push(r); i = low.indexOf(tk, i + tk.length); } });
+          }
+        });
+        if (ranges.length) CSS.highlights.set("aq-hit", new Highlight(...ranges));
+      } catch (_) {}
+    }
+    function apply() {
+      const tokens = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      cards.forEach(c => {
+        const ok = (state.st === "all" || c.dataset.status === state.st) && (state.ch === "all" || c.dataset.channel === state.ch) && tokens.every(t => c.__aqText.includes(t));
+        c.hidden = !ok; if (ok) shown++;
+      });
+      const filtered = tokens.length || state.st !== "all" || state.ch !== "all";
+      const more = window.__ofApprHasMore;
+      summary.innerHTML = filtered
+        ? "Showing <strong>" + shown + "</strong> of " + cards.length + (more ? "+" : "") + " loaded " + (cards.length === 1 ? "case" : "cases")
+        : "<strong>" + cards.length + (more ? "+" : "") + "</strong>" + (cards.length === 1 ? "case" : "cases") + " waiting" + (inRev ? " · " + inRev + " in review" : "");
+      if (tokens.length && more) summary.innerHTML += ' · <span class="aq-hint">searching loaded cases</span>';
+      list.querySelectorAll(".aq-filter-empty").forEach(x => x.remove());
+      if (!shown) {
+        const reset = () => { state.st = "all"; state.ch = "all"; state.q = ""; decorateApprovals(); };
+        const e = window.ofEmpty({ kind: "ok", tone: "search", art: "search", compact: true,
+          title: tokens.length ? "No cases match “" + state.q.trim().slice(0, 40) + "”" : "No cases match these filters",
+          text: tokens.length ? "Check the spelling, try fewer words, or search by a name, a channel or part of the message." + (more ? " More cases are available — load more to search further." : "") : "Try a different status or channel.",
+          actions: [{ label: "Clear filters", primary: true, onClick: reset }] });
+        e.classList.add("aq-filter-empty"); list.append(e);
+      }
+      highlight(tokens);
+    }
+    decorateApprovals.apply = apply;
     apply();
   }
   window.ofDecorateApprovals = decorateApprovals;
@@ -8789,6 +8857,67 @@ button.btn-approve {
       if (typeof renderSelected === "function" && typeof selectedId !== "undefined" && selectedId === c.id) renderSelected();
     } catch (e) { /* the background refresh will reconcile */ }
   };
+})();
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  /* ---------- count formatting ---------- */
+  window.ofFmtCount = function (n) { n = Number(n) || 0; return n > 99 ? "99+" : String(n); };
+  window.ofNiceCase = function (t) {
+    t = String(t || "").replace(/[_-]+/g, " ").trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : "Customer request";
+  };
+  window.ofAqDate = function (iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    var same = d.getFullYear() === new Date().getFullYear();
+    var day = d.toLocaleDateString([], same ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    return day + " · " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  };
+  var busy = false, again = false;
+  window.ofRefreshNavCounts = async function () {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      if (typeof supabaseClient === "undefined") return;
+      var s = await supabaseClient.auth.getSession();
+      var tok = s && s.data && s.data.session && s.data.session.access_token; if (!tok) return;
+      var r = await fetch("/api/inbox/counts", { headers: { Authorization: "Bearer " + tok } });
+      if (!r.ok) return; var d = await r.json(); if (!d || d.success === false) return;
+      var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
+      set("inbox-count", window.ofFmtCount(d.unread));
+      set("approval-count", window.ofFmtCount(d.approvals));
+      set("metric-approval", Number(d.approvals).toLocaleString());
+      set("analytics-reviews", Number(d.approvals).toLocaleString());
+      set("metric-inbox", Number(d.conversations).toLocaleString());
+      set("analytics-conversations", Number(d.conversations).toLocaleString());
+      ["inbox-count", "approval-count"].forEach(function (id) { var e = $(id); if (e) e.title = id === "inbox-count" ? d.unread + " unread" : d.approvals + " waiting"; });
+    } catch (_) { /* keep the values updateCounts() already set */ }
+    finally { busy = false; if (again) { again = false; setTimeout(window.ofRefreshNavCounts, 300); } }
+  };
+
+  /* ---------- "Use saved business knowledge" toggles ---------- */
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } }
+  function wire(id, def, onChange) {
+    var el = $(id); if (!el || el.dataset.ofk) return; el.dataset.ofk = "1";
+    var saved = store("ofk-" + id); if (saved === "1" || saved === "0") el.checked = saved === "1"; else el.checked = def;
+    var run = function () { onChange(el.checked); };
+    el.addEventListener("change", function () { store("ofk-" + id, el.checked ? "1" : "0"); run(); });
+    run();
+  }
+  function wireAll() {
+    wire("ofk-order", false, function (on) {
+      var l = $("order-business-label"), t = $("order-business-info");
+      if (l) l.textContent = on ? "Extra notes (optional)" : "Product and business information";
+      if (t) t.placeholder = on ? "Optional: anything extra for this order, such as a temporary discount or stock note." : "Example: Classic T-Shirt costs USD 15; Baseball Cap costs USD 10.";
+    });
+    wire("ofk-test", true, function (on) {
+      var l = $("ai-test-business-label"), t = $("ai-test-business");
+      if (l) l.textContent = on ? "Extra notes (optional)" : "Business information";
+      if (t) t.placeholder = on ? "Optional: add anything extra for this test. Your saved Business Knowledge is already included." : "Enter business name, products, prices, stock, delivery details, policies, and business hours...";
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireAll); else wireAll();
+  setTimeout(wireAll, 1500);
 })();
 </script>
 
@@ -9203,7 +9332,7 @@ button.btn-approve {
         
 <button type="button" class="of-tool-toggle" id="ai-order-toggle" role="switch" aria-checked="false" aria-controls="ai-order-panel">
   <span class="of-tool-icon"><span class="ico ico-sparkles"></span></span>
-  <span class="of-tool-text"><strong>AI Order Assistant</strong><span>Standalone order extractor. Paste a customer message plus your own product and price notes, and the AI drafts an order for you to review. It does not use your saved Business Knowledge, so you provide the details each time.</span></span>
+  <span class="of-tool-text"><strong>AI Order Assistant</strong><span>Standalone order extractor. Paste a customer message plus your own product and price notes, and the AI drafts an order for you to review. Add your own product and price notes, or switch on “Use saved business knowledge” to let it use the details you saved.</span></span>
   <span class="of-switch-wrap"><span class="of-switch-state">Off</span><span class="of-switch" aria-hidden="true"><i></i></span></span>
 </button>
 <div class="panel ai-order-panel" id="ai-order-panel" hidden>
@@ -9227,7 +9356,13 @@ button.btn-approve {
     style="width:100%;box-sizing:border-box;margin:8px 0 14px"
   ></textarea>
 
-  <label for="order-business-info">Product and business information</label>
+  <label class="ofk-toggle" for="ofk-order">
+    <input type="checkbox" id="ofk-order" role="switch">
+    <span class="ofk-sw" aria-hidden="true"><i></i></span>
+    <span class="ofk-txt"><strong>Use saved business knowledge</strong><small>Pull products, prices and policies from your Business Knowledge page.</small></span>
+  </label>
+
+  <label for="order-business-info" id="order-business-label">Product and business information</label>
   <textarea
     id="order-business-info"
     rows="3"
@@ -10119,8 +10254,8 @@ button.btn-approve {
       <span aria-hidden="true">🔒</span>
       <div>
         <strong>Workspace-level security</strong><br>
-        API keys should be encrypted by the backend and never stored
-        in browser local storage or returned in plaintext.
+        API keys are encrypted on the server and never stored in your
+        browser or shown again.
       </div>
     </div>
   </div>
@@ -13636,6 +13771,7 @@ async function renderApprovals() {
       await window.OrderFlowPersistentInbox.loadApprovals("", window.__ofApprLimit || 25);
 
     const pending = data.approvals || [];
+    window.__ofApprHasMore = !!data.has_more;
     list.replaceChildren();
 
     if (!pending.length) {
@@ -13670,7 +13806,7 @@ async function renderApprovals() {
           "div",
           "aq-sub",
           (a.conversation?.channel || "Unknown channel") +
-            " · " + (a.case_type || "Customer request")
+            " · " + window.ofNiceCase(a.case_type)
         )
       );
 
@@ -13696,7 +13832,12 @@ if (channelLogo) {
         ),
         make("span", "pill orange", statusLabels[a.status] || "Human review")
       );
-      if (a.created_at) badges.prepend(make("span", "aq-time", window.ofAgo(a.created_at)));
+      if (a.created_at) {
+        const tm = make("span", "aq-time");
+        tm.title = window.ofAgo(a.created_at);
+        tm.append(make("b", "", window.ofAqDate(a.created_at)), make("em", "", window.ofAgo(a.created_at)));
+        badges.prepend(tm);
+      }
       header.append(who, badges);
 
       function block(title, text, fallback) {
@@ -13792,7 +13933,7 @@ async function updateCounts() {
     c => c.unread && !c.resolved
   ).length;
 
-  $("inbox-count").textContent = unread;
+  $("inbox-count").textContent = window.ofFmtCount(unread);
   $("metric-inbox").textContent = conversations.length;
   $("analytics-conversations").textContent = conversations.length;
   $("analytics-resolved").textContent = resolvedCount;
@@ -13800,16 +13941,17 @@ async function updateCounts() {
 
   try {
     const data =
-      await window.OrderFlowPersistentInbox.loadApprovals();
+      await window.OrderFlowPersistentInbox.loadApprovals("", 300);
 
     const pending = (data.approvals || []).length;
 
-    $("approval-count").textContent = pending;
-    $("metric-approval").textContent = pending;
-    $("analytics-reviews").textContent = pending;
+    $("approval-count").textContent = window.ofFmtCount(pending);
+    $("metric-approval").textContent = pending.toLocaleString();
+    $("analytics-reviews").textContent = pending.toLocaleString();
   } catch (error) {
     console.error("Could not refresh approval counts:", error.message);
   }
+  try { if (window.ofRefreshNavCounts) window.ofRefreshNavCounts(); } catch (_) {}
 }
 
 
@@ -14298,7 +14440,8 @@ $("extract-order-btn").addEventListener("click", async () => {
       body: JSON.stringify({
         message,
         businessInfo,
-        currency
+        currency,
+        useBusinessKnowledge: !!($("ofk-order") && $("ofk-order").checked)
       })
     });
 
@@ -15205,7 +15348,7 @@ setInterval(syncGmailAndRefreshInbox, 60000);
 
 <div class="of-tool-toggle-wrap"><button type="button" class="of-tool-toggle" id="ai-test-toggle" role="switch" aria-checked="false" aria-controls="ai-test-panel">
   <span class="of-tool-icon"><span class="ico ico-sparkles"></span></span>
-  <span class="of-tool-text"><strong>Test AI Reply</strong><span>Try the AI on a sample customer message and your own business notes. Nothing in your inbox is changed.</span></span>
+  <span class="of-tool-text"><strong>Test AI Reply</strong><span>Try the AI on a sample customer message, using your saved business knowledge or your own notes. Nothing in your inbox is changed.</span></span>
   <span class="of-switch-wrap"><span class="of-switch-state">Off</span><span class="of-switch" aria-hidden="true"><i></i></span></span>
 </button>
 </div>
@@ -15216,7 +15359,13 @@ setInterval(syncGmailAndRefreshInbox, 60000);
   <label for="ai-test-message">Customer message</label>
   <textarea id="ai-test-message" rows="4" placeholder="Example: Do you have the blue shirt in XL? I need it delivered tomorrow." style="display:block;box-sizing:border-box;width:100%;margin:8px 0 16px;padding:12px;border-radius:8px;background:#0e121b;color:#fff;border:1px solid #41495b;"></textarea>
 
-  <label for="ai-test-business">Business information</label>
+  <label class="ofk-toggle" for="ofk-test">
+    <input type="checkbox" id="ofk-test" role="switch" checked>
+    <span class="ofk-sw" aria-hidden="true"><i></i></span>
+    <span class="ofk-txt"><strong>Use saved business knowledge</strong><small>Answer using the details saved in your Business Knowledge. Turn off to test with your own notes.</small></span>
+  </label>
+
+  <label for="ai-test-business" id="ai-test-business-label">Business information</label>
   <textarea id="ai-test-business" rows="4" placeholder="Enter business name, products, prices, stock, delivery details, policies, and business hours..." style="display:block;box-sizing:border-box;width:100%;margin:8px 0 16px;padding:12px;border-radius:8px;background:#0e121b;color:#fff;border:1px solid #41495b;"></textarea>
 
   <button id="ai-test-run" type="button" style="padding:11px 18px;border:0;border-radius:8px;background:#7c6cff;color:white;font-weight:bold;cursor:pointer;">Generate test reply</button>
@@ -15248,6 +15397,13 @@ setInterval(syncGmailAndRefreshInbox, 60000);
       return;
     }
 
+    const useSaved = !(document.getElementById("ofk-test") && !document.getElementById("ofk-test").checked);
+    if (!useSaved && !business.value.trim()) {
+      status.textContent = "Add some business information, or turn on saved business knowledge.";
+      business.focus();
+      return;
+    }
+
     button.disabled = true;
     button.textContent = "Generating...";
     status.textContent = "Asking the AI to draft a reply...";
@@ -15274,7 +15430,8 @@ try {
     },
     body: JSON.stringify({
       message: message.value.trim(),
-      businessInfo: business.value.trim()
+      businessInfo: business.value.trim(),
+      useBusinessKnowledge: !(document.getElementById("ofk-test") && !document.getElementById("ofk-test").checked)
     })
   });
 
@@ -16114,8 +16271,12 @@ document.addEventListener("DOMContentLoaded", function () {
         placeholder: config.placeholder,
         modules: {
           toolbar: [
-            ["bold", "italic", "underline"],
-            [{ list: "ordered" }, { list: "bullet" }]
+            ["bold", "italic", "underline", "strike"],
+            [{ header: 2 }, { header: 3 }],
+            [{ list: "ordered" }, { list: "bullet" }, { indent: "-1" }, { indent: "+1" }],
+            ["blockquote", "link"],
+            [{ color: ["#1f2937", "#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed"] }],
+            ["clean"]
           ]
         }
       });
@@ -23031,6 +23192,101 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 /* idle (not connected) grey dot, top right, static */
 .of-channel-card:not(.is-connected)::after { content: ""; position: absolute; top: 14px; right: 14px; width: 13px; height: 13px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 55%, transparent); pointer-events: none; }
 .ofx-chf { width: 42px; } .ofx-chf .ofx-n { top: -9px; right: -7px; min-width: 15px; height: 15px; font-size: 9px; border-width: 2px; }
+
+/* ===== Round 7b ===== */
+#new-message-btn { display: none !important; }
+#ai-test-run { display: inline-flex !important; align-items: center; gap: 8px; }
+#ai-test-run::before { content: ""; flex: none; width: 1.2em; height: 1.2em; background: currentColor; -webkit-mask: var(--ico-sparkles) center / contain no-repeat; mask: var(--ico-sparkles) center / contain no-repeat; }
+#ai-test-run:disabled { opacity: .7; cursor: progress !important; }
+
+/* knowledge toggle */
+.ofk-toggle, #ai-order-panel label.ofk-toggle, #ai-test-panel label.ofk-toggle { display: flex !important; align-items: center; gap: 12px; margin: 2px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface2, var(--surface)); cursor: pointer; font-weight: 400; transition: border-color .2s, background .2s; }
+.ofk-toggle:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.ofk-toggle:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--accent-soft); }
+.ofk-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.ofk-sw { flex: none; position: relative; width: 42px; height: 24px; border-radius: 999px; background: var(--border); transition: background .2s; }
+.ofk-sw i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .22s var(--ease, ease); }
+.ofk-toggle input:checked + .ofk-sw { background: var(--accent); }
+.ofk-toggle input:checked + .ofk-sw i { transform: translateX(18px); }
+.ofk-toggle input:focus-visible + .ofk-sw { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ofk-txt { display: grid; gap: 2px; min-width: 0; }
+.ofk-txt strong { font-size: 13.5px; font-weight: 650; color: var(--text); }
+.ofk-txt small { font-size: 12px; line-height: 1.45; color: var(--muted); }
+#ai-test-panel .ofk-txt small { color: var(--muted) !important; }
+
+/* nav count badges: allow "99+" */
+.nav-count { width: auto; min-width: 20px; padding-left: 6px; padding-right: 6px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* approval queue toolbar */
+.aq-toolbar { display: grid; gap: 12px; margin: 0 0 16px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-lg, 14px); background: var(--surface); box-shadow: var(--shadow); }
+.aq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.aq-row2 { justify-content: space-between; }
+.aq-search { position: relative; flex: 1 1 320px; min-width: 0; display: flex; align-items: center; }
+.aq-search input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 70px 0 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s; -webkit-appearance: none; appearance: none; }
+.aq-search input::-webkit-search-cancel-button { display: none; }
+.aq-search input::placeholder { color: var(--muted); opacity: .9; }
+.aq-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background: var(--surface); }
+.aq-search-ico { position: absolute; left: 15px; width: 18px; height: 18px; background: var(--muted); pointer-events: none; transition: background .2s; -webkit-mask: var(--of-i-search) center / contain no-repeat; mask: var(--of-i-search) center / contain no-repeat; }
+.aq-search:focus-within .aq-search-ico { background: var(--accent); }
+.aq-search-x { position: absolute; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--border); color: var(--text); font-size: 17px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
+.aq-search-x:hover { background: color-mix(in srgb, var(--accent) 25%, var(--border)); }
+.aq-search-x[hidden] { display: none; }
+.aq-kbd { position: absolute; right: 12px; font: inherit; font-size: 11px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 0 7px; line-height: 18px; pointer-events: none; background: var(--surface); }
+.aq-search.has-q .aq-kbd, .aq-search:focus-within .aq-kbd { display: none; }
+@media (hover: none) { .aq-kbd { display: none; } }
+
+.aq-seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); max-width: 100%; }
+.aq-seg .aq-chip { border: 0; background: transparent; border-radius: 9px; padding: 7px 13px; font-size: 13px; }
+.aq-seg .aq-chip.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 0 0 1px var(--border); }
+.aq-seg .aq-chip[data-st="pending"]::before, .aq-seg .aq-chip[data-st="in_review"]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+.aq-seg .aq-chip[data-st="in_review"]::before { background: #3b82f6; }
+.aq-seg .aq-chip em { min-width: 20px; text-align: center; padding: 1px 6px; border-radius: 999px; background: var(--border); opacity: 1; color: var(--text); font-weight: 700; }
+.aq-seg .aq-chip.active em { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); }
+.aq-chip.is-zero { opacity: .55; }
+.aq-chip span { white-space: nowrap; }
+.aq-chips .aq-chip em { background: var(--border); color: var(--text); padding: 0 6px; border-radius: 999px; opacity: 1; }
+.aq-row2 .aq-summary { margin-right: 0; margin-left: auto; font-size: 12.5px; }
+.aq-hint { color: var(--muted); font-weight: 500; }
+::highlight(aq-hit) { background-color: rgba(250, 204, 21, .45); color: inherit; }
+@media (max-width: 640px) {
+  .aq-toolbar { padding: 12px; }
+  .aq-search { flex-basis: 100%; }
+  .aq-seg { width: 100%; } .aq-seg .aq-chip { flex: 1; justify-content: center; padding: 8px 6px; }
+  .aq-row2 { flex-direction: column-reverse; align-items: stretch; gap: 10px; } .aq-row2 .aq-summary { margin-left: 0; }
+}
+
+/* approval card date/time */
+.aq-time { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; gap: 1px; padding: 0 6px 0 0; }
+.aq-time b { font-weight: 650; font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.aq-time em { font-style: normal; font-size: 11px; color: var(--muted); }
+@media (max-width: 640px) { .aq-time { align-items: flex-start; width: 100%; flex-direction: row; gap: 8px; align-items: baseline; } }
+
+/* Business Knowledge: coloured headings */
+.knowledge-workspace { --kc: var(--accent); }
+.knowledge-section { --kc: #2563eb; --kc-soft: rgba(37,99,235,.10); position: relative; }
+.knowledge-section:has(#knowledge-editor-products) { --kc: #059669; --kc-soft: rgba(5,150,105,.10); }
+.knowledge-section:has(#knowledge-editor-delivery) { --kc: #d97706; --kc-soft: rgba(217,119,6,.11); }
+.knowledge-section:has(#knowledge-editor-faqs) { --kc: #7c3aed; --kc-soft: rgba(124,58,237,.10); }
+:root[data-theme="dark"] .knowledge-section { --kc: #7db2ff; --kc-soft: rgba(125,178,255,.13); }
+:root[data-theme="dark"] .knowledge-section:has(#knowledge-editor-products) { --kc: #4ade9b; --kc-soft: rgba(74,222,155,.12); }
+:root[data-theme="dark"] .knowledge-section:has(#knowledge-editor-delivery) { --kc: #fbbf5a; --kc-soft: rgba(251,191,90,.12); }
+:root[data-theme="dark"] .knowledge-section:has(#knowledge-editor-faqs) { --kc: #b79cff; --kc-soft: rgba(183,156,255,.13); }
+.knowledge-section h3 { display: flex; align-items: center; gap: 10px; color: var(--kc); letter-spacing: -.005em; }
+.knowledge-section h3::before { content: ""; flex: none; width: 5px; height: 1.15em; border-radius: 3px; background: var(--kc); }
+.knowledge-section .knowledge-editor:focus-within { border-color: var(--kc); box-shadow: 0 0 0 3px var(--kc-soft); }
+.knowledge-section .knowledge-editor .ql-toolbar.ql-snow { background: linear-gradient(180deg, var(--kc-soft), transparent 140%), var(--surface); }
+.knowledge-section .knowledge-editor .ql-toolbar button:hover, .knowledge-section .knowledge-editor .ql-toolbar button.ql-active { background: var(--kc-soft); }
+.knowledge-section .knowledge-editor .ql-toolbar button.ql-active .ql-stroke { stroke: var(--kc); }
+.knowledge-section .knowledge-editor .ql-toolbar button.ql-active .ql-fill { fill: var(--kc); }
+.knowledge-header h2 { background: linear-gradient(90deg, #2563eb, #7c3aed 60%, #db2777); -webkit-background-clip: text; background-clip: text; color: transparent; width: fit-content; }
+:root[data-theme="dark"] .knowledge-header h2 { background-image: linear-gradient(90deg, #7db2ff, #b79cff 60%, #ff8fc0); }
+.knowledge-editor .ql-toolbar .ql-formats { display: inline-flex; align-items: center; margin-right: 8px; padding-right: 8px; border-right: 1px solid var(--border); }
+.knowledge-editor .ql-toolbar .ql-formats:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.knowledge-editor .ql-editor h2 { font-size: 1.35em; margin: .8em 0 .35em; } .knowledge-editor .ql-editor h3 { font-size: 1.15em; margin: .8em 0 .3em; }
+.knowledge-editor .ql-editor blockquote { border-left: 3px solid var(--kc, var(--accent)); margin: .6em 0; padding: 2px 0 2px 14px; color: var(--muted); }
+:root[data-theme="dark"] .knowledge-editor .ql-snow .ql-picker-label, :root[data-theme="dark"] .knowledge-editor .ql-snow.ql-toolbar button { color: var(--text); }
+:root[data-theme="dark"] .knowledge-editor .ql-snow .ql-tooltip { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: var(--shadow-lg); }
+:root[data-theme="dark"] .knowledge-editor .ql-snow .ql-tooltip input[type=text] { background: var(--bg); color: var(--text); border-color: var(--border); }
 
 </style>
 </body>
