@@ -3368,14 +3368,53 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
 
 
 
+function knowledgeHtmlToText(html) {
+  return String(html || "")
+    .replace(/<\/(p|div|h[1-6]|blockquote|pre)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "- ")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+async function loadSavedBusinessKnowledgeText(workspaceId) {
+  const { data, error } = await supabase
+    .from("business_knowledge")
+    .select("about_business, products_pricing, delivery_returns, faqs")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return "";
+  return [
+    ["About the business", data.about_business],
+    ["Products and pricing", data.products_pricing],
+    ["Delivery and returns", data.delivery_returns],
+    ["Frequently asked questions", data.faqs]
+  ]
+    .map(([label, value]) => [label, knowledgeHtmlToText(value)])
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label}:\n${value}`)
+    .join("\n\n");
+}
+
 app.post("/api/draft-reply", authenticateUser, async (req, res) => {
 
   let aiTaskReservationId = null;
   
   try {
-    const { message } = req.body || {};
+    const { message, businessInfo: clientBusinessInfo = "", useBusinessKnowledge = true } = req.body || {};
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "A customer message is required." });
+    }
+    if (typeof clientBusinessInfo !== "string" || clientBusinessInfo.length > 5000) {
+      return res.status(400).json({ error: "Business information is invalid." });
+    }
+    const wantSavedKnowledge = useBusinessKnowledge !== false;
+    if (!wantSavedKnowledge && !clientBusinessInfo.trim()) {
+      return res.status(400).json({ error: "Add some business information, or turn on saved business knowledge." });
     }
     if (message.length > 5000) {
       return res.status(400).json({ error: "Message is too long." });
@@ -3406,33 +3445,24 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
       });
     }
 
-    const { data: knowledge, error: knowledgeError } = await supabase
-      .from("business_knowledge")
-      .select("about_business, products_pricing, delivery_returns, faqs")
-      .eq("workspace_id", workspace.id)
-      .maybeSingle();
-
-    if (knowledgeError) {
-      console.error("Business Knowledge lookup failed:", knowledgeError.message);
-      return res.status(503).json({ error: "Could not load Business Knowledge." });
+    let businessInfo = "";
+    if (wantSavedKnowledge) {
+      let savedText = "";
+      try {
+        savedText = await loadSavedBusinessKnowledgeText(workspace.id);
+      } catch (knowledgeError) {
+        console.error("Business Knowledge lookup failed:", knowledgeError && knowledgeError.message);
+        return res.status(503).json({ error: "Could not load Business Knowledge." });
+      }
+      if (!savedText.trim() && !clientBusinessInfo.trim()) {
+        return res.status(409).json({ error: "Please add and save your Business Knowledge before generating replies, or turn the toggle off and type business info." });
+      }
+      businessInfo = savedText;
     }
-    if (!knowledge) {
-      return res.status(409).json({ error: "Please save your Business Knowledge before generating replies." });
+    if (clientBusinessInfo.trim()) {
+      businessInfo = (businessInfo ? businessInfo + "\n\n" : "") + "Extra notes for this test:\n" + clientBusinessInfo.trim();
     }
-
-    const businessInfo = [
-      ["About the business", knowledge.about_business],
-      ["Products and pricing", knowledge.products_pricing],
-      ["Delivery and returns", knowledge.delivery_returns],
-      ["Frequently asked questions", knowledge.faqs]
-    ]
-      .filter(([, value]) => typeof value === "string" && value.trim())
-      .map(([label, value]) => `${label}:\n${value}`)
-      .join("\n\n");
-
-    if (!businessInfo.trim()) {
-      return res.status(409).json({ error: "Please add and save your Business Knowledge before generating replies." });
-    }
+    businessInfo = businessInfo.slice(0, 14000);
 
     const instructions = [
       "You draft helpful, natural, concise customer-service replies for a small business.",
@@ -3538,7 +3568,8 @@ app.post("/api/extract-order", authenticateUser, async (req, res) => {
   let aiTaskReservationId = null;
   
   try {
-    const { message, businessInfo = "", currency = "USD" } = req.body || {};
+    const { message, businessInfo: clientBusinessInfo = "", currency = "USD", useBusinessKnowledge = false } = req.body || {};
+    let businessInfo = clientBusinessInfo;
     if (typeof message !== "string" || !message.trim() || message.length > 5000) {
       return res.status(400).json({ error: "Enter a customer message up to 5000 characters." });
     }
@@ -3568,6 +3599,18 @@ app.post("/api/extract-order", authenticateUser, async (req, res) => {
     }
     if (!aiConfig) {
       return res.status(503).json({ error: "AI is not configured. Save your provider API key in Business Knowledge first." });
+    }
+
+    if (useBusinessKnowledge === true) {
+      try {
+        const savedText = await loadSavedBusinessKnowledgeText(workspace.id);
+        if (savedText) {
+          businessInfo = (savedText + (businessInfo.trim() ? "\n\nExtra notes:\n" + businessInfo.trim() : "")).slice(0, 14000);
+        }
+      } catch (knowledgeError) {
+        console.error("Business Knowledge lookup failed:", knowledgeError && knowledgeError.message);
+        return res.status(503).json({ error: "Could not load Business Knowledge." });
+      }
     }
 
     const instructions = `
@@ -6355,6 +6398,27 @@ app.get(
 
 
 
+// GET exact badge counts (not limited by list page sizes).
+app.get("/api/inbox/counts", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  try {
+    const [appr, unread, total] = await Promise.all([
+      supabase.from("approval_cases").select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspace.id).in("status", ["pending", "in_review"]),
+      supabase.from("inbox_conversations").select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspace.id).gt("unread_count", 0).neq("status", "resolved"),
+      supabase.from("inbox_conversations").select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspace.id)
+    ]);
+    if (appr.error || unread.error || total.error) throw (appr.error || unread.error || total.error);
+    return res.json({ success: true, approvals: appr.count || 0, unread: unread.count || 0, conversations: total.count || 0 });
+  } catch (error) {
+    console.error("Inbox counts failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not load counts." });
+  }
+});
+
 // GET inbox conversations for the signed-in user's workspace.
 app.get("/api/inbox/conversations", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
@@ -8392,7 +8456,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
             type: "text",
             text: {
               preview_url: false,
-              body: whatsappBody
+              body
             }
           })
         }
