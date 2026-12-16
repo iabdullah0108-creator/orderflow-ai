@@ -5455,7 +5455,10 @@ app.post(
       }
 
 
-      // Start an existing stopped session.
+    
+
+
+            // Recover an existing WAHA session when necessary.
       if (sessionData.status === "STOPPED") {
         const startResponse = await fetch(
           `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}/start`,
@@ -5470,6 +5473,30 @@ app.post(
         }
 
         sessionData = await startResponse.json().catch(() => sessionData);
+
+      } else if (sessionData.status === "FAILED") {
+        console.log("Restarting failed WAHA session:", sessionName);
+
+        const restartResponse = await fetch(
+          `${wahaUrl}/api/sessions/${encodeURIComponent(sessionName)}/restart`,
+          {
+            method: "POST",
+            headers
+          }
+        );
+
+        if (!restartResponse.ok) {
+          const errorBody = await restartResponse.text();
+          console.error("WAHA session restart failed:", errorBody);
+          throw new Error("Could not recover the WhatsApp session.");
+        }
+
+        sessionData = await restartResponse.json().catch(() => sessionData);
+
+        console.log("WAHA session restarted:", {
+          name: sessionName,
+          status: sessionData.status
+        });
       }
 
 
