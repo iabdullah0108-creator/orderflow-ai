@@ -9281,7 +9281,7 @@ button.btn-approve {
           <div class="chat-panel">
             <div class="chat-header">
               <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp</small></div></div>
-              <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read"><span class="ico ico-check"></span></button><button class="icon-btn" id="resolve-btn" title="Resolve conversation" aria-label="Resolve conversation"><span class="ico ico-checks"></span></button></div>
+              <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read"><span class="ico ico-check"></span></button><button class="of-resolve" id="resolve-btn" type="button" title="Resolve this conversation" aria-label="Resolve conversation"><span class="ico ico-checks" aria-hidden="true"></span><span class="of-resolve-label">Resolve</span></button></div>
             </div>
             <div class="messages" id="messages"><div class="empty-state">Choose a conversation to view messages.</div></div>
             <div class="composer">
@@ -10823,7 +10823,7 @@ if (channelText.includes("whatsapp") && window.ofWaInline) preview.innerHTML = w
 else preview.textContent = previewText;
     
     const bottom = make("div","convo-bottom");
-    const tag = make("span","convo-tag",c.review ? "Needs human review" : c.resolved ? "Resolved" : c.category);
+    const tag = make("span","convo-tag" + (c.resolved && !c.review ? " is-resolved" : ""),c.review ? "Needs human review" : c.resolved ? "Resolved" : c.category);
     bottom.append(tag);
     if (c.unread) bottom.append(make("span","unread","1"));
     main.append(top,preview,bottom);
@@ -11187,7 +11187,7 @@ $("escalate-btn").textContent = c.approvalId
 $("escalate-btn").disabled = c.resolved;
 
 $("draft-btn").disabled = c.resolved;
-$("resolve-btn").disabled = c.resolved;
+window.ofSyncResolveBtn && window.ofSyncResolveBtn(c);
 
     renderMessages(c);
 
@@ -14638,20 +14638,7 @@ $("mark-read-btn").addEventListener("click",() => {
   notify("Marked as read.");
 });
 
-$("resolve-btn").addEventListener("click",() => {
-  const c = selectedConversation();
-  if (!c || c.resolved) return;
-  if (c.review) {
-    notify("Resolve is disabled while human review is pending.");
-    return;
-  }
-  c.resolved = true;
-  resolvedCount++;
-  renderInbox();
-  renderSelected();
-  updateCounts();
-  notify("Conversation marked as resolved.");
-});
+$("resolve-btn").addEventListener("click",() => { window.ofToggleResolve && window.ofToggleResolve(); });
 
 $("view-order-btn").addEventListener("click",() => {
   const c = selectedConversation();
@@ -23280,6 +23267,125 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 :root[data-theme="dark"] .knowledge-editor .ql-snow .ql-picker-label, :root[data-theme="dark"] .knowledge-editor .ql-snow.ql-toolbar button { color: var(--text); }
 :root[data-theme="dark"] .knowledge-editor .ql-snow .ql-tooltip { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: var(--shadow-lg); }
 :root[data-theme="dark"] .knowledge-editor .ql-snow .ql-tooltip input[type=text] { background: var(--bg); color: var(--text); border-color: var(--border); }
+
+</style>
+<script id="orderflow-r10-js">
+(function () {
+  "use strict";
+  var busy = false;
+  function setLabel(btn, text) { var l = btn.querySelector(".of-resolve-label"); if (l) l.textContent = text; }
+
+  window.ofSyncResolveBtn = function (c) {
+    var btn = document.getElementById("resolve-btn"); if (!btn) return;
+    var resolved = !!(c && c.resolved);
+    btn.classList.toggle("is-resolved", resolved);
+    btn.classList.toggle("is-busy", busy);
+    btn.disabled = !c || busy;
+    btn.setAttribute("aria-pressed", resolved ? "true" : "false");
+    var label = resolved ? "Resolved" : "Resolve";
+    setLabel(btn, busy ? (resolved ? "Resolving…" : "Reopening…") : label);
+    btn.title = resolved ? "Resolved. Click to reopen this conversation." : (c && c.review ? "Resolve now and close its approval case" : "Mark this conversation as resolved");
+    btn.setAttribute("aria-label", resolved ? "Reopen conversation" : "Resolve conversation");
+  };
+
+  async function token() {
+    try { var s = await window.supabaseClient.auth.getSession(); return s && s.data && s.data.session && s.data.session.access_token; } catch (_) { return null; }
+  }
+
+  window.ofToggleResolve = async function () {
+    if (busy) return;
+    var c = selectedConversation(); if (!c) return;
+    var next = !c.resolved;
+    var snap = { resolved: c.resolved, review: c.review, approvalId: c.approvalId, unread: c.unread, unread_count: c.unread_count, category: c.category, priority: c.priority };
+    var hadCase = !!(c.review || c.approvalId);
+
+    /* local demo conversations (numeric ids) have no backend */
+    if (typeof c.id !== "string") {
+      c.resolved = next; if (next) { c.review = false; c.unread = false; resolvedCount++; } else { resolvedCount = Math.max(0, resolvedCount - 1); }
+      renderInbox(); renderSelected(); updateCounts();
+      notify(next ? "Conversation resolved." : "Conversation reopened.");
+      return;
+    }
+
+    c.resolved = next;
+    if (next) { c.unread = false; c.unread_count = 0; c.review = false; c.approvalId = null; }
+    busy = true;
+    renderInbox(); renderSelected();
+    var ok = false, closed = 0;
+    try {
+      var t = await token(); if (!t) throw new Error("You are signed out. Please sign in again.");
+      var r = await fetch("/api/inbox/conversations/" + encodeURIComponent(c.id) + "/status", {
+        method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: next ? "resolved" : "open" })
+      });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || d.success === false) throw new Error(d.error || "Could not update the conversation.");
+      ok = true; closed = (d.closed_approvals || []).length;
+    } catch (e) {
+      Object.assign(c, snap);
+      notify("Could not " + (next ? "resolve" : "reopen") + " the conversation: " + e.message);
+    } finally {
+      busy = false;
+    }
+    renderInbox(); renderSelected();
+    try { await updateCounts(); } catch (_) {}
+    if (ok) {
+      if (next) {
+        notify(closed ? "Resolved. The approval case was closed too." : "Conversation resolved.");
+        if (hadCase) { try { if (document.getElementById("view-approvals") && document.getElementById("view-approvals").classList.contains("active")) renderApprovals(); } catch (_) {} }
+      } else notify("Conversation reopened.");
+    }
+  };
+})();
+
+</script>
+<style id="orderflow-r10">
+/* ===== Round 10: resolve button ===== */
+.chat-actions { display: flex; align-items: center; gap: 8px; }
+.of-resolve { --rc: #15803d; --rs: #e8f7ee; --rl: #b9e3c8;
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px;
+  border: 1px solid var(--rl); background: var(--rs); color: var(--rc); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .005em;
+  cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(21,128,61,.10);
+  transition: background .18s, border-color .18s, color .18s, box-shadow .18s, transform .15s; }
+:root[data-theme="dark"] .of-resolve { --rc: #6ee7a0; --rs: rgba(74,222,155,.12); --rl: rgba(74,222,155,.32); box-shadow: none; }
+.of-resolve .ico { width: 17px; height: 17px; flex: none; background: currentColor; }
+.of-resolve:hover:not(:disabled) { background: var(--rc); border-color: var(--rc); color: #fff; box-shadow: 0 6px 16px -6px rgba(21,128,61,.55); transform: translateY(-1px); }
+:root[data-theme="dark"] .of-resolve:hover:not(:disabled) { color: #052e1a; box-shadow: 0 6px 16px -6px rgba(74,222,155,.5); }
+.of-resolve:active:not(:disabled) { transform: translateY(0) scale(.97); }
+.of-resolve:focus-visible { outline: 2px solid var(--rc); outline-offset: 3px; }
+.of-resolve:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.of-resolve.is-busy { cursor: progress; }
+.of-resolve.is-busy .ico { animation: ofSpin .9s linear infinite; }
+@keyframes ofSpin { to { transform: rotate(360deg); } }
+/* resolved state: solid, reads "Reopen" on hover */
+.of-resolve.is-resolved { background: var(--rc); border-color: var(--rc); color: #fff; box-shadow: 0 4px 12px -5px rgba(21,128,61,.6); }
+:root[data-theme="dark"] .of-resolve.is-resolved { color: #052e1a; }
+.of-resolve.is-resolved:hover:not(:disabled) { background: transparent; color: var(--rc); border-color: var(--rl); box-shadow: none; }
+.of-resolve.is-resolved:hover:not(:disabled) .of-resolve-label { font-size: 0; }
+.of-resolve.is-resolved:hover:not(:disabled) .of-resolve-label::after { content: "Reopen"; font-size: 13px; }
+@media (max-width: 1499px) {
+  .of-resolve { padding: 0; width: 36px; justify-content: center; }
+  .of-resolve .of-resolve-label { display: none; }
+  .of-resolve.is-resolved:hover .of-resolve-label::after { content: none; }
+}
+@media (prefers-reduced-motion: reduce) { .of-resolve, .of-resolve .ico { transition: none; animation: none !important; } }
+.convo-tag.is-resolved { color: var(--ok-ink, #15803d); font-weight: 600; }
+.convo-tag.is-resolved::before { content: "✓ "; }
+:root[data-theme="dark"] .convo-tag.is-resolved { color: #6ee7a0; }
+#mark-read-btn { width: 36px; height: 36px; border-radius: 50%; }
+
+/* ===== Round 10: channel logos next to text ===== */
+.ofx-chbadge { box-shadow: none !important; padding: 3px 12px 3px 8px !important; gap: 7px !important; min-height: 28px !important; }
+.ofx-chbadge .of-list-channel-logo { width: 18px !important; height: 18px !important; flex: 0 0 18px !important; }
+#selected-channel.of-header-platform { display: inline-flex !important; align-items: center; gap: 7px !important; margin-top: 5px !important; }
+.of-header-platform-logo { width: 19px !important; height: 19px !important; flex: 0 0 19px !important; }
+.convo-identity { align-items: center; }
+.convo-identity .of-list-channel-logo { width: 20px !important; height: 20px !important; flex: 0 0 20px !important; }
+.aq-sub { display: flex; align-items: center; gap: 7px; }
+.aq-sub .of-list-channel-logo { width: 19px !important; height: 19px !important; flex: 0 0 19px !important; }
+/* Gmail's M sits small inside its box: scale it up optically so it matches the others */
+.of-list-channel-logo.gmail, .of-header-platform-logo.gmail { background-size: 118% !important; background-position: center 54% !important; }
+.ofx-chf .of-list-channel-logo.gmail { background-size: 118% !important; }
 
 </style>
 </body>
