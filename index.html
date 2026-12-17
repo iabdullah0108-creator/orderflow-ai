@@ -9281,7 +9281,7 @@ button.btn-approve {
           <div class="chat-panel">
             <div class="chat-header">
               <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp</small></div></div>
-              <div class="chat-actions"><button class="icon-btn" id="mark-read-btn" title="Mark as read" aria-label="Mark as read"><span class="ico ico-check"></span></button><button class="of-resolve" id="resolve-btn" type="button" title="Resolve this conversation" aria-label="Resolve conversation"><span class="ico ico-checks" aria-hidden="true"></span><span class="of-resolve-label">Resolve</span></button></div>
+              <div class="chat-actions"><button class="of-approve" id="quick-approve-btn" type="button" title="Approve and send the draft reply right now" aria-label="Approve and send reply"><span class="ico ico-check" aria-hidden="true"></span><span class="of-approve-label">Approve</span></button><button class="of-resolve" id="resolve-btn" type="button" title="Resolve this conversation" aria-label="Resolve conversation"><span class="ico ico-checks" aria-hidden="true"></span><span class="of-resolve-label">Resolve</span></button></div>
             </div>
             <div class="messages" id="messages"><div class="empty-state">Choose a conversation to view messages.</div></div>
             <div class="composer">
@@ -10447,7 +10447,7 @@ async function loadLiveConversations() {
     const [result, approvalResult, approvedResult, prefetchedMessages] = await Promise.all([
       window.OrderFlowPersistentInbox.loadPersistentConversations({ limit: window.__ofConvLimit || 25 }),
       window.OrderFlowPersistentInbox.loadApprovals(),
-      window.OrderFlowPersistentInbox.loadApprovals("approved"),
+      Promise.all([window.OrderFlowPersistentInbox.loadApprovals("approved"), window.OrderFlowPersistentInbox.loadApprovals("resolved").catch(() => ({ approvals: [] }))]).then(([a, b]) => ({ ...a, approvals: [...(a.approvals || []), ...(b.approvals || [])] })),
       previousSelectedId
         ? window.OrderFlowPersistentInbox.loadPersistentMessages(previousSelectedId).catch(() => null)
         : null
@@ -14627,16 +14627,7 @@ $("escalate-btn").addEventListener("click", async () => {
   }
 });
 
-$("mark-read-btn").addEventListener("click",() => {
-  const c = selectedConversation();
-  if (!c) return;
-  c.unread = false;
-  c.unread_count = 0;
-  if (typeof c.id === "string") window.ofMarkConversationRead?.(c.id);
-  renderInbox();
-  updateCounts();
-  notify("Marked as read.");
-});
+$("quick-approve-btn").addEventListener("click",() => { window.ofQuickApprove && window.ofQuickApprove(); });
 
 $("resolve-btn").addEventListener("click",() => { window.ofToggleResolve && window.ofToggleResolve(); });
 
@@ -23272,7 +23263,7 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 <script id="orderflow-r10-js">
 (function () {
   "use strict";
-  var busy = false;
+  var busy = false, qBusy = false;
   function setLabel(btn, text) { var l = btn.querySelector(".of-resolve-label"); if (l) l.textContent = text; }
 
   window.ofSyncResolveBtn = function (c) {
@@ -23286,6 +23277,7 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
     setLabel(btn, busy ? (resolved ? "Resolving…" : "Reopening…") : label);
     btn.title = resolved ? "Resolved. Click to reopen this conversation." : (c && c.review ? "Resolve now and close its approval case" : "Mark this conversation as resolved");
     btn.setAttribute("aria-label", resolved ? "Reopen conversation" : "Resolve conversation");
+    var q = document.getElementById("quick-approve-btn"); if (q) { q.disabled = !c || resolved || qBusy; q.title = resolved ? "Reopen the conversation to reply" : "Approve and send the draft reply right now"; }
   };
 
   async function token() {
@@ -23336,6 +23328,55 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
       } else notify("Conversation reopened.");
     }
   };
+
+  /* ---------- quick approve (single tick) ---------- */
+  function latestInboundId(c) {
+    var m = (c.messages || []).slice().reverse().find(function (x) { return x.direction === "inbound" || x.from === "customer"; });
+    return m && m.id;
+  }
+  window.ofQuickApprove = async function () {
+    if (qBusy) return;
+    var c = selectedConversation(); if (!c) return;
+    if (c.resolved) { notify("Reopen this conversation before replying."); return; }
+    var input = document.getElementById("reply-draft");
+    var text = (input && input.value || "").trim();
+    if (!text) { notify("Generate or write a draft first."); if (input) input.focus(); return; }
+    if (typeof c.id !== "string" || !["gmail", "instagram", "whatsapp"].includes(c.channel)) { notify("Quick approve is available for live Gmail, WhatsApp and Instagram conversations."); return; }
+    var sendBtn = document.getElementById("approve-send-btn");
+    var needsReview = !!(c.review || c.approvalId || (sendBtn && sendBtn.disabled));
+    var preview = text.replace(/\s+/g, " "); if (preview.length > 140) preview = preview.slice(0, 140) + "\u2026";
+    var ok = await window.ofConfirm({
+      title: "Approve and send this reply?",
+      message: "\u201c" + preview + "\u201d will be sent to " + c.name + " now." + (needsReview ? " This approves the case on the spot, so it won\u2019t go to the Approval Queue." : ""),
+      confirmText: "Approve & send"
+    });
+    if (!ok) return;
+    var btn = document.getElementById("quick-approve-btn");
+    qBusy = true; if (btn) { btn.classList.add("is-busy"); btn.disabled = true; }
+    try {
+      if (needsReview) {
+        var t = await token(); if (!t) throw new Error("You are signed out. Please sign in again.");
+        var r = await fetch("/api/inbox/conversations/" + encodeURIComponent(c.id) + "/status", {
+          method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ status: "reviewed" })
+        });
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok || d.success === false) throw new Error(d.error || "Could not approve the case.");
+        var mid = latestInboundId(c);
+        if (mid) c.approvedReviewMessageIds = (c.approvedReviewMessageIds || []).concat(mid);
+        c.review = false; c.approvalId = null;
+        (c.messages || []).forEach(function (m) { if (m.direction === "inbound" || m.from === "customer") m.requires_review = false; });
+        renderSelected(); renderInbox();
+      }
+    } catch (e) {
+      notify("Could not approve: " + e.message);
+      qBusy = false; if (btn) { btn.classList.remove("is-busy"); btn.disabled = false; }
+      return;
+    }
+    qBusy = false; if (btn) { btn.classList.remove("is-busy"); btn.disabled = false; }
+    var sb = document.getElementById("approve-send-btn");
+    if (sb && !sb.disabled) sb.click(); else notify("Approved, but the reply could not be sent. Try Approve draft.");
+    setTimeout(function () { try { updateCounts(); } catch (_) {} }, 1500);
+  };
 })();
 
 </script>
@@ -23374,18 +23415,22 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 :root[data-theme="dark"] .convo-tag.is-resolved { color: #6ee7a0; }
 #mark-read-btn { width: 36px; height: 36px; border-radius: 50%; }
 
-/* ===== Round 10: channel logos next to text ===== */
-.ofx-chbadge { box-shadow: none !important; padding: 3px 12px 3px 8px !important; gap: 7px !important; min-height: 28px !important; }
-.ofx-chbadge .of-list-channel-logo { width: 18px !important; height: 18px !important; flex: 0 0 18px !important; }
-#selected-channel.of-header-platform { display: inline-flex !important; align-items: center; gap: 7px !important; margin-top: 5px !important; }
-.of-header-platform-logo { width: 19px !important; height: 19px !important; flex: 0 0 19px !important; }
-.convo-identity { align-items: center; }
-.convo-identity .of-list-channel-logo { width: 20px !important; height: 20px !important; flex: 0 0 20px !important; }
-.aq-sub { display: flex; align-items: center; gap: 7px; }
-.aq-sub .of-list-channel-logo { width: 19px !important; height: 19px !important; flex: 0 0 19px !important; }
-/* Gmail's M sits small inside its box: scale it up optically so it matches the others */
-.of-list-channel-logo.gmail, .of-header-platform-logo.gmail { background-size: 118% !important; background-position: center 54% !important; }
-.ofx-chf .of-list-channel-logo.gmail { background-size: 118% !important; }
+/* ===== Quick approve (single tick) ===== */
+.of-approve { --ac: var(--accent); --as: var(--accent-soft); --al: color-mix(in srgb, var(--accent) 35%, var(--border));
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px;
+  border: 1px solid var(--al); background: var(--as); color: var(--accent-ink, var(--accent)); font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: background .18s, border-color .18s, color .18s, box-shadow .18s, transform .15s; }
+.of-approve .ico { width: 17px; height: 17px; flex: none; background: currentColor; }
+.of-approve:hover:not(:disabled) { background: var(--ac); border-color: var(--ac); color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ac) 70%, transparent); transform: translateY(-1px); }
+:root[data-theme="dark"] .of-approve:hover:not(:disabled) { color: #0b1020; }
+.of-approve:active:not(:disabled) { transform: scale(.97); }
+.of-approve:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
+.of-approve:disabled { opacity: .5; cursor: not-allowed; }
+.of-approve.is-busy { cursor: progress; } .of-approve.is-busy .ico { animation: ofSpin .9s linear infinite; }
+@media (max-width: 1499px) {
+  .of-approve { padding: 0; width: 36px; justify-content: center; }
+  .of-approve .of-approve-label { display: none; }
+}
 
 </style>
 </body>
