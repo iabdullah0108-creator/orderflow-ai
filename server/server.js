@@ -7034,8 +7034,8 @@ app.post("/api/inbox/conversations/:conversationId/status", authenticateUser, as
   if (!workspace) return;
 
   const status = inboxText(req.body?.status, 20);
-  if (!["resolved", "open"].includes(status)) {
-    return res.status(400).json({ success: false, error: "Status must be resolved or open." });
+  if (!["resolved", "open", "reviewed"].includes(status)) {
+    return res.status(400).json({ success: false, error: "Status must be resolved, open or reviewed." });
   }
 
   try {
@@ -7051,7 +7051,7 @@ app.post("/api/inbox/conversations/:conversationId/status", authenticateUser, as
       return res.status(404).json({ success: false, error: "Conversation not found." });
     }
 
-    const updates = { status };
+    const updates = status === "reviewed" ? { unread_count: 0 } : { status };
     if (status === "resolved") updates.unread_count = 0;
 
     const { error: updateError } = await supabase
@@ -7062,16 +7062,29 @@ app.post("/api/inbox/conversations/:conversationId/status", authenticateUser, as
 
     if (updateError) throw updateError;
 
+    // A person has now handled this conversation, so the customer messages
+    // no longer block replying. (Also what makes a reopened case repliable.)
+    const { error: clearError } = await supabase
+      .from("inbox_messages")
+      .update({ requires_review: false })
+      .eq("workspace_id", workspace.id)
+      .eq("conversation_id", conversation.id)
+      .eq("direction", "inbound")
+      .eq("requires_review", true);
+
+    if (clearError) console.warn("Could not clear review flags:", clearError.message);
+
     let closedApprovals = [];
-    if (status === "resolved") {
+    if (status === "resolved" || status === "reviewed") {
       const now = new Date().toISOString();
+      const reviewed = status === "reviewed";
       const { data: closed, error: approvalError } = await supabase
         .from("approval_cases")
         .update({
-          status: "resolved",
+          status: reviewed ? "approved" : "resolved",
           reviewer_id: req.user.id,
-          reviewer_note: "Resolved from Smart Inbox",
-          resolved_at: now,
+          reviewer_note: reviewed ? "Approved on the spot from Smart Inbox" : "Resolved from Smart Inbox",
+          ...(reviewed ? { reviewed_at: now } : { resolved_at: now }),
           updated_at: now
         })
         .eq("workspace_id", workspace.id)
