@@ -7027,6 +7027,72 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
 });
 
 // Mark a conversation as read (clears its unread counter) for this workspace.
+// Resolve or reopen a conversation. Resolving also closes any open approval
+// cases for it, so a conversation can be dealt with straight from the inbox.
+app.post("/api/inbox/conversations/:conversationId/status", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+
+  const status = inboxText(req.body?.status, 20);
+  if (!["resolved", "open"].includes(status)) {
+    return res.status(400).json({ success: false, error: "Status must be resolved or open." });
+  }
+
+  try {
+    const { data: conversation, error: lookupError } = await supabase
+      .from("inbox_conversations")
+      .select("id, status")
+      .eq("id", req.params.conversationId)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+    if (!conversation) {
+      return res.status(404).json({ success: false, error: "Conversation not found." });
+    }
+
+    const updates = { status };
+    if (status === "resolved") updates.unread_count = 0;
+
+    const { error: updateError } = await supabase
+      .from("inbox_conversations")
+      .update(updates)
+      .eq("id", conversation.id)
+      .eq("workspace_id", workspace.id);
+
+    if (updateError) throw updateError;
+
+    let closedApprovals = [];
+    if (status === "resolved") {
+      const now = new Date().toISOString();
+      const { data: closed, error: approvalError } = await supabase
+        .from("approval_cases")
+        .update({
+          status: "resolved",
+          reviewer_id: req.user.id,
+          reviewer_note: "Resolved from Smart Inbox",
+          resolved_at: now,
+          updated_at: now
+        })
+        .eq("workspace_id", workspace.id)
+        .eq("conversation_id", conversation.id)
+        .in("status", ["pending", "in_review"])
+        .select("id");
+
+      if (approvalError) {
+        console.error("Closing approval cases failed:", approvalError.message);
+      } else {
+        closedApprovals = (closed || []).map(row => row.id);
+      }
+    }
+
+    return res.json({ success: true, status, closed_approvals: closedApprovals });
+  } catch (error) {
+    console.error("Conversation status update failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not update the conversation." });
+  }
+});
+
 app.post("/api/inbox/conversations/:conversationId/read", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
   if (!workspace) return;
