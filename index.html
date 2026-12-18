@@ -19105,15 +19105,19 @@ await selectLiveConversation(selectedLive);
 
     pendingLiveOrderDraft = data.draft;
 
-    openLiveOrderReview(pendingLiveOrderDraft);
-
     var __missing = 0;
     try { __missing = window.ofDraftMissingInfoReply(data.draft, activeConversationId); } catch (_) {}
-    notifyUser(
-      __missing
-        ? "Some order details are missing. A reply asking for them is drafted in the inbox - review and send it."
-        : "Order extracted successfully. Next, we'll open the editable review form."
-    );
+    if (__missing > 0) {
+      pendingLiveOrderDraft = null;
+      notifyUser("Order details are incomplete, so no form was opened. A reply asking the customer for the missing details is drafted in the inbox. Review and send it.");
+    } else if (__missing === -1) {
+      pendingLiveOrderDraft = null;
+      notifyUser("Order details are incomplete. Your current draft was kept; ask the customer for the missing details first.");
+    } else {
+      openLiveOrderReview(pendingLiveOrderDraft);
+      notifyUser("Order extracted successfully. Review the details before saving.");
+    }
+    
   } catch (e) {
     pendingLiveOrderDraft = null;
     notifyUser("Could not extract order: " + e.message);
@@ -23653,16 +23657,17 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 </style>
 <style id="of-r12-css">
 /* ---- Round 12: confidence meter, analyze button, amber Needs review ---- */
-:root{--cf-a:#e5484d;--cf-b:#f59e0b;--cf-c:#eab308;--cf-d:#22a06b;--cf-track:rgba(15,23,42,.08);--rv-bg:rgba(245,158,11,.14);--rv-bd:rgba(217,119,6,.38);--rv-tx:#b45309;--rv-dot:#f59e0b}
-:root[data-theme="dark"]{--cf-a:#ff7a7f;--cf-b:#ffb454;--cf-c:#f2d15b;--cf-d:#5fdca8;--cf-track:rgba(255,255,255,.09);--rv-bg:rgba(251,191,90,.14);--rv-bd:rgba(251,191,90,.36);--rv-tx:#fbbf5a;--rv-dot:#fbbf5a}
+:root{--cf-a:#9bb8ff;--cf-b:#4f7cff;--cf-c:#2448d8;--cf-d:#2448d8;--cf-track:rgba(15,23,42,.08);--rv-bg:rgba(245,158,11,.14);--rv-bd:rgba(217,119,6,.38);--rv-tx:#b45309;--rv-dot:#f59e0b}
+:root[data-theme="dark"]{--cf-a:#3f56b8;--cf-b:#7088ff;--cf-c:#b9c8ff;--cf-d:#b9c8ff;--cf-track:rgba(255,255,255,.09);--rv-bg:rgba(251,191,90,.14);--rv-bd:rgba(251,191,90,.36);--rv-tx:#fbbf5a;--rv-dot:#fbbf5a}
 .of-cf{margin:-2px 0 10px}
 .of-cf-track{position:relative;height:8px;border-radius:99px;background:var(--cf-track);overflow:hidden}
-.of-cf-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cf-a),var(--cf-b) 38%,var(--cf-c) 62%,var(--cf-d));background-size:var(--cf-w,100%) 100%;background-repeat:no-repeat;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.of-cf-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cf-a),var(--cf-b) 55%,var(--cf-c));background-size:var(--cf-w,100%) 100%;background-repeat:no-repeat;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .of-cf-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:ofCfSheen 2.8s ease-in-out 1s infinite}
 @keyframes ofCfSheen{to{transform:translateX(100%)}}
 .of-cf-meta{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
 .of-cf-meta b{font-weight:700}
-.of-cf[data-band="low"] .of-cf-meta b{color:var(--cf-a)}.of-cf[data-band="mid"] .of-cf-meta b{color:var(--cf-b)}.of-cf[data-band="good"] .of-cf-meta b{color:var(--cf-c)}.of-cf[data-band="high"] .of-cf-meta b{color:var(--cf-d)}
+.of-cf .of-cf-meta b{color:var(--cf-b)}
+:root[data-theme="dark"] .of-cf .of-cf-meta b{color:var(--cf-c)}
 .of-cf.is-empty .of-cf-fill{width:0!important}.of-cf.is-empty .of-cf-fill::after{display:none}
 @media (prefers-reduced-motion:reduce){.of-cf-fill::after{animation:none}.of-cf-fill{transition:none}}
 .of-analyze{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;padding:9px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),color-mix(in srgb,var(--accent) 7%,var(--surface)));color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s,border-color .2s}
@@ -23681,6 +23686,36 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 .ofx-filters .filter-chip[data-filter="review"].active{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#3b2a05;border-color:transparent;box-shadow:0 6px 14px -6px rgba(245,158,11,.75)}
 .ofx-filters .filter-chip[data-filter="review"].active .ofx-n{background:rgba(59,42,5,.18);color:#3b2a05}
 :root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"].active{background:linear-gradient(180deg,#fcd27a,#f5a524)}
+
+/* ---- Review extracted order dialog ---- */
+#live-order-review-dialog{position:fixed!important;inset:0!important;margin:auto!important;height:fit-content!important;overflow:hidden!important;max-height:min(90vh,780px)!important;width:min(680px,calc(100vw - 28px))!important;max-width:680px!important;padding:0!important;border-radius:22px!important;overflow:hidden;background:var(--surface)!important;box-shadow:0 30px 80px -20px rgba(15,23,42,.45)!important;display:flex;flex-direction:column}
+#live-order-review-dialog[open]{animation:ofDlgIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes ofDlgIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+#live-order-review-dialog::backdrop{background:rgba(10,14,26,.55);backdrop-filter:blur(4px)}
+#live-order-review-dialog>h2{margin:0;padding:22px 26px 4px;font-size:19px;letter-spacing:-.015em}
+#live-order-review-dialog>.subtitle{margin:0;padding:0 26px 14px;font-size:13px;border-bottom:1px solid var(--border)}
+#live-order-review-form{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;padding:16px 26px 8px;overflow:auto;flex:1 1 auto;min-height:0}
+#live-order-review-form>*{order:2}
+#live-order-review-form>label:nth-of-type(4){order:1;grid-column:1/-1}
+#live-order-review-form>label:nth-of-type(1),#live-order-review-form>label:nth-of-type(2),#live-order-review-form>label:nth-of-type(3),#live-order-review-form>label:nth-of-type(5){order:0;grid-column:auto}
+#live-order-review-form>*{grid-column:1/-1}
+#live-order-review-form label{display:block;margin:10px 0 0!important;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#live-order-review-form input{width:100%;margin-top:6px!important;padding:10px 12px!important;border-radius:10px;border:1px solid var(--border);background:var(--surface2,var(--bg));color:var(--text);font:inherit;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;transition:border-color .15s,box-shadow .15s,background .15s}
+#live-order-review-form input:focus{outline:none;border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 4px var(--accent-soft)}
+#live-order-review-form h3{margin:20px 0 0!important;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#live-order-review-form>div{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding:14px 16px 16px!important;margin-top:10px!important;border-radius:14px!important;border:1px solid var(--border)!important;background:color-mix(in srgb,var(--accent) 3%,var(--surface))}
+#live-order-review-form>div>strong{grid-column:1/-1;font-size:13px;color:var(--accent)}
+#live-order-review-form>div>label:nth-of-type(1){grid-column:1/-1}
+#live-order-review-form .form-error,#live-order-review-form .form-warning,#live-order-review-form .form-success{margin:12px 0 0;padding:10px 13px;border-radius:12px;font-size:12.5px}
+#live-order-review-form .form-error:not([hidden]){background:var(--red-soft);color:var(--red)}
+#live-order-review-form .form-warning{background:var(--surface2,var(--bg));color:var(--muted)}
+#live-order-review-form .form-success{background:var(--green-soft);color:var(--green)}
+#live-order-review-dialog .modal-actions{flex:none;display:flex;justify-content:flex-end;gap:10px;padding:14px 26px 20px;border-top:1px solid var(--border);margin:0}
+@media(max-width:560px){#live-order-review-form{grid-template-columns:1fr}#live-order-review-form>label:nth-of-type(n){grid-column:1/-1}#live-order-review-form>div{grid-template-columns:1fr}}
+#live-order-review-dialog>.subtitle{max-width:none!important;width:auto}
+#live-order-review-dialog .modal-actions{align-items:center;min-height:0;height:auto}
+#live-order-review-dialog .modal-actions .btn{margin:0!important;height:40px;padding:0 18px;flex:none}
+#live-order-review-dialog .modal-actions{margin:0!important;padding:14px 26px 18px!important;border-radius:0!important}
 </style>
 <script id="of-r12-js">
 (function(){
@@ -23774,7 +23809,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var input = document.getElementById("reply-draft");
   if (!input) return false;
   var existing = (input.value || "").trim();
-  if (existing && !window.confirm("Replace the current draft with a request for the missing order details?")) return false;
+  if (existing && !window.confirm("Order details are incomplete. Replace the current draft with a message asking the customer for them?")) return -1;
   input.value = body;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   return asks.length;
@@ -24047,7 +24082,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 .lp-tabs button { border-radius: 8px; }
 .lp-try { background: var(--lp-card); border-radius: 22px; }
 .lp-meter { height: 8px; background: color-mix(in srgb, var(--text) 9%, transparent); }
-.lp-meter i { background: linear-gradient(90deg, #e5484d, #f59e0b 40%, #eab308 62%, #22a06b); background-size: calc(10000% / var(--wn, 96)) 100%; background-repeat: no-repeat; }
+.lp-meter i { background: linear-gradient(90deg, #9bb8ff, #4f7cff 55%, #2448d8); background-size: calc(10000% / var(--wn, 96)) 100%; background-repeat: no-repeat; }
 .lp-final-in { background: color-mix(in srgb, var(--lp-a) 92%, #000); border-radius: 24px; }
 .lp-final h2 { font-weight: 500; }
 .lp-faq details { border-radius: 14px; }
@@ -24080,6 +24115,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 .lp-cinput i { width: 28px; height: 28px; border-radius: 8px; background: var(--lp-a); color: #fff; display: grid; place-items: center; } .lp-cinput svg { width: 15px; height: 15px; }
 @media (max-width: 980px) { .lp-asst { grid-template-columns: 1fr; } .lp-cbody { min-height: 380px; } }
 @media (max-width: 640px) { .lp-asst { padding: 18px; border-radius: 20px; } .lp-head { text-align: left; } }
+:root[data-theme="dark"] .lp-meter i{background-image:linear-gradient(90deg,#3f56b8,#7088ff 55%,#b9c8ff)}
 
 </style>
 <script id="orderflow-landing-js">
