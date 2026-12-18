@@ -14691,7 +14691,8 @@ $("extract-order-btn").addEventListener("click", async () => {
 
 
 
-$("approve-send-btn").addEventListener("click", async () => {
+$("approve-send-btn").addEventListener("click", async (ev) => {
+  ev.stopPropagation();
   const c = selectedConversation();
   const input = $("reply-draft");
   const button = $("approve-send-btn");
@@ -23659,15 +23660,11 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 /* ---- Round 12: confidence meter, analyze button, amber Needs review ---- */
 :root{--cf-a:#9bb8ff;--cf-b:#4f7cff;--cf-c:#2448d8;--cf-d:#2448d8;--cf-track:rgba(15,23,42,.08);--rv-bg:rgba(245,158,11,.14);--rv-bd:rgba(217,119,6,.38);--rv-tx:#b45309;--rv-dot:#f59e0b}
 :root[data-theme="dark"]{--cf-a:#3f56b8;--cf-b:#7088ff;--cf-c:#b9c8ff;--cf-d:#b9c8ff;--cf-track:rgba(255,255,255,.09);--rv-bg:rgba(251,191,90,.14);--rv-bd:rgba(251,191,90,.36);--rv-tx:#fbbf5a;--rv-dot:#fbbf5a}
-.of-cf{margin:-2px 0 10px}
-.of-cf-track{position:relative;height:8px;border-radius:99px;background:var(--cf-track);overflow:hidden}
+.detail-row .of-cf{flex:1 1 auto;min-width:36px;margin:0 12px 0 16px;display:block}
+.of-cf-track{position:relative;display:block;height:7px;border-radius:99px;background:var(--cf-track);overflow:hidden}
 .of-cf-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cf-a),var(--cf-b) 55%,var(--cf-c));background-size:var(--cf-w,100%) 100%;background-repeat:no-repeat;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .of-cf-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:ofCfSheen 2.8s ease-in-out 1s infinite}
 @keyframes ofCfSheen{to{transform:translateX(100%)}}
-.of-cf-meta{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
-.of-cf-meta b{font-weight:700}
-.of-cf .of-cf-meta b{color:var(--cf-b)}
-:root[data-theme="dark"] .of-cf .of-cf-meta b{color:var(--cf-c)}
 .of-cf.is-empty .of-cf-fill{width:0!important}.of-cf.is-empty .of-cf-fill::after{display:none}
 @media (prefers-reduced-motion:reduce){.of-cf-fill::after{animation:none}.of-cf-fill{transition:none}}
 .of-analyze{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;padding:9px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),color-mix(in srgb,var(--accent) 7%,var(--surface)));color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s,border-color .2s}
@@ -23716,6 +23713,11 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 #live-order-review-dialog .modal-actions{align-items:center;min-height:0;height:auto}
 #live-order-review-dialog .modal-actions .btn{margin:0!important;height:40px;padding:0 18px;flex:none}
 #live-order-review-dialog .modal-actions{margin:0!important;padding:14px 26px 18px!important;border-radius:0!important}
+
+/* brand mark = marketing page mark */
+:root{--ico-flow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M4 12h16M4 17h8'/%3E%3Ccircle cx='18' cy='7' r='2' fill='black'/%3E%3Ccircle cx='14' cy='17' r='2' fill='black'/%3E%3C/svg%3E");
+--ico-flow-light:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M4 12h16M4 17h8'/%3E%3Ccircle cx='18' cy='7' r='2' fill='white'/%3E%3Ccircle cx='14' cy='17' r='2' fill='white'/%3E%3C/svg%3E")}
+.brand-icon{border-radius:10px!important}
 </style>
 <script id="of-r12-js">
 (function(){
@@ -23723,13 +23725,13 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
   var SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15z"/></svg>';
   function esc(){return document.getElementById("detail-confidence");}
   function ensureBar(){
-    var row=esc(); if(!row) return null; row=row.closest(".detail-row");
+    var badge=esc(); if(!badge) return null; var row=badge.closest(".detail-row");
     var bar=document.getElementById("of-cf");
     if(!bar){
-      bar=document.createElement("div"); bar.id="of-cf"; bar.className="of-cf is-empty";
-      bar.innerHTML='<div class="of-cf-track" role="progressbar" aria-label="AI confidence" aria-valuemin="0" aria-valuemax="100"><div class="of-cf-fill"></div></div><div class="of-cf-meta"><span>Low</span><b></b><span>High</span></div>';
-      row.parentNode.insertBefore(bar,row.nextSibling);
+      bar=document.createElement("span"); bar.id="of-cf"; bar.className="of-cf is-empty";
+      bar.innerHTML='<span class="of-cf-track" role="progressbar" aria-label="AI confidence" aria-valuemin="0" aria-valuemax="100"><span class="of-cf-fill"></span></span><b hidden></b>';
     }
+    if(bar.parentNode!==row) row.insertBefore(bar,badge);
     return bar;
   }
   function ensureBtn(){
@@ -23752,7 +23754,7 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
       bar.dataset.band=!has?"":p<40?"low":p<65?"mid":p<85?"good":"high";
       fill.style.setProperty("--cf-w",p>0?(10000/p)+"%":"100%");
       fill.style.width=p+"%"; tr.setAttribute("aria-valuenow",String(p));
-      bar.querySelector("b").textContent=has?(p<40?"Low confidence":p<65?"Moderate":p<85?"Good":"Very high"):(pct||"Pending");
+      bar.title=has?(p+"% confidence"):"Not scored yet";
     }
     var btn=ensureBtn(); if(btn){
       var show=!!(c&&msg&&!msg.ai_intent&&msg.ai_processing_status!=="processing"&&typeof c.id==="string"&&["gmail","instagram","whatsapp"].includes(c.channel));
@@ -23794,12 +23796,15 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   (draft.missing_information || []).forEach(function (m) {
     m = String(m || "").trim().replace(/[.\s]+$/, "");
     if (!m) return;
+    m = m.replace(/_/g, " ");
+    if (/^(customer\s*)?name$/i.test(m) || /^e-?mail( address)?$/i.test(m) || /\bemail\b/i.test(m)) return;
     if (/address|phone|contact number|full name|customer name|^name$/i.test(m) && /address|phone|name/i.test(seen)) return;
     var q = m.charAt(0).toUpperCase() + m.slice(1);
     if (asks.every(function (a) { return a.toLowerCase() !== q.toLowerCase(); })) asks.push(q);
   });
   if (!asks.length) return false;
-  var first = String(c.name || draft.customer_name || "").trim().split(/\s+/)[0];
+  var first = String(draft.customer_name || c.name || "").trim().split(/\s+/)[0].replace(/^@+/, "");
+  if (/^@|\d{5,}/.test(String(c.name || "")) && !draft.customer_name) first = "";
   var email = c.channel === "gmail";
   var body = (first ? "Hi " + first + "," : "Hi,") + "\n\n" +
     "Thank you for your order! To get it confirmed, could you please share the following details?\n\n" +
