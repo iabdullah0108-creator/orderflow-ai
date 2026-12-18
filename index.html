@@ -12,7 +12,7 @@
 html.of-boot .app { visibility: hidden; }
 html.of-signedout .app { display: none !important; }
 html.of-signedout body { overflow: hidden; }
-html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
+html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(#of-landing):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
 #of-splash { position: fixed; inset: 0; z-index: 100000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: #f5f7fb; color: #182230; transition: opacity .28s ease, visibility .28s; }
 html[data-theme="dark"] #of-splash { background: #0b0d12; color: #e9ecf3; }
@@ -8929,6 +8929,186 @@ button.btn-approve {
 
 
 
+
+<div id="of-landing" class="lp" hidden>
+  <div class="lp-bg" aria-hidden="true"><i class="lp-orb o1"></i><i class="lp-orb o2"></i><i class="lp-orb o3"></i><i class="lp-grid"></i></div>
+
+  <header class="lp-nav" id="lp-nav">
+    <div class="lp-wrap lp-nav-in">
+      <a class="lp-brand" href="#lp-top" data-lp-scroll="lp-top" aria-label="OrderFlow AI home">
+        <span class="lp-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h16M4 17h8"/><circle cx="18" cy="7" r="2" fill="currentColor"/><circle cx="14" cy="17" r="2" fill="currentColor"/></svg></span>
+        <span class="lp-brand-name">OrderFlow <b>AI</b></span>
+      </a>
+      <nav class="lp-links" aria-label="Sections">
+        <a href="#lp-features" data-lp-scroll="lp-features">Features</a>
+        <a href="#lp-how" data-lp-scroll="lp-how">How it works</a>
+        <a href="#lp-try" data-lp-scroll="lp-try">Try it</a>
+        <a href="#lp-faq" data-lp-scroll="lp-faq">FAQ</a>
+      </nav>
+      <div class="lp-nav-cta">
+        <button class="lp-icon" id="lp-theme" type="button" aria-label="Toggle dark mode" title="Toggle theme"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+        <button class="lp-btn lp-ghost" type="button" data-lp-auth="signin">Sign in</button>
+        <button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Get started<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="lp-top">
+    <!-- HERO -->
+    <section class="lp-hero lp-wrap">
+      <div class="lp-hero-copy">
+        <span class="lp-eyebrow lp-in"><i></i> AI inbox for businesses that sell on chat</span>
+        <h1 class="lp-in" style="--d:.05s">Every customer message,<br><span class="lp-grad">turned into a confirmed order.</span></h1>
+        <p class="lp-lead lp-in" style="--d:.12s">OrderFlow AI reads Gmail, WhatsApp, Instagram and Outlook in one smart inbox, drafts the reply, pulls out the order, and waits for your approval before anything is sent.</p>
+        <div class="lp-cta lp-in" style="--d:.2s">
+          <button class="lp-btn lp-primary lp-lg" type="button" data-lp-auth="signup">Start free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <button class="lp-btn lp-soft lp-lg" type="button" data-lp-scroll="lp-try"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>See the AI think</button>
+        </div>
+        <ul class="lp-trust lp-in" style="--d:.28s">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>You approve every send</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works with the apps you use</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Set up in minutes</li>
+        </ul>
+      </div>
+
+      <div class="lp-hero-art lp-in" style="--d:.15s" aria-hidden="true">
+        <div class="lp-float f1"><span class="dot ok"></span>Human approved</div>
+        <div class="lp-float f2"><b>Order #1042</b> created</div>
+        <div class="lp-float f3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI drafted a reply</div>
+
+        <div class="lp-window" id="lp-demo">
+          <div class="lp-wbar"><i></i><i></i><i></i><span>Smart Inbox</span></div>
+          <div class="lp-wbody">
+            <aside class="lp-wlist">
+              <div class="lp-row on"><span class="av">SA</span><div><b>Sarah Ahmed</b><small>2 black shirts, size M…</small></div><span class="lp-logo of-list-channel-logo whatsapp"></span></div>
+              <div class="lp-row"><span class="av b">HK</span><div><b>Hamza Khan</b><small>Is the cap in stock?</small></div><span class="lp-logo of-list-channel-logo instagram"></span></div>
+              <div class="lp-row"><span class="av c">UA</span><div><b>Usman Ali</b><small>Invoice for order 1038</small></div><span class="lp-logo of-list-channel-logo gmail"></span></div>
+              <div class="lp-row"><span class="av d">MN</span><div><b>Mariam Noor</b><small>Delivery update please</small></div><span class="lp-logo of-list-channel-logo outlook"></span></div>
+            </aside>
+            <section class="lp-wchat">
+              <div class="lp-msg cust s1"><p>Hi! I want 2 black shirts, size M. Deliver to 12 Garden Rd please 🙏</p><small>Sarah · 9:41 AM</small></div>
+              <div class="lp-think s2"><span class="lp-spin"></span>Reading intent &amp; order details…</div>
+              <div class="lp-order s3">
+                <div class="oh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Order detected<em>98% match</em></div>
+                <div class="or"><span>2 × Classic T-Shirt · Black · M</span><b>$30.00</b></div>
+                <div class="or"><span>Delivery · 12 Garden Rd</span><b>Tomorrow</b></div>
+              </div>
+              <div class="lp-msg biz s4"><p>Hi Sarah! Two black Classic T-Shirts in M are ready. We'll deliver to 12 Garden Rd tomorrow. Shall I confirm?</p><small>AI draft</small></div>
+              <div class="lp-actions s5"><span class="lp-pill">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div>
+              <div class="lp-sent s6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sent after your approval</div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHANNELS -->
+    <section class="lp-channels lp-wrap lp-reveal">
+      <p>One inbox for every place your customers already write to you</p>
+      <div class="lp-chan-row">
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo gmail"></span>Gmail</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo whatsapp"></span>WhatsApp</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo instagram"></span>Instagram</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo outlook"></span>Outlook</div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="lp-sec lp-wrap" id="lp-features">
+      <div class="lp-head lp-reveal"><span class="lp-kicker">Everything in one place</span><h2>Built for the way small businesses actually sell</h2><p>No more switching between five apps, copying addresses into spreadsheets, or wondering who replied. OrderFlow AI keeps the whole journey together.</p></div>
+      <div class="lp-bento">
+        <article class="lp-card span2 lp-reveal">
+          <div class="lp-ctext"><span class="lp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5.5 5h13l2.5 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z"/></svg></span><h3>A Smart Inbox that sorts itself</h3><p>Filter by channel, see who needs a human, and read WhatsApp formatting the way your customer wrote it. Resolve a chat in one tap.</p></div>
+          <div class="lp-vis vis-inbox"><span class="chip"><i class="of-list-channel-logo gmail lp-logo"></i>Gmail <b>12</b></span><span class="chip"><i class="of-list-channel-logo whatsapp lp-logo"></i>WhatsApp <b>9</b></span><span class="chip"><i class="of-list-channel-logo instagram lp-logo"></i>Instagram <b>6</b></span><span class="chip warn">Needs review <b>3</b></span></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.06s">
+          <span class="lp-ic ic2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></svg></span>
+          <h3>AI that reads the order</h3><p>Products, sizes, quantities and addresses are pulled out of messy chats and turned into a clean order draft.</p>
+          <div class="lp-vis vis-extract"><div class="ln"><i></i><i></i></div><div class="ln"><i></i><i class="s"></i></div><div class="tot"><span>Total</span><b>$30.00</b></div></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.1s">
+          <span class="lp-ic ic3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.4-3.1 8-8 9-4.9-1-8-4.6-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+          <h3>You stay in control</h3><p>Sensitive requests like refunds and complaints go to the Approval Queue. Nothing reaches a customer until you say so.</p>
+          <div class="lp-vis vis-approve"><span class="lp-pill">Approve</span><span class="lp-pill ghost">Reject</span><span class="lp-pill ghost">Escalate</span></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.14s">
+          <span class="lp-ic ic4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6M8 15h4"/></svg></span>
+          <h3>Replies that know your business</h3><p>Save your products, prices, delivery rules and FAQs once. Drafts use them so answers stay accurate and on-brand.</p>
+          <div class="lp-vis vis-know"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:84%"></i></div>
+        </article>
+        <article class="lp-card span2 lp-reveal" style="--d:.18s">
+          <div class="lp-ctext"><span class="lp-ic ic5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>Orders, invoices and analytics, included</h3><p>Track every order from first message to paid invoice, see what your customers ask for most, and know exactly how much your team has handled.</p></div>
+          <div class="lp-vis vis-chart"><svg viewBox="0 0 220 90" preserveAspectRatio="none"><defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20 L220 90 L0 90Z" fill="url(#lpg)"/><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="bars"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:68%"></i><i style="--h:92%"></i></div></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="lp-sec lp-wrap" id="lp-how">
+      <div class="lp-head lp-reveal"><span class="lp-kicker">How it works</span><h2>From “hi, I want…” to delivered, in three steps</h2></div>
+      <ol class="lp-steps">
+        <li class="lp-reveal"><span class="n">1</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="8" y="12" width="104" height="56" rx="12" fill="currentColor" opacity=".08"/><circle cx="34" cy="40" r="9" fill="currentColor" opacity=".5"/><circle cx="60" cy="40" r="9" fill="currentColor" opacity=".3"/><circle cx="86" cy="40" r="9" fill="currentColor" opacity=".15"/></svg></div><h3>Connect your channels</h3><p>Link Gmail, WhatsApp, Instagram or Outlook. Each workspace connects its own accounts.</p></li>
+        <li class="lp-reveal" style="--d:.08s"><span class="n">2</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="8" y="12" width="70" height="22" rx="11" fill="currentColor" opacity=".18"/><rect x="42" y="42" width="70" height="22" rx="11" fill="currentColor" opacity=".45"/><path d="M96 14l2.2 5.8L104 22l-5.8 2.2L96 30l-2.2-5.8L88 22l5.8-2.2z" fill="currentColor"/></svg></div><h3>AI drafts and flags</h3><p>Every message is understood, risk-checked, and answered with a draft or sent for human review.</p></li>
+        <li class="lp-reveal" style="--d:.16s"><span class="n">3</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="20" y="10" width="80" height="60" rx="12" fill="currentColor" opacity=".08"/><path d="M42 41l12 12 24-26" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>You approve, we deliver</h3><p>One tap approves the reply and the order. Customers get answers fast, and you keep full control.</p></li>
+      </ol>
+    </section>
+
+    <!-- TRY IT -->
+    <section class="lp-sec lp-wrap" id="lp-try">
+      <div class="lp-head lp-reveal"><span class="lp-kicker">Interactive preview</span><h2>Pick a message. Watch the AI think.</h2><p>This is a sample to show how OrderFlow AI reasons about a customer message. Type your own or tap an example.</p></div>
+      <div class="lp-try lp-reveal">
+        <div class="lp-try-in">
+          <div class="lp-tabs" role="tablist" aria-label="Example messages">
+            <button type="button" class="on" data-ex="order">🛍️ New order</button>
+            <button type="button" data-ex="refund">💸 Refund</button>
+            <button type="button" data-ex="delivery">📦 Delivery</button>
+          </div>
+          <label for="lp-msg" class="sr">Customer message</label>
+          <textarea id="lp-msg" rows="4" maxlength="280" spellcheck="false"></textarea>
+          <div class="lp-try-foot"><small id="lp-count">0 / 280</small><button class="lp-btn lp-primary" id="lp-analyze" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Analyze</button></div>
+        </div>
+        <div class="lp-try-out" id="lp-out" aria-live="polite">
+          <div class="lp-out-head"><span>AI analysis</span><span class="lp-route" id="lp-route">Auto-draft</span></div>
+          <dl>
+            <div><dt>Intent</dt><dd id="lp-intent">New order</dd></div>
+            <div><dt>Risk</dt><dd id="lp-risk"><span class="lp-risk low">Low</span></dd></div>
+            <div><dt>Confidence</dt><dd><span class="lp-meter"><i id="lp-conf" style="--w:96%"></i></span><b id="lp-conf-t">96%</b></dd></div>
+            <div><dt>Detected</dt><dd id="lp-detect">2 × Classic T-Shirt, size M</dd></div>
+          </dl>
+          <div class="lp-draft"><small>Suggested reply</small><p id="lp-draft"></p></div>
+          <div class="lp-actions"><span class="lp-pill" id="lp-act">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="lp-sec lp-wrap lp-faqsec" id="lp-faq">
+      <div class="lp-head lp-reveal"><span class="lp-kicker">Questions</span><h2>Good to know</h2></div>
+      <div class="lp-faq lp-reveal">
+        <details open><summary>Will the AI send messages without my approval?<i></i></summary><p>No. Drafts wait for you. Sensitive requests like refunds, complaints and risky messages are routed to the Approval Queue, and you decide what goes out.</p></details>
+        <details><summary>Which channels can I connect?<i></i></summary><p>Gmail, Outlook, WhatsApp and Instagram. Messages from all of them land in the same Smart Inbox.</p></details>
+        <details><summary>Does the AI know my products and prices?<i></i></summary><p>Yes. Add your products, pricing, delivery and return policies and FAQs to Business Knowledge once, and drafts use them to stay accurate.</p></details>
+        <details><summary>Are my API keys and data safe?<i></i></summary><p>API keys are encrypted on the server and never stored in your browser or shown again. Each workspace only sees its own conversations.</p></details>
+        <details><summary>Do I need a technical team to set it up?<i></i></summary><p>No. Create an account, connect a channel, and you are ready. Most people send their first approved reply in minutes.</p></details>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="lp-wrap lp-final lp-reveal">
+      <div class="lp-final-in">
+        <i class="lp-orb o1" aria-hidden="true"></i><i class="lp-orb o2" aria-hidden="true"></i>
+        <h2>Stop chasing chats.<br>Start closing orders.</h2>
+        <p>Create your workspace and connect your first channel today.</p>
+        <div class="lp-cta"><button class="lp-btn lp-white lp-lg" type="button" data-lp-auth="signup">Create your account<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="lp-btn lp-outline lp-lg" type="button" data-lp-auth="signin">I already have an account</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-foot lp-wrap">
+    <div class="lp-brand static"><span class="lp-mark sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h16M4 17h8"/><circle cx="18" cy="7" r="2" fill="currentColor"/><circle cx="14" cy="17" r="2" fill="currentColor"/></svg></span><span class="lp-brand-name">OrderFlow <b>AI</b></span></div>
+    <p>Smart conversations. Human-approved. © <span id="lp-year"></span> OrderFlow AI</p>
+  </footer>
+</div>
 
 <div id="auth-screen" class="auth-screen" style="display: none;">
   <div class="auth-brand">
@@ -23433,5 +23613,382 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 }
 
 </style>
+<style id="orderflow-landing">
+/* ===== Marketing / landing screen (signed-out only) ===== */
+#of-landing { display: none; }
+html.of-signedout:not(.of-auth-open) #of-landing { display: block; }
+html.of-signedout:not(.of-auth-open) #auth-screen { display: none !important; }
+html.of-signedout:not(.of-auth-open) body { overflow: hidden; }
+.lp { --lp-a: var(--accent, #635bff); --lp-a2: #22d3ee; --lp-a3: #f472b6; --lp-ok: #16a34a;
+  --lp-card: var(--surface, #fff); --lp-line: var(--border, #e3e8f0); --lp-shadow: 0 24px 60px -28px rgba(30,41,90,.35);
+  position: fixed; inset: 0; z-index: 9000; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+  background: var(--bg, #f5f7fb); color: var(--text, #182230); font-family: inherit; line-height: 1.5; scroll-behavior: smooth; }
+:root[data-theme="dark"] .lp { --lp-shadow: 0 30px 70px -30px rgba(0,0,0,.8); --lp-a2: #5eead4; --lp-ok: #4ade9b; }
+.lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp h1, .lp h2, .lp h3, .lp p { margin: 0; }
+.lp button { font: inherit; }
+.lp-wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* background */
+.lp-bg { position: absolute; inset: 0 0 auto 0; height: 980px; overflow: hidden; pointer-events: none; z-index: 0;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.lp-orb { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; animation: lpDrift 18s ease-in-out infinite alternate; }
+.lp-orb.o1 { width: 520px; height: 520px; left: -140px; top: -120px; background: var(--lp-a); }
+.lp-orb.o2 { width: 440px; height: 440px; right: -120px; top: 40px; background: var(--lp-a2); opacity: .38; animation-delay: -6s; }
+.lp-orb.o3 { width: 380px; height: 380px; left: 42%; top: 300px; background: var(--lp-a3); opacity: .22; animation-delay: -11s; }
+:root[data-theme="dark"] .lp-orb { opacity: .32; } :root[data-theme="dark"] .lp-orb.o2 { opacity: .22; } :root[data-theme="dark"] .lp-orb.o3 { opacity: .14; }
+.lp-grid { position: absolute; inset: 0; background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 16%, transparent) 1px, transparent 0); background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000, transparent); mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000, transparent); }
+@keyframes lpDrift { to { transform: translate3d(50px, 36px, 0) scale(1.1); } }
+.lp main, .lp-foot { position: relative; z-index: 1; }
+
+/* nav */
+.lp-nav { position: sticky; top: 0; z-index: 20; padding: 14px 0; transition: background .25s, box-shadow .25s, backdrop-filter .25s; }
+.lp-nav.scrolled { background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 1px 0 var(--lp-line); }
+.lp-nav-in { display: flex; align-items: center; gap: 28px; }
+.lp-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 750; letter-spacing: -.02em; font-size: 17px; }
+.lp-brand b { color: var(--lp-a); }
+.lp-mark { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #6f8bff, var(--lp-a) 60%, #8b5cf6); box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--lp-a) 80%, transparent); }
+.lp-mark svg { width: 19px; height: 19px; } .lp-mark.sm { width: 28px; height: 28px; border-radius: 9px; } .lp-mark.sm svg { width: 15px; height: 15px; }
+.lp-links { display: flex; gap: 4px; margin-left: 12px; }
+.lp-links a { padding: 8px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color .15s, background .15s; }
+.lp-links a:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.lp-nav-cta { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.lp-icon { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--lp-line); background: var(--lp-card); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: transform .15s, border-color .15s; }
+.lp-icon:hover { transform: translateY(-1px); border-color: var(--lp-a); }
+.lp-icon svg { width: 18px; height: 18px; grid-area: 1/1; transition: transform .35s, opacity .25s; }
+.lp-icon .moon { opacity: 1; } .lp-icon .sun { opacity: 0; transform: rotate(-60deg) scale(.6); }
+:root[data-theme="dark"] .lp-icon .moon { opacity: 0; transform: rotate(60deg) scale(.6); } :root[data-theme="dark"] .lp-icon .sun { opacity: 1; transform: none; }
+
+/* buttons */
+.lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent; font-weight: 700; font-size: 14.5px; cursor: pointer; white-space: nowrap; transition: transform .16s, box-shadow .2s, background .2s, border-color .2s, color .2s; }
+.lp-btn svg { width: 17px; height: 17px; transition: transform .2s; }
+.lp-btn:hover svg { transform: translateX(2px); }
+.lp-btn:active { transform: scale(.97); }
+.lp-btn:focus-visible, .lp-icon:focus-visible, .lp-links a:focus-visible, .lp-tabs button:focus-visible, .lp-faq summary:focus-visible { outline: 2px solid var(--lp-a); outline-offset: 3px; }
+.lp-lg { height: 52px; padding: 0 26px; font-size: 16px; border-radius: 14px; }
+.lp-primary { color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--lp-a) 88%, #fff), var(--lp-a) 55%, color-mix(in srgb, var(--lp-a) 70%, #7c3aed)); box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--lp-a) 90%, transparent), inset 0 1px 0 rgba(255,255,255,.25); }
+.lp-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -12px color-mix(in srgb, var(--lp-a) 95%, transparent), inset 0 1px 0 rgba(255,255,255,.3); }
+.lp-ghost { background: transparent; color: var(--text); } .lp-ghost:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.lp-soft { background: var(--lp-card); color: var(--text); border-color: var(--lp-line); } .lp-soft:hover { border-color: var(--lp-a); transform: translateY(-2px); }
+.lp-white { background: #fff; color: #1d2a6b; box-shadow: 0 14px 30px -14px rgba(0,0,0,.5); } .lp-white:hover { transform: translateY(-2px); }
+.lp-outline { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.4); } .lp-outline:hover { background: rgba(255,255,255,.2); }
+
+/* hero */
+.lp-hero { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; gap: 56px; padding: 56px 0 40px; min-height: min(820px, calc(100vh - 66px)); }
+.lp-eyebrow { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 650; color: var(--text); background: color-mix(in srgb, var(--lp-card) 75%, transparent); border: 1px solid var(--lp-line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lp-eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--lp-ok); box-shadow: 0 0 0 0 var(--lp-ok); animation: lpPing 2.2s infinite; }
+@keyframes lpPing { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.lp-hero h1 { margin-top: 20px; font-size: clamp(34px, 4.7vw, 58px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; }
+.lp-grad { background: linear-gradient(100deg, var(--lp-a), #8b5cf6 45%, var(--lp-a3)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: lpShine 7s ease-in-out infinite alternate; }
+@keyframes lpShine { to { background-position: 100% 0; } }
+.lp .lp-lead { margin-top: 20px; max-width: 560px; font-size: clamp(16px, 1.6vw, 19px); color: var(--muted); }
+.lp-cta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
+.lp-trust { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.lp-trust li { display: inline-flex; align-items: center; gap: 7px; } .lp-trust svg { width: 16px; height: 16px; color: var(--lp-ok); }
+
+/* entrance */
+.lp-in { opacity: 0; transform: translateY(18px); animation: lpUp .7s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes lpUp { to { opacity: 1; transform: none; } }
+.lp-reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.lp-reveal.in { opacity: 1; transform: none; }
+
+/* hero product window */
+.lp-hero-art { position: relative; padding: 18px 10px 18px 0; }
+.lp-window { position: relative; border-radius: 20px; background: var(--lp-card); border: 1px solid var(--lp-line); box-shadow: var(--lp-shadow), 0 0 0 8px color-mix(in srgb, var(--lp-card) 40%, transparent); overflow: hidden; transform: perspective(1400px) rotateY(-6deg) rotateX(2deg); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.lp-hero-art:hover .lp-window { transform: perspective(1400px) rotateY(0) rotateX(0); }
+.lp-wbar { display: flex; align-items: center; gap: 6px; padding: 11px 14px; border-bottom: 1px solid var(--lp-line); background: color-mix(in srgb, var(--surface2, var(--bg)) 70%, var(--lp-card)); font-size: 12px; font-weight: 700; color: var(--muted); }
+.lp-wbar i { width: 10px; height: 10px; border-radius: 50%; background: #ff6159; } .lp-wbar i:nth-child(2) { background: #ffbd2e; } .lp-wbar i:nth-child(3) { background: #28c940; } .lp-wbar span { margin-left: 10px; }
+.lp-wbody { display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 392px; }
+.lp-wlist { border-right: 1px solid var(--lp-line); padding: 10px; display: grid; gap: 4px; align-content: start; background: color-mix(in srgb, var(--surface2, var(--bg)) 45%, var(--lp-card)); }
+.lp-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 8px; border-radius: 12px; font-size: 12px; }
+.lp-row.on { background: var(--accent-soft, #eeedff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lp-a) 30%, transparent); }
+.lp-row b { display: block; font-size: 12.5px; line-height: 1.2; } .lp-row small { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+.av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: var(--lp-a); background: var(--accent-soft, #eeedff); }
+.av.b { color: #db2777; background: color-mix(in srgb, #db2777 14%, transparent); } .av.c { color: #dc2626; background: color-mix(in srgb, #dc2626 12%, transparent); } .av.d { color: #0284c7; background: color-mix(in srgb, #0284c7 14%, transparent); }
+.lp .lp-logo { display: inline-block; width: 18px !important; height: 18px !important; flex: 0 0 18px !important; }
+.lp-wchat { padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+.lp-msg { max-width: 88%; padding: 10px 13px; border-radius: 16px; font-size: 13px; line-height: 1.45; }
+.lp-msg small { display: block; margin-top: 4px; font-size: 10.5px; opacity: .65; }
+.lp-msg.cust { align-self: flex-start; background: var(--surface2, #f0f3f9); border-bottom-left-radius: 5px; }
+.lp-msg.biz { align-self: flex-end; background: linear-gradient(135deg, color-mix(in srgb, var(--lp-a) 90%, #fff), var(--lp-a)); color: #fff; border-bottom-right-radius: 5px; }
+.lp-think { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--lp-a); background: var(--accent-soft, #eeedff); }
+.lp-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--lp-a) 30%, transparent); border-top-color: var(--lp-a); animation: lpSpin .8s linear infinite; }
+@keyframes lpSpin { to { transform: rotate(360deg); } }
+.lp-order { border: 1px solid color-mix(in srgb, var(--lp-a) 35%, var(--lp-line)); border-radius: 14px; padding: 11px 13px; background: color-mix(in srgb, var(--lp-a) 5%, var(--lp-card)); font-size: 12.5px; display: grid; gap: 6px; }
+.lp-order .oh { display: flex; align-items: center; gap: 7px; font-weight: 800; color: var(--lp-a); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; } .lp-order .oh svg { width: 15px; height: 15px; } .lp-order .oh em { margin-left: auto; font-style: normal; text-transform: none; letter-spacing: 0; background: color-mix(in srgb, var(--lp-ok) 16%, transparent); color: var(--lp-ok); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+.lp-order .or { display: flex; justify-content: space-between; gap: 10px; } .lp-order .or span { color: var(--muted); }
+.lp-actions { display: flex; gap: 8px; }
+.lp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 750; color: #fff; background: var(--lp-a); box-shadow: 0 8px 18px -10px var(--lp-a); }
+.lp-pill.ghost { background: transparent; color: var(--text); border: 1px solid var(--lp-line); box-shadow: none; }
+.lp-sent { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: color-mix(in srgb, var(--lp-ok) 15%, transparent); color: var(--lp-ok); font-size: 12.5px; font-weight: 750; } .lp-sent svg { width: 15px; height: 15px; }
+/* demo steps */
+#lp-demo [class*="s"].s1, #lp-demo .s2, #lp-demo .s3, #lp-demo .s4, #lp-demo .s5, #lp-demo .s6 { opacity: 0; transform: translateY(10px) scale(.98); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; border-width: 0; transition: opacity .45s ease, transform .45s ease, max-height .5s ease; pointer-events: none; }
+#lp-demo[data-step="1"] .s1, #lp-demo[data-step="2"] .s1, #lp-demo[data-step="3"] .s1, #lp-demo[data-step="4"] .s1, #lp-demo[data-step="5"] .s1, #lp-demo[data-step="6"] .s1,
+#lp-demo[data-step="2"] .s2, #lp-demo[data-step="3"] .s3, #lp-demo[data-step="4"] .s3, #lp-demo[data-step="5"] .s3, #lp-demo[data-step="6"] .s3,
+#lp-demo[data-step="4"] .s4, #lp-demo[data-step="5"] .s4, #lp-demo[data-step="6"] .s4, #lp-demo[data-step="5"] .s5, #lp-demo[data-step="6"] .s5, #lp-demo[data-step="6"] .s6 { opacity: 1; transform: none; max-height: 220px; }
+#lp-demo[data-step="3"] .s3, #lp-demo[data-step="4"] .s3, #lp-demo[data-step="5"] .s3, #lp-demo[data-step="6"] .s3 { border-width: 1px; padding-top: 11px; padding-bottom: 11px; }
+#lp-demo .lp-msg.s1, #lp-demo .lp-msg.s4 { padding-top: 10px; padding-bottom: 10px; }
+#lp-demo[data-step="6"] .s5 .lp-pill:first-child { background: var(--lp-ok); }
+#lp-demo:not([data-step]) .s1, #lp-demo:not([data-step]) .s3, #lp-demo:not([data-step]) .s4 { opacity: 1; transform: none; max-height: 220px; }
+
+.lp-float { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 14px; font-size: 12.5px; font-weight: 650; background: var(--lp-card); border: 1px solid var(--lp-line); box-shadow: var(--lp-shadow); animation: lpFloat 6s ease-in-out infinite; }
+.lp-float svg { width: 16px; height: 16px; color: var(--lp-a); } .lp-float .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--lp-ok); }
+.lp-float.f1 { right: -4px; top: 6px; } .lp-float.f2 { left: 6px; bottom: -10px; top: auto; animation-delay: -2s; } .lp-float.f3 { right: 22px; bottom: -6px; animation-delay: -4s; }
+@keyframes lpFloat { 50% { transform: translateY(-9px); } }
+
+/* channels */
+.lp-channels { text-align: center; padding: 28px 0 8px; }
+.lp-channels > p { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.lp-chan-row { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lp-chan { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px 11px 14px; border-radius: 16px; background: var(--lp-card); border: 1px solid var(--lp-line); font-weight: 700; font-size: 15px; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.lp-chan:hover { transform: translateY(-3px); box-shadow: var(--lp-shadow); border-color: color-mix(in srgb, var(--lp-a) 40%, var(--lp-line)); }
+.lp-chan .lp-logo { width: 26px !important; height: 26px !important; flex-basis: 26px !important; }
+
+/* sections */
+.lp-sec { padding: 92px 0 6px; }
+.lp-head { text-align: center; max-width: 700px; margin: 0 auto 44px; }
+.lp-kicker { display: inline-block; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--lp-a); padding: 5px 12px; border-radius: 999px; background: var(--accent-soft, #eeedff); }
+.lp-head h2 { margin-top: 14px; font-size: clamp(28px, 3.8vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; }
+.lp-head p { margin-top: 14px; color: var(--muted); font-size: 17px; }
+
+/* bento */
+.lp-bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lp-card { position: relative; padding: 26px; border-radius: 24px; background: var(--lp-card); border: 1px solid var(--lp-line); overflow: hidden; display: flex; flex-direction: column; gap: 10px; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.lp-card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx, 80%) var(--my, 0%), color-mix(in srgb, var(--lp-a) 12%, transparent), transparent 60%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.lp-card:hover { transform: translateY(-4px); box-shadow: var(--lp-shadow); border-color: color-mix(in srgb, var(--lp-a) 35%, var(--lp-line)); }
+.lp-card:hover::before { opacity: 1; }
+.lp-card.span2 { grid-column: span 2; flex-direction: row; align-items: center; gap: 28px; }
+.lp-ctext { flex: 1 1 52%; display: flex; flex-direction: column; gap: 10px; }
+.lp-card h3 { font-size: 19px; letter-spacing: -.015em; line-height: 1.25; font-weight: 750; }
+.lp-card p { color: var(--muted); font-size: 14.5px; }
+.lp-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #6f8bff, var(--lp-a)); box-shadow: 0 10px 20px -10px var(--lp-a); } .lp-ic svg { width: 23px; height: 23px; }
+.lp-ic.ic2 { background: linear-gradient(140deg, #f472b6, #8b5cf6); box-shadow: 0 10px 20px -10px #8b5cf6; } .lp-ic.ic3 { background: linear-gradient(140deg, #34d399, #0d9488); box-shadow: 0 10px 20px -10px #0d9488; } .lp-ic.ic4 { background: linear-gradient(140deg, #fbbf24, #f97316); box-shadow: 0 10px 20px -10px #f97316; } .lp-ic.ic5 { background: linear-gradient(140deg, #38bdf8, #2563eb); box-shadow: 0 10px 20px -10px #2563eb; }
+.lp-vis { margin-top: auto; padding-top: 10px; }
+.vis-inbox { flex: 1 1 44%; display: flex; flex-wrap: wrap; gap: 9px; align-content: center; justify-content: flex-end; }
+.vis-inbox .chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; background: var(--surface2, #f0f3f9); font-size: 13px; font-weight: 700; border: 1px solid var(--lp-line); }
+.vis-inbox .chip b { font-size: 11.5px; background: var(--lp-a); color: #fff; padding: 1px 8px; border-radius: 999px; } .vis-inbox .chip.warn { background: color-mix(in srgb, #f59e0b 14%, transparent); border-color: color-mix(in srgb, #f59e0b 35%, transparent); color: #b45309; } :root[data-theme="dark"] .vis-inbox .chip.warn { color: #fbbf5a; } .vis-inbox .chip.warn b { background: #f59e0b; }
+.vis-extract { display: grid; gap: 8px; } .vis-extract .ln { display: flex; gap: 8px; } .vis-extract i { height: 12px; border-radius: 6px; flex: 1; background: var(--surface2, #eef1f8); } .vis-extract i.s { flex: .4; background: color-mix(in srgb, var(--lp-a) 30%, transparent); }
+.vis-extract .tot { display: flex; justify-content: space-between; padding: 9px 12px; border-radius: 12px; background: var(--accent-soft, #eeedff); color: var(--lp-a); font-weight: 800; font-size: 13px; }
+.vis-approve { display: flex; flex-wrap: wrap; gap: 8px; }
+.vis-know { display: grid; gap: 9px; } .vis-know i { display: block; height: 12px; width: var(--w); border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--lp-a) 45%, transparent), color-mix(in srgb, var(--lp-a) 10%, transparent)); }
+.vis-chart { flex: 1 1 46%; position: relative; color: var(--lp-a); height: 120px; display: flex; align-items: flex-end; gap: 14px; }
+.vis-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; } .vis-chart .bars { position: relative; display: flex; align-items: flex-end; gap: 10px; height: 100%; width: 100%; opacity: .0; }
+
+/* steps */
+.lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; position: relative; counter-reset: s; }
+.lp-steps li { position: relative; padding: 26px; border-radius: 24px; background: var(--lp-card); border: 1px solid var(--lp-line); }
+.lp-steps .n { position: absolute; top: 20px; right: 22px; font-size: 56px; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--lp-a) 14%, transparent); }
+.lp-step-art { width: 120px; height: 80px; color: var(--lp-a); margin-bottom: 14px; } .lp-step-art svg { width: 100%; height: 100%; }
+.lp-steps h3 { font-size: 19px; font-weight: 750; letter-spacing: -.015em; } .lp-steps p { margin-top: 8px; color: var(--muted); font-size: 14.5px; }
+.lp-steps li:not(:last-child)::after { content: ""; position: absolute; top: 62px; left: calc(100% + 1px); width: 16px; border-top: 2px dashed color-mix(in srgb, var(--lp-a) 45%, transparent); }
+
+/* try it */
+.lp-try { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px; border-radius: 28px; background: linear-gradient(160deg, color-mix(in srgb, var(--lp-a) 9%, var(--lp-card)), var(--lp-card)); border: 1px solid var(--lp-line); box-shadow: var(--lp-shadow); }
+.lp-try-in, .lp-try-out { padding: 22px; border-radius: 20px; background: var(--lp-card); border: 1px solid var(--lp-line); }
+.lp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.lp-tabs button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--surface2, #f0f3f9); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; transition: all .15s; }
+.lp-tabs button:hover { border-color: var(--lp-a); } .lp-tabs button.on { background: var(--lp-a); color: #fff; border-color: var(--lp-a); box-shadow: 0 8px 18px -10px var(--lp-a); }
+#lp-msg { width: 100%; resize: none; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--lp-line); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; outline: none; transition: border-color .2s, box-shadow .2s; }
+#lp-msg:focus { border-color: var(--lp-a); box-shadow: 0 0 0 4px var(--accent-soft, #eeedff); }
+.lp-try-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; } .lp-try-foot small { color: var(--muted); font-weight: 600; }
+.lp-out-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.lp-route { padding: 5px 11px; border-radius: 999px; letter-spacing: 0; text-transform: none; font-size: 12.5px; background: color-mix(in srgb, var(--lp-ok) 15%, transparent); color: var(--lp-ok); transition: all .3s; } .lp-route.review { background: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; } :root[data-theme="dark"] .lp-route.review { color: #fbbf5a; }
+.lp-try-out dl { margin: 0; display: grid; gap: 10px; } .lp-try-out dl > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px dashed var(--lp-line); font-size: 14px; }
+.lp-try-out dt { color: var(--muted); font-weight: 600; } .lp-try-out dd { margin: 0; font-weight: 750; text-align: right; display: flex; align-items: center; gap: 10px; }
+.lp-risk { padding: 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; } .lp-risk.low { background: color-mix(in srgb, var(--lp-ok) 15%, transparent); color: var(--lp-ok); } .lp-risk.high { background: color-mix(in srgb, #ef4444 14%, transparent); color: #dc2626; } :root[data-theme="dark"] .lp-risk.high { color: #ff8a8a; }
+.lp-meter { width: 90px; height: 7px; border-radius: 99px; background: var(--surface2, #eef1f8); overflow: hidden; } .lp-meter i { display: block; height: 100%; width: var(--w); border-radius: 99px; background: linear-gradient(90deg, var(--lp-a), var(--lp-a2)); transition: width .7s cubic-bezier(.2,.7,.2,1); }
+.lp-draft { margin: 14px 0; padding: 14px; border-radius: 14px; background: var(--surface2, #f0f3f9); } .lp-draft small { color: var(--muted); font-weight: 700; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; } .lp-draft p { margin-top: 6px; font-size: 14px; color: var(--text); min-height: 62px; }
+.lp-try-out.flash { animation: lpFlash .6s ease; } @keyframes lpFlash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lp-a) 50%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+
+/* faq */
+.lp-faqsec { max-width: 860px; } .lp-faq { display: grid; gap: 12px; }
+.lp-faq details { border: 1px solid var(--lp-line); border-radius: 18px; background: var(--lp-card); transition: border-color .2s, box-shadow .2s; } .lp-faq details[open] { border-color: color-mix(in srgb, var(--lp-a) 40%, var(--lp-line)); box-shadow: var(--lp-shadow); }
+.lp-faq summary { list-style: none; cursor: pointer; padding: 18px 22px; font-weight: 750; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 18px; } .lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft, #eeedff); position: relative; transition: transform .3s, background .2s; }
+.lp-faq summary i::before, .lp-faq summary i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 2px; border-radius: 2px; background: var(--lp-a); transform: translate(-50%, -50%); } .lp-faq summary i::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .3s; }
+.lp-faq details[open] summary i { background: var(--lp-a); transform: rotate(180deg); } .lp-faq details[open] summary i::before, .lp-faq details[open] summary i::after { background: #fff; } .lp-faq details[open] summary i::after { transform: translate(-50%, -50%) rotate(0); }
+.lp-faq details p { padding: 0 22px 20px; color: var(--muted); font-size: 15px; animation: lpUp .35s ease both; }
+
+/* final */
+.lp-final { padding: 96px 0 56px; }
+.lp-final-in { position: relative; overflow: hidden; text-align: center; padding: 64px 24px; border-radius: 32px; color: #fff; background: linear-gradient(135deg, #2b3fd6, var(--lp-a) 45%, #8b5cf6); box-shadow: 0 40px 80px -36px color-mix(in srgb, var(--lp-a) 90%, transparent); }
+.lp-final-in .lp-orb { filter: blur(50px); opacity: .5; } .lp-final-in .lp-orb.o1 { width: 320px; height: 320px; left: -80px; top: -120px; background: #22d3ee; } .lp-final-in .lp-orb.o2 { width: 300px; height: 300px; right: -60px; bottom: -140px; top: auto; background: #f472b6; }
+.lp-final h2 { position: relative; font-size: clamp(28px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; }
+.lp-final p { position: relative; margin: 16px auto 0; max-width: 480px; opacity: .85; font-size: 17px; color: #fff; }
+.lp-final .lp-cta { position: relative; justify-content: center; }
+.lp-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0 36px; border-top: 1px solid var(--lp-line); color: var(--muted); font-size: 13.5px; }
+.lp-brand.static { font-size: 15px; color: var(--text); }
+
+/* back link in the sign-in screen */
+.of-auth-back { position: absolute; top: 18px; left: 18px; z-index: 2; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.09); color: #e9ecf3; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; transition: transform .15s, border-color .15s; }
+.of-auth-back:hover { transform: translateX(-2px); background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.4); } .of-auth-back svg { width: 16px; height: 16px; }
+html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) both; }
+
+/* responsive */
+@media (max-width: 980px) {
+  .lp-hero { grid-template-columns: 1fr; gap: 36px; padding-top: 28px; min-height: 0; text-align: left; }
+  .lp-links { display: none; } .lp-hero-art { max-width: 620px; width: 100%; margin: 0 auto; }
+  .lp-window { transform: none; } .lp-float.f2 { left: -8px; }
+  .lp-bento { grid-template-columns: 1fr 1fr; } .lp-card.span2 { grid-column: span 2; }
+  .lp-steps { grid-template-columns: 1fr; } .lp-steps li:not(:last-child)::after { display: none; }
+  .lp-try { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .lp-wrap { width: calc(100% - 32px); }
+  .lp-nav-in { gap: 10px; } .lp-nav-cta .lp-ghost { display: none; } .lp-nav-cta .lp-btn { height: 40px; padding: 0 14px; }
+  .lp-brand-name { font-size: 16px; }
+  .lp-bento { grid-template-columns: 1fr; } .lp-card.span2 { grid-column: auto; flex-direction: column; align-items: stretch; gap: 10px; }
+  .vis-inbox { justify-content: flex-start; } .vis-chart { height: 100px; flex-basis: auto; }
+  .lp-wbody { grid-template-columns: 1fr; } .lp-wlist { display: none; } .lp-wbody { min-height: 340px; }
+  .lp-float.f1 { right: 6px; } .lp-float.f2 { display: none; } .lp-float.f3 { right: 6px; }
+  .lp-sec { padding-top: 64px; } .lp-final { padding-top: 64px; } .lp-final-in { padding: 44px 18px; border-radius: 26px; }
+  .lp-cta .lp-lg { width: 100%; } .lp-foot { flex-direction: column; text-align: center; }
+  .lp-try { padding: 10px; border-radius: 22px; } .lp-try-in, .lp-try-out { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
+  .lp-in, .lp-reveal { opacity: 1 !important; transform: none !important; } .lp { scroll-behavior: auto; }
+}
+.lp-try-in { display: flex; flex-direction: column; } #lp-msg { flex: 1; min-height: 150px; }
+
+</style>
+<script id="orderflow-landing-js">
+(function () {
+  "use strict";
+  var d = document.documentElement;
+  var L = document.getElementById("of-landing");
+  if (!L) return;
+  var $ = function (s, r) { return (r || L).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || L).querySelectorAll(s)); };
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  L.hidden = false;
+
+  /* ---- never get in the way of recovery / email-confirmation links ---- */
+  function authLink() {
+    var s = (location.hash || "") + "&" + (location.search || "");
+    if (/type=(recovery|signup|invite|magiclink|email_change)|access_token=|[?&#]code=|error_description=|flow=recovery/.test(s)) return true;
+    try { if (sessionStorage.getItem("orderflow_password_recovery_pending") === "true") return true; } catch (_) {}
+    return false;
+  }
+  function openAuth() { d.classList.add("of-auth-open"); }
+  function closeAuth() { d.classList.remove("of-auth-open"); L.scrollTop = 0; }
+  if (authLink()) openAuth();
+  var rec = document.getElementById("auth-recovery-form");
+  if (rec && window.MutationObserver) new MutationObserver(function () { if (rec.style.display !== "none") openAuth(); }).observe(rec, { attributes: true, attributeFilter: ["style"] });
+
+  /* ---- back button on the sign-in screen ---- */
+  var auth = document.getElementById("auth-screen");
+  if (auth && !auth.querySelector(".of-auth-back")) {
+    var back = document.createElement("button");
+    back.type = "button"; back.className = "of-auth-back"; back.setAttribute("aria-label", "Back to the home page");
+    back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Home';
+    back.addEventListener("click", closeAuth);
+    auth.insertBefore(back, auth.firstChild);
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.classList.contains("of-auth-open") && d.classList.contains("of-signedout") && !document.querySelector("dialog[open]")) { var a = document.activeElement; if (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) closeAuth(); } });
+
+  /* ---- CTAs: reuse the existing sign-in / sign-up form untouched ---- */
+  $$("[data-lp-auth]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var wantSignup = b.getAttribute("data-lp-auth") === "signup";
+      var t = document.getElementById("auth-title"), tg = document.getElementById("auth-mode-toggle");
+      var isSignup = !!t && /create/i.test(t.textContent);
+      var recovering = rec && rec.style.display !== "none";
+      if (!recovering && tg && isSignup !== wantSignup) tg.click();
+      openAuth();
+      setTimeout(function () { var f = document.getElementById(wantSignup ? "auth-owner-name" : "auth-email"); if (f && f.offsetParent) try { f.focus({ preventScroll: true }); } catch (_) {} }, 350);
+    });
+  });
+  $$("[data-lp-scroll]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute("data-lp-scroll")); if (!el) return;
+      L.scrollTo({ top: a.getAttribute("data-lp-scroll") === "lp-top" ? 0 : el.offsetTop - 70, behavior: reduce ? "auto" : "smooth" });
+    });
+  });
+
+  /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
+  $("#lp-theme").addEventListener("click", function () {
+    var t = document.getElementById("theme-toggle");
+    if (t) t.click(); else { var n = d.dataset.theme === "dark" ? "light" : "dark"; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+  });
+
+  /* ---- nav shadow + scroll reveal + card spotlight ---- */
+  var nav = $("#lp-nav");
+  L.addEventListener("scroll", function () { nav.classList.toggle("scrolled", L.scrollTop > 12); }, { passive: true });
+  var items = $$(".lp-reveal");
+  if ("IntersectionObserver" in window && !reduce) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { root: L, threshold: .12, rootMargin: "0px 0px -6% 0px" });
+    items.forEach(function (i) { io.observe(i); });
+  } else items.forEach(function (i) { i.classList.add("in"); });
+  $$(".lp-card").forEach(function (c) {
+    c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); });
+  });
+  var yr = $("#lp-year"); if (yr) yr.textContent = new Date().getFullYear();
+
+  /* ---- hero demo loop ---- */
+  var demo = $("#lp-demo"), step = 0, timer = null, running = false;
+  var delays = [900, 1500, 1500, 1700, 1500, 3200];
+  function tick() {
+    step = step % 6 + 1; demo.setAttribute("data-step", step);
+    timer = setTimeout(function () { if (step === 6) { demo.removeAttribute("data-step"); demo.setAttribute("data-step", "0"); step = 0; timer = setTimeout(tick, 700); } else tick(); }, delays[step - 1]);
+  }
+  function start() { if (running || reduce || !demo) return; running = true; step = 0; demo.setAttribute("data-step", "0"); timer = setTimeout(tick, 600); }
+  function stop() { running = false; clearTimeout(timer); }
+  if (demo) {
+    if (reduce) demo.setAttribute("data-step", "6");
+    else {
+      demo.setAttribute("data-step", "0");
+      new IntersectionObserver(function (es) { es[0].isIntersecting && d.classList.contains("of-signedout") ? start() : stop(); }, { root: L, threshold: .2 }).observe(demo);
+    }
+  }
+  /* pause the loop while the sign-in form is open */
+  new MutationObserver(function () { if (d.classList.contains("of-auth-open")) stop(); }).observe(d, { attributes: true, attributeFilter: ["class"] });
+
+  /* ---- interactive "try it" (sample data, no network) ---- */
+  var EX = {
+    order: { text: "Hi! I want 2 black shirts size M, deliver to 12 Garden Rd please. Can I pay on delivery?", intent: "New order", risk: "low", conf: 96, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Hi! Two black Classic T-Shirts in size M are ready. We can deliver to 12 Garden Rd tomorrow and yes, cash on delivery is available. The total is $30.00. Shall I confirm your order?" },
+    refund: { text: "This is the second time my order arrived damaged. I want my money back now or I will dispute the payment.", intent: "Refund request", risk: "high", conf: 91, detect: "Damaged item · chargeback mention", route: "Needs human review", act: "Send to review", draft: "I'm so sorry your order arrived damaged again. A team member will review this right away and contact you with a refund or replacement. Thank you for your patience." },
+    delivery: { text: "Hello, where is my order #1038? It was supposed to arrive yesterday.", intent: "Delivery question", risk: "low", conf: 94, detect: "Order #1038 · delivery status", route: "Auto-draft", act: "Approve & send", draft: "Hi! Order #1038 is on its way and should reach you today by 6 PM. I'll message you the moment it is delivered. Sorry for the wait!" }
+  };
+  var msg = $("#lp-msg"), cnt = $("#lp-count"), out = $("#lp-out");
+  function setCount() { cnt.textContent = msg.value.length + " / 280"; }
+  function guess(t) {
+    var s = t.toLowerCase();
+    if (/refund|money back|damag|broken|dispute|chargeback|scam|angry|complain|worst/.test(s)) return "refund";
+    if (/where|track|deliver|arriv|shipping|late|status/.test(s) && !/\b(i want|i need|order \d|buy)\b/.test(s)) return "delivery";
+    return "order";
+  }
+  function typeInto(el, text) {
+    if (reduce) { el.textContent = text; return; }
+    var i = 0; clearInterval(el._t); el.textContent = "";
+    el._t = setInterval(function () { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) clearInterval(el._t); }, 16);
+  }
+  function analyze(key, custom) {
+    var e = EX[key], conf = custom ? Math.max(78, e.conf - 6) : e.conf;
+    $("#lp-intent").textContent = e.intent;
+    $("#lp-risk").innerHTML = '<span class="lp-risk ' + e.risk + '">' + (e.risk === "high" ? "High" : "Low") + "</span>";
+    $("#lp-conf").style.setProperty("--w", conf + "%"); $("#lp-conf-t").textContent = conf + "%";
+    $("#lp-detect").textContent = custom && key === "order" ? "Items found in message" : e.detect;
+    var r = $("#lp-route"); r.textContent = e.route; r.classList.toggle("review", e.risk === "high");
+    $("#lp-act").textContent = e.act;
+    typeInto($("#lp-draft"), e.draft);
+    out.classList.remove("flash"); void out.offsetWidth; out.classList.add("flash");
+  }
+  var cur = "order";
+  $$(".lp-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$(".lp-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      cur = b.getAttribute("data-ex"); msg.value = EX[cur].text; setCount(); analyze(cur, false);
+    });
+  });
+  msg.addEventListener("input", function () { setCount(); $$(".lp-tabs button").forEach(function (x) { x.classList.remove("on"); }); });
+  $("#lp-analyze").addEventListener("click", function () { var t = msg.value.trim(); if (!t) { msg.focus(); return; } var k = guess(t); var same = EX[k].text === t; analyze(k, !same); });
+  msg.value = EX.order.text; setCount(); $("#lp-draft").textContent = EX.order.draft;
+})();
+
+</script>
 </body>
 </html>
