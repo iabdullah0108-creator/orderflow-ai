@@ -7029,6 +7029,80 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
 // Mark a conversation as read (clears its unread counter) for this workspace.
 // Resolve or reopen a conversation. Resolving also closes any open approval
 // cases for it, so a conversation can be dealt with straight from the inbox.
+app.post("/api/inbox/conversations/:conversationId/analyze", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireWorkspace(req, res);
+    if (!workspace) return;
+    const conversationId = req.params.conversationId;
+
+    const { data: conv } = await supabase
+      .from("inbox_conversations")
+      .select("id")
+      .eq("id", conversationId)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+    if (!conv) return res.status(404).json({ error: "Conversation not found" });
+
+    const { data: msgs, error: msgErr } = await supabase
+      .from("inbox_messages")
+      .select("id, ai_intent, ai_processing_status, ai_processing_started_at")
+      .eq("conversation_id", conversationId)
+      .eq("workspace_id", workspace.id)
+      .eq("direction", "inbound")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (msgErr) throw msgErr;
+    const target = msgs && msgs[0];
+    if (!target) return res.status(400).json({ error: "There is no customer message to analyze yet." });
+
+    if (
+      target.ai_processing_status === "processing" &&
+      target.ai_processing_started_at &&
+      Date.now() - new Date(target.ai_processing_started_at).getTime() < 10 * 60 * 1000
+    ) {
+      return res.status(409).json({ error: "This message is already being analyzed. Try again in a moment." });
+    }
+
+    // Reset so the pipeline can claim the message again.
+    await supabase
+      .from("approval_cases")
+      .delete()
+      .eq("workspace_id", workspace.id)
+      .eq("trigger_message_id", target.id)
+      .eq("case_type", "ai_processing_failed")
+      .in("status", ["pending", "in_review"]);
+
+    await supabase
+      .from("inbox_messages")
+      .update({ ai_processing_status: "failed", ai_processing_started_at: null, requires_review: false })
+      .eq("id", target.id)
+      .eq("workspace_id", workspace.id);
+
+    const result = await processInboundInboxMessage(workspace.id, {
+      id: target.id,
+      conversationId
+    });
+
+    if (result && result.success === false) {
+      return res.status(502).json({
+        error: "AI analysis failed again. The message stays in human review.",
+        detail: result.error || null
+      });
+    }
+
+    const { data: after } = await supabase
+      .from("inbox_messages")
+      .select("ai_intent, ai_risk, ai_confidence, ai_summary, requires_review")
+      .eq("id", target.id)
+      .maybeSingle();
+
+    res.json({ success: true, message_id: target.id, analysis: after || null, skipped: !!(result && result.skipped) });
+  } catch (error) {
+    console.error("Analyze conversation error:", error.message);
+    res.status(500).json({ error: "Could not analyze this message." });
+  }
+});
+
 app.post("/api/inbox/conversations/:conversationId/status", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
   if (!workspace) return;
