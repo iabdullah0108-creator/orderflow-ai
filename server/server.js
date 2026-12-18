@@ -1393,14 +1393,34 @@ async function getWorkspaceAIConfig(workspaceId) {
 }
 
 async function generateAIText(aiConfig, prompt, options = {}) {
+  try {
+    return await generateAITextOnce(aiConfig, prompt, options);
+  } catch (error) {
+    // Reasoning models can spend the whole token budget thinking and return
+    // empty text (finish_reason "length"). Retry once with a much larger budget.
+    if (
+      error &&
+      error.message === "AI_PROVIDER_RETURNED_NO_TEXT" &&
+      error.finishReason === "length" &&
+      !options._boost
+    ) {
+      return generateAITextOnce(aiConfig, prompt, { ...options, _boost: true });
+    }
+    throw error;
+  }
+}
+
+async function generateAITextOnce(aiConfig, prompt, options = {}) {
   if (!aiConfig || !aiConfig.apiKey || !aiConfig.provider || !aiConfig.model) {
     throw new Error("AI_NOT_CONFIGURED");
   }
 
-  const maxTokens = Number.isSafeInteger(options.maxTokens)
-    ? Math.min(Math.max(options.maxTokens, 32), 4096)
-    : 1200;
-  const timeoutSignal = AbortSignal.timeout(30000);
+  const maxTokens = options._boost
+    ? 8192
+    : Number.isSafeInteger(options.maxTokens)
+      ? Math.min(Math.max(options.maxTokens, 32), 4096)
+      : 1200;
+  const timeoutSignal = AbortSignal.timeout(options._boost ? 50000 : 30000);
 
   if (aiConfig.provider === "google") {
     const ai = new GoogleGenAI({ apiKey: aiConfig.apiKey });
@@ -1501,7 +1521,9 @@ if (typeof content !== "string" || !content.trim()) {
         : null
   });
 
-  throw new Error("AI_PROVIDER_RETURNED_NO_TEXT");
+  const noTextError = new Error("AI_PROVIDER_RETURNED_NO_TEXT");
+  noTextError.finishReason = result?.choices?.[0]?.finish_reason || null;
+  throw noTextError;
 }
 
 return content;
@@ -7498,7 +7520,10 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
       let draft;
 
       try {
-        draft = JSON.parse(responseText.trim());
+        const cleaned = responseText.trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "");
+        draft = JSON.parse(cleaned);
       } catch {
         throw new Error("AI_INVALID_JSON");
       }
@@ -10553,7 +10578,11 @@ Never classify a sensitive request as "draft" or "clarify".
     let result;
 
     try {
-      result = JSON.parse(rawResponse);
+      result = JSON.parse(
+        String(rawResponse).trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "")
+      );
     } catch {
       throw new Error("AI_CLASSIFICATION_INVALID_JSON");
     }
