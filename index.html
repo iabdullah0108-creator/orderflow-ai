@@ -14089,7 +14089,7 @@ if (channelLogo) {
       if (a.created_at) {
         const tm = make("span", "aq-time");
         tm.title = window.ofAgo(a.created_at);
-        tm.append(make("b", "", window.ofAqDate(a.created_at)), make("em", "", window.ofAgo(a.created_at)));
+        tm.append(make("b", "", window.ofAqDate(a.created_at)));
         badges.prepend(tm);
       }
       header.append(who, badges);
@@ -23492,7 +23492,7 @@ h2[data-ofico="chat"] .pill { -webkit-text-fill-color: currentColor; text-transf
 }
 
 /* approval card date/time */
-.aq-time { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; gap: 1px; padding: 0 6px 0 0; }
+.aq-time { display: inline-flex; flex-direction: row; align-items: center; line-height: 1.25; padding: 0 6px 0 0; }
 .aq-time b { font-weight: 650; font-size: 12.5px; color: var(--text); white-space: nowrap; }
 .aq-time em { font-style: normal; font-size: 11px; color: var(--muted); }
 @media (max-width: 640px) { .aq-time { align-items: flex-start; width: 100%; flex-direction: row; gap: 8px; align-items: baseline; } }
