@@ -1127,6 +1127,53 @@ app.post(
 
 
 
+// ---- Hardening: proxy trust, security headers, light rate limiting ----
+app.set("trust proxy", 1);
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+const ofRateBuckets = new Map();
+function ofRateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  let b = ofRateBuckets.get(key);
+  if (!b || b.reset <= now) {
+    b = { count: 0, reset: now + windowMs };
+    ofRateBuckets.set(key, b);
+  }
+  b.count += 1;
+  return b.count <= limit ? 0 : Math.max(1, Math.ceil((b.reset - now) / 1000));
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, b] of ofRateBuckets) if (b.reset <= now) ofRateBuckets.delete(k);
+}, 60000).unref();
+
+app.use("/api/", (req, res, next) => {
+  const path = req.path || "";
+  if (path.startsWith("/integrations/") || path === "/health") return next();
+  const ip = req.ip || "unknown";
+  const heavyAI = req.method === "POST" && /(extract-order|draft-reply|draft|\/analyze|smart-assistant\/chat)/.test(path);
+  const wait =
+    ofRateLimit("all:" + ip, 1500, 60000) ||
+    (heavyAI ? ofRateLimit("ai:" + ip, 40, 60000) : 0);
+  if (wait) {
+    res.setHeader("Retry-After", String(wait));
+    return res.status(429).json({
+      success: false,
+      error: "Too many requests. Please wait a moment and try again.",
+      code: "RATE_LIMITED"
+    });
+  }
+  next();
+});
+
 // app.use(express.json({ limit: "20kb" }));
 
 
@@ -1844,7 +1891,22 @@ app.delete("/api/ai-settings", authenticateUser, async (req, res) => {
 
 // Serve the existing dashboard from the project root.
 
-app.use(express.static(path.join(__dirname, "..")));
+// Never serve source, secrets or dependency folders from the static root.
+app.use((req, res, next) => {
+  let p = "";
+  try { p = decodeURIComponent(req.path).toLowerCase(); } catch { return res.status(400).end(); }
+  if (
+    /(^|\/)\.[^/]/.test(p) ||
+    /(^|\/)(node_modules|\.git|supabase|migrations)(\/|$)/.test(p) ||
+    /\.(env|map|sql|log|pem|key|md|lock|ya?ml|toml)$/.test(p) ||
+    /(^|\/)(server|package|package-lock|vercel)\.(js|json)$/.test(p)
+  ) {
+    return res.status(404).end();
+  }
+  next();
+});
+
+app.use(express.static(path.join(__dirname, ".."), { dotfiles: "ignore", index: "index.html" }));
 
 
 
@@ -12990,6 +13052,34 @@ app.post(
 //}
 
 //module.exports = app;
+
+// ---- Final safety nets ----
+app.use("/api/", (req, res) => {
+  res.status(404).json({ success: false, error: "Not found." });
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status =
+    err && err.type === "entity.too.large" ? 413 :
+    err && err.type === "entity.parse.failed" ? 400 :
+    err && Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error("Unhandled request error:", err && err.message);
+  res.status(status).json({
+    success: false,
+    error:
+      status === 413 ? "That request is too large." :
+      status === 400 ? "The request could not be read." :
+      "Something went wrong. Please try again."
+  });
+});
+
+process.on("unhandledRejection", reason => {
+  console.error("Unhandled promise rejection:", reason && reason.message ? reason.message : reason);
+});
+process.on("uncaughtException", err => {
+  console.error("Uncaught exception:", err && err.message);
+});
 
 app.listen(PORT, "0.0.0.0", () => {
 
