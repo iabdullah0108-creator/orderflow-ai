@@ -23905,6 +23905,10 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 .ofx-filters .filter-chip[data-filter="review"].active::before{animation:ofBtnTwinkle 2.4s ease-in-out infinite;transform:none}
 .ofx-filters .filter-chip[data-filter="review"].active .ofx-n{background:color-mix(in srgb,var(--rc) 24%,transparent);color:var(--rt)}
 :root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"].active{background:linear-gradient(135deg,color-mix(in srgb,var(--rc) 20%,var(--surface)),color-mix(in srgb,var(--rc) 8%,var(--surface)));color:var(--rt)}
+/* review chip: no dot, grey count badge when not selected */
+.ofx-filters .filter-chip[data-filter="review"]::before,.ofx-filters .filter-chip[data-filter="review"].active::before{display:none!important;content:none!important;animation:none!important}
+.ofx-filters .filter-chip[data-filter="review"] .ofx-n,:root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"] .ofx-n{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--muted)}
+.ofx-filters .filter-chip[data-filter="review"].active .ofx-n,:root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"].active .ofx-n{background:color-mix(in srgb,var(--rc) 24%,transparent);color:var(--rt)}
 </style>
 <script id="of-r13-js">
 /* ---- Round 13 ---- */
