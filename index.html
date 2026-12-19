@@ -8974,6 +8974,9 @@ button.btn-approve {
 
       <div class="lp-hero-art lp-in" style="--d:.15s" aria-hidden="true">
 
+        <div class="lp-fchip fc1"><span class="d g"></span><div><b>Order #1042 created</b><small>2 items · $30.00</small></div></div>
+        <div class="lp-fchip fc2"><span class="d y"></span><div><b>Needs your review</b><small>Refund request</small></div></div>
+        <div class="lp-fchip fc3"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><b>Reply drafted</b><small>in 2 seconds</small></div></div>
         <div class="lp-window" id="lp-demo">
           <div class="lp-wbar"><i></i><i></i><i></i><span>Smart Inbox</span></div>
           <div class="lp-wbody">
@@ -9001,15 +9004,47 @@ button.btn-approve {
     </section>
 
     <!-- CHANNELS -->
-    <section class="lp-channels lp-wrap lp-reveal">
+    <section class="lp-channels lp-reveal" aria-label="Channels and capabilities">
       <p>One inbox for every place your customers already write to you</p>
-      <div class="lp-chan-row">
+      <div class="lp-marq"><div class="lp-marq-track"><div class="lp-chan"><span class="lp-logo of-list-channel-logo gmail"></span>Gmail</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo whatsapp"></span>WhatsApp</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo instagram"></span>Instagram</div>
+        <div class="lp-chan"><span class="lp-logo of-list-channel-logo outlook"></span>Outlook</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI order extraction</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Approval queue</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Invoices</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Smart Assistant</div>
         <div class="lp-chan"><span class="lp-logo of-list-channel-logo gmail"></span>Gmail</div>
         <div class="lp-chan"><span class="lp-logo of-list-channel-logo whatsapp"></span>WhatsApp</div>
         <div class="lp-chan"><span class="lp-logo of-list-channel-logo instagram"></span>Instagram</div>
         <div class="lp-chan"><span class="lp-logo of-list-channel-logo outlook"></span>Outlook</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI order extraction</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Approval queue</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Invoices</div>
+        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Smart Assistant</div>
+        </div></div>
+    </section>
+
+    <!-- JOURNEY -->
+    <section class="lp-sec lp-wrap" id="lp-flow">
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>00</b>The whole journey</span><h2>From the first “hi” to a paid invoice</h2><p>A customer writes. Everything after that is handled in one flow, and you only step in when it matters.</p></div>
+      <div class="lp-journey">
+        <i class="lp-jline" aria-hidden="true"><b></b></i>
+        <article class="lp-jstep lp-reveal"><span class="lp-jn">1</span>
+          <div class="lp-jvis"><div class="bub">Hi! Can I get 2 mugs and the white dinner plates?</div><div class="bub me">Sure, one moment…</div></div>
+          <h3>They message you</h3><p>On WhatsApp, Instagram, Gmail or Outlook. It lands in one inbox.</p></article>
+        <article class="lp-jstep lp-reveal" style="--d:.08s"><span class="lp-jn">2</span>
+          <div class="lp-jvis"><div class="mini"><span>2 × Mug</span><b>$18</b></div><div class="mini"><span>1 × Dinner plates</span><b>$42</b></div><div class="conf"><span>Confidence</span><i><u style="--w:92%"></u></i><b>92%</b></div></div>
+          <h3>AI reads the order</h3><p>Items, quantities and address are extracted. Missing details are requested for you.</p></article>
+        <article class="lp-jstep lp-reveal" style="--d:.16s"><span class="lp-jn">3</span>
+          <div class="lp-jvis"><div class="rev"><span class="lp-pill">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div><div class="rv-note"><i></i>Refunds always wait for you</div></div>
+          <h3>You approve</h3><p>Review the draft, tweak it, send it. Sensitive cases go to the Approval Queue.</p></article>
+        <article class="lp-jstep lp-reveal" style="--d:.24s"><span class="lp-jn">4</span>
+          <div class="lp-jvis"><div class="inv2"><span>INV-1042</span><b>Paid</b></div><div class="spark"><i style="--h:30%"></i><i style="--h:48%"></i><i style="--h:38%"></i><i style="--h:70%"></i><i style="--h:56%"></i><i style="--h:88%"></i></div></div>
+          <h3>Order, invoice, insight</h3><p>It becomes an order and an invoice, and shows up in your analytics.</p></article>
       </div>
     </section>
+
 
     <!-- FEATURES -->
     <section class="lp-sec lp-wrap" id="lp-features">
@@ -10731,6 +10766,12 @@ customerEmail: c.customer_email,
       };
     });
 
+    // Keep the conversation that is open even when it is outside the loaded page.
+    if (typeof previousSelectedId === "string" && previousSelectedId && !liveConversations.some(c => c.id === previousSelectedId)) {
+      const keep = (conversations || []).find(c => c.id === previousSelectedId);
+      if (keep) liveConversations.push(keep);
+    }
+
     // A conversation the person is looking at right now is already read.
     const openNow = liveConversations.find(c => c.id === previousSelectedId);
     if (
@@ -10791,10 +10832,8 @@ customerEmail: c.customer_email,
 
 
 
-    renderInbox();
-renderSelected();
+    (window.ofQuietRender || function () { renderInbox(); renderSelected(); })();
 
-    
     updateCounts();
 
   } catch (error) {
@@ -11330,6 +11369,7 @@ channelLabel.classList.remove(
     : "Pending";
   $("detail-confidence").textContent = confidenceLabel;
   try { window.ofIntentExtras && window.ofIntentExtras(c, latestInbound, confidenceLabel); } catch (_) {}
+  try { window.ofLinkedOrderSync && window.ofLinkedOrderSync(c); } catch (_) {}
 
     // Dynamic Human Review status
   const reviewCard = $("intent-explanation");
@@ -18956,6 +18996,7 @@ if (!orderResult.order?.id) {
 
 
     dialog.close();
+    try { window.ofLinkedOrderInvalidate && window.ofLinkedOrderInvalidate(conversationId); } catch (_) {}
 
 await Promise.all([
   fetchOrdersPage(false),
@@ -23820,6 +23861,173 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   return asks.length;
 };
 </script>
+<style id="of-r13-css">
+/* ---- Round 13 ---- */
+/* Busy AI buttons: sheen + drifting stars */
+#draft-btn:disabled,#extract-live-order-btn:disabled,#of-analyze-btn.is-busy{position:relative;overflow:hidden;opacity:1!important;cursor:progress;color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent) 45%,var(--border))!important;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 10%,var(--surface)) 30%,color-mix(in srgb,var(--accent) 24%,var(--surface)) 50%,color-mix(in srgb,var(--accent) 10%,var(--surface)) 70%)!important;background-size:220% 100%!important;animation:ofBtnSheen 1.5s linear infinite}
+@keyframes ofBtnSheen{to{background-position:-220% 0}}
+#draft-btn:disabled::before,#extract-live-order-btn:disabled::before,#of-analyze-btn.is-busy::before{content:"✦  ✧  ·  ✦  ✧  ·  ✦  ✧";position:absolute;left:0;top:50%;white-space:nowrap;font-size:11px;letter-spacing:.9em;color:var(--accent);opacity:.55;transform:translate(-40%,-50%);animation:ofBtnStars 3.2s linear infinite;pointer-events:none;text-shadow:0 0 8px color-mix(in srgb,var(--accent) 70%,transparent)}
+#draft-btn:disabled::after,#extract-live-order-btn:disabled::after,#of-analyze-btn.is-busy::after{content:"✦";position:absolute;right:12px;top:50%;font-size:13px;color:var(--accent);transform:translateY(-50%);animation:ofBtnTwinkle 1s ease-in-out infinite;pointer-events:none}
+@keyframes ofBtnStars{to{transform:translate(10%,-50%)}}
+@keyframes ofBtnTwinkle{0%,100%{opacity:.25;transform:translateY(-50%) scale(.6) rotate(0)}50%{opacity:1;transform:translateY(-50%) scale(1.25) rotate(90deg)}}
+#of-analyze-btn.is-busy::after{background:none!important;inset:auto;animation:ofBtnTwinkle 1s ease-in-out infinite}
+/* Smart Assistant: always-alive sparkles */
+.of-ai-avatar svg,.of-ai-launcher>svg{animation:ofAiStarPulse 3.2s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes ofAiStarPulse{0%,100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 0 transparent)}50%{transform:scale(1.14) rotate(14deg);filter:drop-shadow(0 0 6px currentColor)}}
+.of-ai-avatar{position:relative;overflow:visible}
+.of-ai-twinkles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.of-ai-twinkles i{position:absolute;font-style:normal;color:var(--accent);opacity:0;animation:ofTwinkle 3.6s ease-in-out infinite;text-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent);line-height:1}
+:root[data-theme="dark"] .of-ai-twinkles i{color:#cfdcff}
+@keyframes ofTwinkle{0%,100%{opacity:0;transform:translateY(6px) scale(.5) rotate(0)}40%{opacity:.95;transform:translateY(-2px) scale(1) rotate(25deg)}70%{opacity:.3;transform:translateY(-10px) scale(.7) rotate(60deg)}}
+.of-ai-header,.of-ai-welcome{position:relative}
+.of-ai-suggestion span{display:inline-block;animation:ofAiStarPulse 3.6s ease-in-out infinite}
+.of-ai-suggestion:nth-child(2n) span{animation-delay:-1.2s}.of-ai-suggestion:nth-child(3n) span{animation-delay:-2.2s}
+.of-ai-welcome h3{background-size:200% 100%}
+@media (prefers-reduced-motion:reduce){.of-ai-twinkles i,.of-ai-avatar svg,.of-ai-launcher>svg,.of-ai-suggestion span,#draft-btn:disabled,#extract-live-order-btn:disabled{animation:none!important}}
+/* Popups: no blur behind dialogs, pause page animation while one is open */
+dialog::backdrop,.of-customer-dialog::backdrop,#live-order-review-dialog::backdrop,.of-wa-chooser::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,14,26,.62)!important;animation:none!important}
+html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.of-order-dialog *){animation-play-state:paused!important;transition-duration:0s!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Linked order */
+#view-order-btn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+#view-order-btn.has-order{border-color:color-mix(in srgb,var(--accent) 40%,var(--border));color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+#view-order-btn.has-order:hover{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+#linked-order-id .of-lo-more{margin-left:6px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+#linked-order-items{white-space:normal}
+.of-order-dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,14,26,.62)!important}
+</style>
+<script id="of-r13-js">
+/* ---- Round 13 ---- */
+(function () {
+  /* ---------- quiet refresh: render only when something visible changed ---------- */
+  var lastL = "", lastS = "", lastConv = null;
+  function listSig() {
+    var rows = (window.conversations || conversations || []).map(function (c) {
+      return [c.id, c.name, c.time, c.unread ? 1 : 0, c.review ? 1 : 0, c.resolved ? 1 : 0, c.approvalId || "", c.latestMessagePreview || "", c.channel, c.category].join("|");
+    }).join("\n");
+    var ui = [selectedId, (document.getElementById("inbox-search") || {}).value || "",
+      Array.prototype.map.call(document.querySelectorAll("#view-inbox .active"), function (e) { var d = e.dataset || {}; return (e.id || "") + ":" + (d.filter || d.channel || d.status || d.tab || e.className || ""); }).join(","),
+      window.__ofConvLimit || "", document.documentElement.getAttribute("data-theme") || ""].join("~");
+    return rows + "##" + ui;
+  }
+  function selSig(c) {
+    if (!c) return "none";
+    return [c.id, c.resolved ? 1 : 0, c.review ? 1 : 0, c.approvalId || "", c.unread ? 1 : 0, (c.approvedReviewMessageIds || []).join(","),
+      (c.messages || []).map(function (m) { return [m.id, m.delivery_status, m.ai_intent, m.ai_confidence, m.ai_processing_status, m.requires_review ? 1 : 0, (m.body_text || "").length, m.is_ai_draft ? 1 : 0].join(":"); }).join(";")].join("|");
+  }
+  window.ofQuietRender = function () {
+    var ls = listSig(); window.__ofLastSig = ls;
+    if (ls !== lastL) { lastL = ls; renderInbox(); }
+    var c = typeof selectedConversation === "function" ? selectedConversation() : null;
+    var ss = selSig(c);
+    if (ss === lastS) return;
+    var box = document.getElementById("messages"), draftEl = document.getElementById("reply-draft");
+    var sameConv = c && lastConv === c.id;
+    var top = box ? box.scrollTop : 0, atBottom = box ? (box.scrollHeight - box.scrollTop - box.clientHeight < 80) : true;
+    var draft = draftEl ? draftEl.value : "";
+    lastS = ss; lastConv = c ? c.id : null;
+    renderSelected();
+    if (sameConv && box) { box.scrollTop = atBottom ? box.scrollHeight : top; }
+    if (sameConv && draftEl && draft && draftEl.value !== draft) draftEl.value = draft;
+  };
+
+  /* ---------- linked order ---------- */
+  var cache = window.__ofLinked = window.__ofLinked || {};
+  async function api(path) {
+    var sess = await window.supabaseClient.auth.getSession();
+    var t = sess && sess.data && sess.data.session && sess.data.session.access_token;
+    if (!t) throw new Error("Please sign in again.");
+    var r = await fetch(path, { headers: { Authorization: "Bearer " + t } });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || "Request failed");
+    return d;
+  }
+  function money(o, n) {
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: o.currency || "PKR", maximumFractionDigits: 2 }).format(n); }
+    catch (_) { return (o.currency || "") + " " + Number(n).toLocaleString(); }
+  }
+  function cap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function summarize(o) {
+    var items = o.items || [];
+    if (!items.length) return "No item details";
+    var t = items.slice(0, 3).map(function (i) { return (Number(i.quantity) || 1) + " × " + (i.product_name || "Item"); }).join(", ");
+    return items.length > 3 ? t + " +" + (items.length - 3) + " more" : t;
+  }
+  function apply(c, e) {
+    var o = e.orders && e.orders[0];
+    if (!o) { c.order = "—"; c.orderStatus = "No linked order"; c.items = "—"; c.amount = "—"; return; }
+    var total = Number(o.total);
+    if (!isFinite(total) || !total) total = (o.items || []).reduce(function (t, i) { return t + (Number(i.quantity) || 0) * (Number(i.unit_price) || 0); }, 0);
+    c.order = o.order_number || ("#" + String(o.id).slice(0, 8));
+    c.items = summarize(o);
+    c.amount = money(o, total);
+    c.orderStatus = (e.by === "customer" ? "Customer's latest · " : "") + cap(o.status || "pending");
+  }
+  function paint(c) {
+    var q = function (id) { return document.getElementById(id); };
+    var e = cache[c.id] || {}, has = !!(e.orders && e.orders.length);
+    if (q("order-status")) q("order-status").textContent = c.orderStatus;
+    if (q("linked-order-id")) {
+      q("linked-order-id").textContent = c.order;
+      if (has && e.orders.length > 1) { var m = document.createElement("span"); m.className = "of-lo-more"; m.textContent = "+" + (e.orders.length - 1); q("linked-order-id").appendChild(m); }
+    }
+    if (q("linked-order-items")) q("linked-order-items").textContent = c.items;
+    if (q("linked-order-amount")) q("linked-order-amount").textContent = c.amount;
+    var b = q("view-order-btn");
+    if (b) { b.textContent = has ? "View linked order" : "Extract order from this chat"; b.classList.toggle("has-order", has); }
+  }
+  window.ofLinkedOrderSync = function (c) {
+    if (!c || !c.id || typeof c.id !== "string") return;
+    var e = cache[c.id];
+    if (e && e.orders) apply(c, e);
+    if (!e || (!e.loading && Date.now() - (e.ts || 0) > 20000)) {
+      cache[c.id] = Object.assign({}, e || {}, { loading: true });
+      api("/api/inbox/conversations/" + encodeURIComponent(c.id) + "/orders").then(function (d) {
+        cache[c.id] = { orders: d.orders || [], by: d.linked_by, ts: Date.now() };
+        var cur = typeof selectedConversation === "function" ? selectedConversation() : null;
+        if (cur && cur.id === c.id) { apply(cur, cache[c.id]); paint(cur); }
+      }).catch(function () { cache[c.id] = { orders: (e && e.orders) || [], by: e && e.by, ts: Date.now() }; });
+    }
+    setTimeout(function () { paint(c); }, 0);
+  };
+  window.ofLinkedOrderInvalidate = function (id) {
+    delete cache[id];
+    var c = typeof selectedConversation === "function" ? selectedConversation() : null;
+    if (c && c.id === id) window.ofLinkedOrderSync(c);
+  };
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("#view-order-btn"); if (!b) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    var c = selectedConversation(); if (!c) return;
+    var e = cache[c.id];
+    if (e && e.orders && e.orders.length) {
+      var o = Object.assign({}, e.orders[0], { customers: { name: c.name, email: c.customerEmail } });
+      if (!Number(o.total)) o.total = (o.items || []).reduce(function (t, i) { return t + (Number(i.quantity) || 0) * (Number(i.unit_price) || 0); }, 0);
+      try { showOrderDetails(o); } catch (err) { showView("orders"); }
+    } else if (e && e.loading) {
+      notify("Checking for linked orders…");
+    } else {
+      var x = document.getElementById("extract-live-order-btn");
+      if (x && !x.disabled) { notify("No order yet. Extracting one from this conversation…"); x.click(); } else notify("No order is linked to this conversation yet.");
+    }
+  }, true);
+
+  /* ---------- dialogs: pause page work while a popup is open ---------- */
+  var root = document.documentElement;
+  function syncModal() { root.classList.toggle("of-modal-open", !!document.querySelector("dialog[open], #of-order-dialog:not([hidden])")); }
+  new MutationObserver(syncModal).observe(document.body, { attributes: true, attributeFilter: ["open", "hidden"], subtree: true, childList: true });
+
+  /* ---------- assistant sparkles ---------- */
+  function twinkles(host, n) {
+    if (!host || host.querySelector(".of-ai-twinkles")) return;
+    var w = document.createElement("span"); w.className = "of-ai-twinkles"; w.setAttribute("aria-hidden", "true");
+    var glyphs = ["✦", "✧", "·", "✦"], html = "";
+    for (var i = 0; i < n; i++) html += '<i style="left:' + (8 + Math.round(Math.random() * 84)) + '%;top:' + (10 + Math.round(Math.random() * 70)) + '%;font-size:' + (8 + Math.round(Math.random() * 9)) + 'px;animation-delay:-' + (Math.random() * 3.6).toFixed(2) + 's;animation-duration:' + (3 + Math.random() * 2.5).toFixed(1) + 's">' + glyphs[i % 4] + '</i>';
+    w.innerHTML = html; host.appendChild(w);
+  }
+  function initTwinkles() { twinkles(document.querySelector(".of-ai-header"), 7); twinkles(document.getElementById("of-ai-welcome"), 9); }
+  initTwinkles(); setTimeout(initTwinkles, 1500);
+})();
+</script>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
 #of-landing { display: none; }
@@ -24122,6 +24330,72 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 @media (max-width: 640px) { .lp-asst { padding: 18px; border-radius: 20px; } .lp-head { text-align: left; } }
 :root[data-theme="dark"] .lp-meter i{background-image:linear-gradient(90deg,#3f56b8,#7088ff 55%,#b9c8ff)}
 
+/* ===== Round 13: richer, more alive ===== */
+.lp-bg { height: 980px; overflow: hidden; }
+.lp-wash { background: none !important; }
+.lp-bg::before, .lp-bg::after, .lp-wash::before, .lp-wash::after { content: ""; position: absolute; border-radius: 50%; will-change: transform; pointer-events: none; }
+.lp-bg::before { width: 760px; height: 760px; left: -160px; top: -260px; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--lp-a) 34%, transparent), transparent 66%); animation: lpDrift1 18s ease-in-out infinite alternate; }
+.lp-bg::after { width: 680px; height: 680px; right: -180px; top: -120px; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, #a855f7 26%, transparent), transparent 66%); animation: lpDrift2 22s ease-in-out infinite alternate; }
+.lp-wash::before { width: 520px; height: 520px; left: 38%; top: 220px; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, #06b6d4 20%, transparent), transparent 66%); animation: lpDrift1 26s ease-in-out infinite alternate-reverse; }
+.lp-wash::after { inset: 0; width: auto; height: auto; border-radius: 0; background-image: radial-gradient(color-mix(in srgb, var(--text) 18%, transparent) 1px, transparent 1.4px); background-size: 26px 26px; -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 75%); mask-image: linear-gradient(180deg, #000 0, transparent 75%); opacity: .5; }
+@keyframes lpDrift1 { to { transform: translate3d(90px, 60px, 0) scale(1.1); } }
+@keyframes lpDrift2 { to { transform: translate3d(-110px, 80px, 0) scale(1.08); } }
+.lp-hero h1 { background: none; }
+.lp-em { background: linear-gradient(95deg, var(--lp-a), #a855f7 60%, #06b6d4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+.lp-eyebrow { border: 1px solid color-mix(in srgb, var(--lp-a) 28%, transparent); background: color-mix(in srgb, var(--lp-a) 8%, transparent); border-radius: 99px; }
+.lp-hero-art { position: relative; }
+.lp-window { transition: transform .25s ease-out; transform: perspective(1400px) rotateY(var(--ry, -4deg)) rotateX(var(--rx, 2deg)); }
+.lp-fchip { position: absolute; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 9px 13px 9px 11px; border-radius: 14px; background: color-mix(in srgb, var(--lp-card) 88%, transparent); border: 1px solid var(--lp-line); box-shadow: 0 18px 40px -18px rgba(15,23,42,.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: lpBob 6s ease-in-out infinite; }
+.lp-fchip b { display: block; font-size: 12.5px; } .lp-fchip small { display: block; font-size: 11px; color: var(--muted); }
+.lp-fchip .d { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent); } .lp-fchip .d.g { background: #22a06b; color: #22a06b; } .lp-fchip .d.y { background: #f59e0b; color: #f59e0b; }
+.lp-fchip svg { width: 18px; height: 18px; color: var(--lp-a); animation: lpSpin 6s linear infinite; }
+.fc1 { top: -22px; right: 18px; } .fc2 { bottom: 72px; left: -34px; animation-delay: -2s; } .fc3 { bottom: -22px; right: 56px; animation-delay: -4s; }
+@keyframes lpBob { 50% { transform: translateY(-9px); } } @keyframes lpSpin { to { transform: rotate(360deg); } }
+@media (max-width: 980px) { .fc2 { left: 6px; } .fc1 { right: 6px; } }
+@media (max-width: 560px) { .lp-fchip { display: none; } }
+
+/* marquee */
+.lp-channels { max-width: none; padding: 34px 0 10px; overflow: hidden; }
+.lp-channels > p { text-align: center !important; margin-bottom: 18px; }
+.lp-marq { -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); overflow: hidden; }
+.lp-marq-track { display: flex; width: max-content; gap: 14px; animation: lpMarq 38s linear infinite; }
+.lp-marq:hover .lp-marq-track { animation-play-state: paused; }
+.lp-marq .lp-chan { flex: none; display: inline-flex; align-items: center; gap: 10px; padding: 11px 18px; border-radius: 99px; border: 1px solid var(--lp-line); background: var(--lp-card); font-weight: 650; font-size: 14px; white-space: nowrap; }
+.lp-marq .lp-chan.txt { color: var(--muted); } .lp-marq .lp-chan.txt svg { width: 15px; height: 15px; color: var(--lp-a); }
+@keyframes lpMarq { to { transform: translateX(-50%); } }
+
+/* journey */
+.lp-journey { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 44px; }
+.lp-jline { position: absolute; left: 6%; right: 6%; top: 17px; height: 2px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--lp-a) 50%, transparent) 0 8px, transparent 8px 16px); z-index: 0; }
+.lp-jline b { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--lp-a); box-shadow: 0 0 0 5px color-mix(in srgb, var(--lp-a) 22%, transparent); animation: lpTravel 5.5s ease-in-out infinite; }
+@keyframes lpTravel { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 10px); opacity: 0; } }
+.lp-jstep { position: relative; z-index: 1; padding: 0; }
+.lp-jn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--lp-a); color: #fff; font-weight: 800; font-size: 14px; box-shadow: 0 0 0 6px var(--bg, #fff); margin-bottom: 16px; }
+.lp-jvis { min-height: 128px; padding: 14px; border-radius: 16px; border: 1px solid var(--lp-line); background: var(--lp-card); display: flex; flex-direction: column; justify-content: center; gap: 8px; margin-bottom: 16px; transition: transform .3s, border-color .3s; }
+.lp-jstep:hover .lp-jvis { transform: translateY(-4px); border-color: color-mix(in srgb, var(--lp-a) 50%, var(--lp-line)); }
+.lp-jstep h3 { margin: 0 0 6px; font-size: 18px; } .lp-jstep p { margin: 0; color: var(--muted); font-size: 14px; }
+.lp-jvis .bub { max-width: 90%; padding: 8px 11px; border-radius: 12px 12px 12px 3px; background: var(--surface2, #eef1f7); font-size: 12.5px; } .lp-jvis .bub.me { align-self: flex-end; background: var(--lp-a); color: #fff; border-radius: 12px 12px 3px 12px; }
+.lp-jvis .mini { display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 9px; border-radius: 9px; background: var(--surface2, #eef1f7); } .lp-jvis .mini b { color: var(--lp-a); }
+.lp-jvis .conf { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); } .lp-jvis .conf i { flex: 1; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; } .lp-jvis .conf u { display: block; height: 100%; width: var(--w); border-radius: 9px; background: linear-gradient(90deg, #9bb8ff, #4f7cff 55%, #2448d8); text-decoration: none; transform-origin: left; animation: lpGrow 2.4s ease-in-out infinite alternate; } .lp-jvis .conf b { color: var(--text); }
+@keyframes lpGrow { from { transform: scaleX(.35); } }
+.lp-jvis .rev { display: flex; gap: 8px; flex-wrap: wrap; } .lp-jvis .rv-note { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b45309; padding: 7px 10px; border-radius: 9px; background: color-mix(in srgb, #f59e0b 14%, transparent); } :root[data-theme="dark"] .lp-jvis .rv-note { color: #fbbf5a; } .lp-jvis .rv-note i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: lpPulse 1.8s ease-in-out infinite; }
+@keyframes lpPulse { 50% { transform: scale(1.6); opacity: .5; } }
+.lp-jvis .inv2 { display: flex; justify-content: space-between; font-size: 12.5px; padding: 7px 10px; border-radius: 9px; background: var(--surface2, #eef1f7); } .lp-jvis .inv2 b { color: #22a06b; }
+.lp-jvis .spark { display: flex; align-items: flex-end; gap: 6px; height: 52px; } .lp-jvis .spark i { flex: 1; height: var(--h); border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, var(--lp-a), color-mix(in srgb, var(--lp-a) 35%, transparent)); transform-origin: bottom; animation: lpBar 2.8s ease-in-out infinite alternate; } .lp-jvis .spark i:nth-child(2n) { animation-delay: -.7s; } .lp-jvis .spark i:nth-child(3n) { animation-delay: -1.4s; }
+@keyframes lpBar { from { transform: scaleY(.55); } }
+@media (max-width: 900px) { .lp-journey { grid-template-columns: 1fr 1fr; } .lp-jline { display: none; } }
+@media (max-width: 560px) { .lp-journey { grid-template-columns: 1fr; } }
+
+/* card hover glow */
+.lp-card { position: relative; overflow: hidden; }
+.lp-card::after { content: ""; position: absolute; inset: 0; background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--lp-a) 14%, transparent), transparent 60%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.lp-card:hover::after { opacity: 1; }
+.lp-asst { position: relative; overflow: hidden; }
+.lp-asst::before { content: ""; position: absolute; width: 520px; height: 520px; right: -140px; top: -180px; background: radial-gradient(circle, color-mix(in srgb, #a855f7 22%, transparent), transparent 65%); pointer-events: none; }
+.lp-final-in { background: radial-gradient(700px 300px at 85% -20%, rgba(255,255,255,.2), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--lp-a) 94%, #000), color-mix(in srgb, #7c3aed 80%, var(--lp-a))); }
+@media (prefers-reduced-motion: reduce) { .lp-bg::before, .lp-bg::after, .lp-wash::before, .lp-fchip, .lp-marq-track, .lp-jline b, .lp-jvis .spark i, .lp-jvis .conf u { animation: none !important; } }
+.lp-hero{padding-top:clamp(28px,5vh,64px)!important}
+
 </style>
 <script id="orderflow-landing-js">
 (function () {
@@ -24269,6 +24543,15 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   el.setAttribute("data-step", "0");
   new IntersectionObserver(function (es) { es[0].isIntersecting && d.classList.contains("of-signedout") ? start() : stop(); }, { root: L, threshold: .25 }).observe(el);
   new MutationObserver(function () { if (d.classList.contains("of-auth-open")) stop(); }).observe(d, { attributes: true, attributeFilter: ["class"] });
+})();
+(function () {
+  var L = document.getElementById("of-landing"); if (!L) return;
+  var win = L.querySelector("#lp-demo"), art = L.querySelector(".lp-hero-art");
+  if (win && art && matchMedia("(hover:hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    art.addEventListener("mousemove", function (e) { var r = art.getBoundingClientRect(); var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; win.style.setProperty("--ry", (x * 8 - 2) + "deg"); win.style.setProperty("--rx", (-y * 6 + 1) + "deg"); });
+    art.addEventListener("mouseleave", function () { win.style.removeProperty("--ry"); win.style.removeProperty("--rx"); });
+  }
+  L.querySelectorAll(".lp-card").forEach(function (c) { c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); }); });
 })();
 
 </script>
