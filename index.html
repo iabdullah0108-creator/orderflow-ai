@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap">
 <style id="of-boot-css">/* ---------- Boot gate: never show the app behind the sign-in screen ---------- */
 html.of-boot .app { visibility: hidden; }
+html.of-boot #auth-screen { visibility: hidden !important; }
+html.of-signedout:not(.of-auth-open) #auth-screen { display: none !important; }
+html.of-boot #of-landing { visibility: hidden; }
 html.of-signedout .app { display: none !important; }
 html.of-signedout body { overflow: hidden; }
 html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(#of-landing):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
@@ -40,10 +43,18 @@ html.of-boot #of-splash { display: flex; }
     d.classList.remove("of-boot");
     d.classList.toggle("of-signedout", !!showAuth);
     if (released) return;
+    // Signed out: keep the splash until the marketing page has loaded, so the sign-in card never flashes first.
+    if (showAuth && !window.__ofLandingReady) { window.__ofPendingRelease = true; setTimeout(release, 3000); return; }
+    release();
+  };
+  function release() {
+    if (released) return;
     released = true;
     var s = document.getElementById("of-splash");
     if (s) { s.classList.add("of-splash-out"); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 450); }
-  };
+  }
+  window.ofLandingReady = function () { window.__ofLandingReady = true; if (window.__ofPendingRelease) { window.__ofPendingRelease = false; release(); } };
+  document.addEventListener("DOMContentLoaded", function () { if (!document.getElementById("of-landing")) window.ofLandingReady(); });
   setTimeout(function () {
     if (d.classList.contains("of-boot")) { var a = document.getElementById("auth-screen"); window.ofAuthReady(!!a && a.style.display !== "none"); }
   }, 6000);
@@ -24422,6 +24433,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   var $$ = function (s, r) { return Array.prototype.slice.call((r || L).querySelectorAll(s)); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   L.hidden = false;
+  if (window.ofLandingReady) window.ofLandingReady();
 
   /* ---- never get in the way of recovery / email-confirmation links ---- */
   function authLink() {
