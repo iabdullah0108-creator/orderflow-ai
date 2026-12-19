@@ -24211,6 +24211,10 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 .detail-row:has(#detail-confidence.of-loading) { gap: 8px; }
 .detail-row:has(#detail-confidence.of-loading) #of-cf { flex: 1 1 18px !important; min-width: 18px !important; max-width: 56px !important; }
 #detail-confidence.of-loading, #detail-priority.of-loading { font-size: 12px !important; padding-left: 9px !important; padding-right: 9px !important; min-width: 0 !important; }
+/* channel filter labels: never truncate (fonts differ between browsers) */
+.ofx-chf.active > span:nth-child(2), .ofx-chf[aria-pressed="true"] > span:nth-child(2) { max-width: 220px !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
+.ofx-chf.active, .ofx-chf[aria-pressed="true"] { max-width: none !important; flex: 0 0 auto !important; width: auto !important; min-width: max-content; }
+.ofx-chf { text-overflow: clip; }
 </style>
 <script id="of-r14-js">
 /* Round 14: mobile Smart Inbox behaviour */
