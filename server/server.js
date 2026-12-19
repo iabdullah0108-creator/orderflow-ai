@@ -1462,7 +1462,9 @@ async function generateAITextOnce(aiConfig, prompt, options = {}) {
     };
     body = {
   model: aiConfig.model,
-  messages: [{ role: "user", content: prompt }],
+  messages: /nemotron/i.test(String(aiConfig.model))
+    ? [{ role: "system", content: "/no_think" }, { role: "user", content: prompt }]
+    : [{ role: "user", content: prompt }],
       
   // max_tokens: Math.max(maxTokens, 2048),
 
@@ -1475,25 +1477,53 @@ async function generateAITextOnce(aiConfig, prompt, options = {}) {
     throw new Error("AI_PROVIDER_NOT_SUPPORTED");
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-    signal: timeoutSignal,
-    redirect: "error"
-  });
-
+  // Free / shared models often answer 429 or a transient 5xx. Retry briefly.
+  let response;
   let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("AI_PROVIDER_INVALID_RESPONSE");
+  const MAX_ATTEMPTS = 3;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(options._boost ? 50000 : 30000),
+      redirect: "error"
+    });
+
+    result = null;
+    let parseFailed = false;
+    try {
+      result = await response.json();
+    } catch {
+      parseFailed = true;
+    }
+
+    const transient =
+      [429, 500, 502, 503, 504].includes(response.status) ||
+      (response.ok && parseFailed);
+
+    if (transient && attempt < MAX_ATTEMPTS) {
+      const retryAfter = Number(response.headers.get("retry-after"));
+      const waitMs = Math.min(
+        retryAfter > 0 ? retryAfter * 1000 : 1500 * attempt,
+        4000
+      );
+      console.warn(`AI provider transient failure (HTTP ${response.status}); retry ${attempt}/${MAX_ATTEMPTS - 1} in ${waitMs}ms.`);
+      await new Promise(resolve => setTimeout(resolve, waitMs));
+      continue;
+    }
+
+    if (parseFailed) throw new Error("AI_PROVIDER_INVALID_RESPONSE");
+    break;
   }
 
   if (!response.ok) {
     // Do not log or return provider response bodies; they may contain sensitive data.
     console.error(`AI provider request failed (${aiConfig.provider}, HTTP ${response.status}).`);
-    throw new Error("AI_PROVIDER_REQUEST_FAILED");
+    throw new Error(
+      response.status === 429 ? "AI_PROVIDER_RATE_LIMITED" : "AI_PROVIDER_REQUEST_FAILED"
+    );
   }
 
   if (aiConfig.provider === "anthropic") {
@@ -3453,14 +3483,18 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
       return res.status(403).json({ error: "Only the workspace owner can generate replies." });
     }
 
-    let aiConfig;
-    try {
-      aiConfig = await getWorkspaceAIConfig(workspace.id);
-    } catch (error) {
+    // Load AI settings and Business Knowledge at the same time.
+    const [aiConfigSettled, knowledgeSettled] = await Promise.allSettled([
+      getWorkspaceAIConfig(workspace.id),
+      wantSavedKnowledge ? loadSavedBusinessKnowledgeText(workspace.id) : Promise.resolve("")
+    ]);
+
+    if (aiConfigSettled.status === "rejected") {
       return res.status(503).json({
         error: "Could not load your AI settings. Check AI_ENCRYPTION_KEY and your saved settings."
       });
     }
+    const aiConfig = aiConfigSettled.value;
     if (!aiConfig) {
       return res.status(503).json({
         error: "AI is not configured. Save your provider API key in Business Knowledge first."
@@ -3470,12 +3504,11 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
     let businessInfo = "";
     if (wantSavedKnowledge) {
       let savedText = "";
-      try {
-        savedText = await loadSavedBusinessKnowledgeText(workspace.id);
-      } catch (knowledgeError) {
-        console.error("Business Knowledge lookup failed:", knowledgeError && knowledgeError.message);
+      if (knowledgeSettled.status === "rejected") {
+        console.error("Business Knowledge lookup failed:", knowledgeSettled.reason && knowledgeSettled.reason.message);
         return res.status(503).json({ error: "Could not load Business Knowledge." });
       }
+      savedText = knowledgeSettled.value || "";
       if (!savedText.trim() && !clientBusinessInfo.trim()) {
         return res.status(409).json({ error: "Please add and save your Business Knowledge before generating replies, or turn the toggle off and type business info." });
       }
@@ -3484,7 +3517,7 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
     if (clientBusinessInfo.trim()) {
       businessInfo = (businessInfo ? businessInfo + "\n\n" : "") + "Extra notes for this test:\n" + clientBusinessInfo.trim();
     }
-    businessInfo = businessInfo.slice(0, 14000);
+    businessInfo = businessInfo.slice(0, 9000);
 
     const instructions = [
       "You draft helpful, natural, concise customer-service replies for a small business.",
@@ -3523,7 +3556,7 @@ aiTaskReservationId = reservation.reservation_id;
 reply = await generateAIText(
   aiConfig,
   prompt,
-  { maxTokens: 1200 }
+  { maxTokens: 900 }
 );
 
 if (typeof reply !== "string" || !reply.trim()) {
@@ -4090,6 +4123,139 @@ app.put(
 
 
 
+// Read-only business snapshot used by Smart Assistant: overview, analytics,
+// orders, customers, invoices and inbox. Every query is workspace-scoped and
+// any individual failure only removes that section.
+async function buildAssistantOverview(workspaceId) {
+  const day = 86400000;
+  const now = Date.now();
+  const safe = async fn => { try { return await fn(); } catch (_) { return null; } };
+  const pickInvoice = inv => {
+    const out = {};
+    ["invoice_number","number","status","total","total_amount","amount","currency","due_date","issue_date","issued_at","created_at","paid_at"].forEach(k => {
+      if (inv && inv[k] !== undefined && inv[k] !== null) out[k] = inv[k];
+    });
+    return out;
+  };
+
+  const [ordersRes, invoicesRes, convRes, customersRes] = await Promise.all([
+    safe(() => supabase.from("orders")
+      .select("id, order_number, status, total, currency, created_at, customer_id")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(1000)),
+    safe(() => supabase.rpc("search_workspace_invoices", {
+      p_workspace_id: workspaceId, p_search: "", p_status: "all", p_limit: 100, p_offset: 0
+    })),
+    safe(() => supabase.from("inbox_conversations")
+      .select("id, channel, status, unread_count, customer_name, subject, latest_message_preview, last_message_at")
+      .eq("workspace_id", workspaceId)
+      .order("last_message_at", { ascending: false })
+      .limit(500)),
+    safe(() => supabase.from("customers")
+      .select("id, name, email, phone, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(500))
+  ]);
+
+  const result = { as_of: new Date(now).toISOString() };
+
+  const orders = (ordersRes && ordersRes.data) || [];
+  if (orders.length) {
+    const sum = list => list.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const within = d => orders.filter(o => now - new Date(o.created_at).getTime() <= d * day);
+    const byStatus = {};
+    orders.forEach(o => { byStatus[o.status || "unknown"] = (byStatus[o.status || "unknown"] || 0) + 1; });
+    const perDay = {};
+    within(14).forEach(o => {
+      const k = String(o.created_at).slice(0, 10);
+      perDay[k] = perDay[k] || { orders: 0, revenue: 0 };
+      perDay[k].orders += 1; perDay[k].revenue += Number(o.total) || 0;
+    });
+    const spendByCustomer = new Map();
+    orders.forEach(o => {
+      if (!o.customer_id) return;
+      const e = spendByCustomer.get(o.customer_id) || { orders: 0, spent: 0 };
+      e.orders += 1; e.spent += Number(o.total) || 0;
+      spendByCustomer.set(o.customer_id, e);
+    });
+    const customerNames = new Map(((customersRes && customersRes.data) || []).map(c => [c.id, c.name]));
+    result.analytics = {
+      currency: orders[0].currency || null,
+      orders_analysed: orders.length,
+      note: orders.length >= 1000 ? "Based on the latest 1000 orders." : "Based on all orders.",
+      revenue_all_analysed: Math.round(sum(orders) * 100) / 100,
+      last_7_days: { orders: within(7).length, revenue: Math.round(sum(within(7)) * 100) / 100 },
+      last_30_days: { orders: within(30).length, revenue: Math.round(sum(within(30)) * 100) / 100 },
+      average_order_value: Math.round(sum(orders) / orders.length * 100) / 100,
+      orders_by_status: byStatus,
+      daily_last_14_days: perDay,
+      top_customers_by_spend: [...spendByCustomer.entries()]
+        .sort((a, b) => b[1].spent - a[1].spent).slice(0, 8)
+        .map(([id, v]) => ({ name: customerNames.get(id) || "Customer", orders: v.orders, spent: Math.round(v.spent * 100) / 100 }))
+    };
+    result.recent_orders = orders.slice(0, 15).map(o => ({
+      order_number: o.order_number, status: o.status, total: o.total, currency: o.currency,
+      created_at: o.created_at, customer: customerNames.get(o.customer_id) || null
+    }));
+
+    const topIds = orders.slice(0, 300).map(o => o.id);
+    const itemsRes = await safe(() => supabase.from("order_items")
+      .select("product_name, quantity, unit_price").in("order_id", topIds).limit(3000));
+    const products = new Map();
+    ((itemsRes && itemsRes.data) || []).forEach(i => {
+      const k = String(i.product_name || "").trim(); if (!k) return;
+      const e = products.get(k) || { units: 0, revenue: 0 };
+      e.units += Number(i.quantity) || 0; e.revenue += (Number(i.quantity) || 0) * (Number(i.unit_price) || 0);
+      products.set(k, e);
+    });
+    result.top_products = [...products.entries()].sort((a, b) => b[1].units - a[1].units).slice(0, 10)
+      .map(([name, v]) => ({ product: name, units_sold: v.units, revenue: Math.round(v.revenue * 100) / 100 }));
+  }
+
+  const invRow = invoicesRes && Array.isArray(invoicesRes.data) ? invoicesRes.data[0] : null;
+  if (invRow && Array.isArray(invRow.invoices)) {
+    const byStatus = {};
+    invRow.invoices.forEach(i => { byStatus[i.status || "unknown"] = (byStatus[i.status || "unknown"] || 0) + 1; });
+    result.invoices = {
+      total_invoices: Number(invRow.total_count || invRow.invoices.length),
+      by_status_in_latest_100: byStatus,
+      latest: invRow.invoices.slice(0, 20).map(pickInvoice)
+    };
+  }
+
+  const convs = (convRes && convRes.data) || [];
+  if (convs.length) {
+    const byChannel = {}; let open = 0, review = 0, resolved = 0, unread = 0;
+    convs.forEach(c => {
+      byChannel[c.channel || "other"] = (byChannel[c.channel || "other"] || 0) + 1;
+      if (c.status === "resolved") resolved++; else open++;
+      if (c.status === "needs_review") review++;
+      unread += Number(c.unread_count || 0);
+    });
+    result.inbox = {
+      conversations_checked: convs.length,
+      open, needs_review: review, resolved, unread_messages: unread,
+      by_channel: byChannel,
+      latest: convs.slice(0, 8).map(c => ({
+        customer: c.customer_name, channel: c.channel, status: c.status,
+        preview: String(c.latest_message_preview || "").slice(0, 120), last_message_at: c.last_message_at
+      }))
+    };
+  }
+
+  const custs = (customersRes && customersRes.data) || [];
+  if (custs.length) {
+    result.customers_overview = {
+      customers_checked: custs.length,
+      new_last_30_days: custs.filter(c => now - new Date(c.created_at).getTime() <= 30 * day).length,
+      newest: custs.slice(0, 8).map(c => ({ name: c.name, email: c.email, phone: c.phone, created_at: c.created_at }))
+    };
+  }
+  return result;
+}
+
 app.post(
   "/api/smart-assistant/chat",
   authenticateUser,
@@ -4156,6 +4322,9 @@ app.post(
           error: "Please configure an AI provider in AI Settings before using Smart Assistant."
         });
       }
+
+      // Start the broader business snapshot now; it loads alongside the searches below.
+      const overviewPromise = buildAssistantOverview(workspaceId).catch(() => null);
 
       // Identify common order statuses mentioned by the user.
       const statusMatch = message.match(
@@ -4478,7 +4647,11 @@ app.post(
 
       const knowledge = knowledgeResult.data || {};
 
+      const overview = await overviewPromise;
+
       const businessContext = {
+        today: new Date().toISOString().slice(0, 10),
+        overview: overview || "Overview data was unavailable for this request.",
         dashboard: {
           total_orders: orderCountResult.count || 0,
           total_customers: customerCountResult.count || 0
@@ -4519,7 +4692,8 @@ app.post(
           "Customer search checks the entire workspace database, but returns at most the first 25 matching customers.",
           "Order items are included for the returned matching orders, with a maximum of 250 item records.",
           "Dashboard order and customer totals are exact database counts.",
-          "Invoice information is not included because its backend API has not yet been verified."
+          "The overview section contains analytics (revenue, order counts, status breakdown, top products, top customers), recent orders, invoices, inbox statistics and newest customers. Analytics are computed from the latest 1000 orders and product rankings from the latest 300 orders, so say so when it matters.",
+          "Amounts use the currency shown in each record."
         ]
       };
 
@@ -4582,7 +4756,11 @@ IMPORTANT RULES:
 6. Use the exact database totals when answering questions
    about total orders or total customers.
 
-7. If the supplied data does not contain the answer,
+7. Use the overview section for analytics, trends, revenue, invoices
+   and inbox questions. Do your own arithmetic carefully from the
+   supplied numbers and show the key figures.
+
+7b. If the supplied data does not contain the answer,
    clearly explain that the information is unavailable.
    Never pretend that a record was found if it is not present.
 
@@ -4604,7 +4782,7 @@ IMPORTANT RULES:
 
 WORKSPACE DATA:
 
-${JSON.stringify(businessContext, null, 2)}
+${JSON.stringify(businessContext)}
 
 CONVERSATION:
 
@@ -4621,7 +4799,7 @@ Respond to the user's latest message.
       const answer = await generateAIText(
         aiConfig,
         prompt,
-        { maxTokens: 1200 }
+        { maxTokens: 1500 }
       );
 
       if (
@@ -7051,6 +7229,67 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
 // Mark a conversation as read (clears its unread counter) for this workspace.
 // Resolve or reopen a conversation. Resolving also closes any open approval
 // cases for it, so a conversation can be dealt with straight from the inbox.
+app.get("/api/inbox/conversations/:conversationId/orders", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireWorkspace(req, res);
+    if (!workspace) return;
+
+    const { data: conv } = await supabase
+      .from("inbox_conversations")
+      .select("id, customer_id")
+      .eq("id", req.params.conversationId)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+    if (!conv) return res.status(404).json({ error: "Conversation not found" });
+
+    let orders = [];
+    let linkedBy = "conversation";
+
+    // Orders created from this conversation.
+    const byConv = await supabase
+      .from("orders")
+      .select("*")
+      .eq("workspace_id", workspace.id)
+      .eq("conversation_id", conv.id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (!byConv.error && byConv.data) orders = byConv.data;
+
+    // Fall back to the customer's most recent orders.
+    if (!orders.length && conv.customer_id) {
+      const byCustomer = await supabase
+        .from("orders")
+        .select("*")
+        .eq("workspace_id", workspace.id)
+        .eq("customer_id", conv.customer_id)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (!byCustomer.error && byCustomer.data) {
+        orders = byCustomer.data;
+        linkedBy = "customer";
+      }
+    }
+
+    if (orders.length) {
+      const { data: items } = await supabase
+        .from("order_items")
+        .select("id, order_id, product_name, quantity, unit_price, options")
+        .in("order_id", orders.map(o => o.id));
+      const byOrder = new Map();
+      (items || []).forEach(i => {
+        if (!byOrder.has(i.order_id)) byOrder.set(i.order_id, []);
+        byOrder.get(i.order_id).push(i);
+      });
+      orders = orders.map(o => ({ ...o, items: byOrder.get(o.id) || [] }));
+    }
+
+    res.json({ orders, linked_by: linkedBy });
+  } catch (error) {
+    console.error("Conversation orders error:", error.message);
+    res.status(500).json({ error: "Could not load linked orders." });
+  }
+});
+
 app.post("/api/inbox/conversations/:conversationId/analyze", authenticateUser, async (req, res) => {
   try {
     const workspace = await requireWorkspace(req, res);
@@ -7264,6 +7503,24 @@ app.post(
 
       const conversationId = req.params.conversationId;
 
+      // Start every independent lookup at once instead of one after the other.
+      const knowledgePromise = Promise.resolve(supabase
+        .from("business_knowledge")
+        .select("about_business, products_pricing, delivery_returns, faqs")
+        .eq("workspace_id", workspace.id)
+        .maybeSingle());
+      const aiConfigPromise = getWorkspaceAIConfig(workspace.id).then(
+        value => ({ value }),
+        error => ({ error })
+      );
+      const messagesPromise = Promise.resolve(supabase
+        .from("inbox_messages")
+        .select("direction, sender_name, body_text, is_ai_draft, delivery_status, created_at")
+        .eq("workspace_id", workspace.id)
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .limit(60));
+
       // Verify conversation belongs to this workspace.
       const { data: conversation, error: conversationError } =
         await supabase
@@ -7287,22 +7544,10 @@ app.post(
         });
       }
 
-      // Load chronological conversation history.
-      const { data: messages, error: messagesError } =
-        await supabase
-          .from("inbox_messages")
-          .select(`
-            direction,
-            sender_name,
-            body_text,
-            is_ai_draft,
-            delivery_status,
-            created_at
-          `)
-          .eq("workspace_id", workspace.id)
-          .eq("conversation_id", conversation.id)
-          .order("created_at", { ascending: true })
-          .limit(500);
+      // Latest 60 messages, restored to chronological order.
+      const messagesResult = await messagesPromise;
+      const messages = (messagesResult.data || []).slice().reverse();
+      const messagesError = messagesResult.error;
 
       if (messagesError) {
         console.error(
@@ -7338,7 +7583,17 @@ app.post(
       }
 
       // Number messages so the AI can follow the order of events.
-      const conversationText = usableMessages
+      const stripQuotedReply = text =>
+        String(text || "")
+          .split(/\r?\n/)
+          .filter(line => !/^\s*>/.test(line))
+          .join("\n")
+          .replace(/\n?\s*On .{5,120}wrote:\s*$/is, "")
+          .replace(/\n?\s*On .{5,120}wrote:[\s\S]*$/i, "")
+          .trim();
+
+      let promptMessages = usableMessages.slice(-40);
+      const conversationText = promptMessages
         .map((message, index) => {
           const sender =
             message.direction === "inbound"
@@ -7351,30 +7606,14 @@ app.post(
 
           return (
             `MESSAGE ${index + 1} (${sender}${when ? ", " + when : ""}):\n` +
-            message.body_text.trim()
+            (stripQuotedReply(message.body_text) || message.body_text.trim()).slice(0, 1200)
           );
         })
-        .join("\n\n");
+        .join("\n\n")
+        .slice(-14000);
 
-      if (conversationText.length > 20000) {
-        return res.status(400).json({
-          success: false,
-          error: "The conversation is too long to process."
-        });
-      }
-
-      // Load saved Business Knowledge.
-      const { data: knowledge, error: knowledgeError } =
-        await supabase
-          .from("business_knowledge")
-          .select(`
-            about_business,
-            products_pricing,
-            delivery_returns,
-            faqs
-          `)
-          .eq("workspace_id", workspace.id)
-          .maybeSingle();
+      // Saved Business Knowledge (already loading in the background).
+      const { data: knowledge, error: knowledgeError } = await knowledgePromise;
 
       if (knowledgeError) {
         console.error(
@@ -7397,7 +7636,7 @@ app.post(
         knowledge?.delivery_returns || "",
         "\nFREQUENTLY ASKED QUESTIONS:",
         knowledge?.faqs || ""
-      ].join("\n");
+      ].join("\n").slice(0, 7000);
 
       const currency = String(
         workspace.currency || "PKR"
@@ -7410,16 +7649,16 @@ app.post(
         });
       }
 
-      let aiConfig;
+      const aiConfigResult = await aiConfigPromise;
 
-      try {
-        aiConfig = await getWorkspaceAIConfig(workspace.id);
-      } catch (error) {
+      if (aiConfigResult.error) {
         return res.status(503).json({
           success: false,
           error: "Could not load your AI settings."
         });
       }
+
+      const aiConfig = aiConfigResult.value;
 
       if (!aiConfig) {
         return res.status(503).json({
@@ -7506,7 +7745,7 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
         prompt,
         {
           json: true,
-          maxTokens: 1800
+          maxTokens: 1500
         }
       );
 
@@ -7523,39 +7762,51 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
         const cleaned = responseText.trim()
           .replace(/^```(?:json)?\s*/i, "")
           .replace(/\s*```$/, "");
-        draft = JSON.parse(cleaned);
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        draft = JSON.parse(
+          firstBrace >= 0 && lastBrace > firstBrace
+            ? cleaned.slice(firstBrace, lastBrace + 1)
+            : cleaned
+        );
       } catch {
         throw new Error("AI_INVALID_JSON");
       }
 
-      if (
-        !draft ||
-        typeof draft !== "object" ||
-        !Array.isArray(draft.items) ||
-        !Array.isArray(draft.missing_information) ||
-        draft.items.length > 50 ||
-        draft.items.some(item =>
-          !item ||
-          typeof item.product_name !== "string" ||
-          !item.product_name.trim() ||
-          !Number.isSafeInteger(item.quantity) ||
-          item.quantity < 1 ||
-          item.quantity > 999 ||
-          (
-            item.unit_price !== null &&
-            (
-              typeof item.unit_price !== "number" ||
-              !Number.isFinite(item.unit_price) ||
-              item.unit_price < 0 ||
-              item.unit_price > 100000000
-            )
-          )
-        )
-      ) {
+      if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
         throw new Error("AI_INVALID_ORDER_DETAILS");
       }
 
-      await commitAITask(aiTaskReservationId);
+      // Be tolerant of small formatting slips from the model.
+      draft.items = (Array.isArray(draft.items) ? draft.items : [])
+        .map(item => {
+          if (!item || typeof item !== "object") return null;
+          const name = String(item.product_name ?? item.name ?? "").trim();
+          if (!name) return null;
+          let qty = Math.round(Number(item.quantity));
+          if (!Number.isSafeInteger(qty) || qty < 1) qty = 1;
+          if (qty > 999) qty = 999;
+          let price = item.unit_price;
+          price =
+            price === null || price === undefined || price === ""
+              ? null
+              : Number(String(price).replace(/[^0-9.]/g, ""));
+          if (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000000)) price = null;
+          return {
+            product_name: name,
+            quantity: qty,
+            unit_price: price,
+            options: item.options == null ? null : String(item.options)
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 50);
+
+      draft.missing_information = Array.isArray(draft.missing_information)
+        ? draft.missing_information
+        : [];
+
+await commitAITask(aiTaskReservationId);
       aiTaskReservationId = null;
 
       return res.json({
@@ -7632,9 +7883,19 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
         error.message
       );
 
+      const reasons = {
+        AI_PROVIDER_RETURNED_NO_TEXT: "The AI model returned an empty answer (it ran out of thinking budget). Try again, or switch to a non-reasoning model in AI settings.",
+        AI_INVALID_JSON: "The AI model returned an unreadable answer. Please try again.",
+        AI_INVALID_ORDER_DETAILS: "The AI model returned incomplete order details. Please try again.",
+        AI_PROVIDER_REQUEST_FAILED: "The AI provider rejected the request. Check your AI settings.",
+        AI_PROVIDER_RATE_LIMITED: "The AI provider is rate-limiting requests (common with free models). Wait a minute and try again, or use a paid model or your own API key.",
+        AI_PROVIDER_INVALID_RESPONSE: "The AI provider sent an invalid response. Please try again.",
+        AI_NOT_CONFIGURED: "AI is not configured."
+      };
       return res.status(502).json({
         success: false,
-        error: "Could not extract the order. Please try again."
+        code: error.message,
+        error: reasons[error.message] || "Could not extract the order. Please try again."
       });
     }
   }
