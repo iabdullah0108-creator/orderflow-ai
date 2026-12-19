@@ -24392,6 +24392,135 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   setInterval(watch, 1500); watch();
 })();
 </script>
+<style id="of-r15-css">
+/* ===== Round 15: smooth motion + command palette (no gamification) ===== */
+/* smooth view transitions + tactile controls */
+.view.active { animation: ofmView .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ofmView { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.btn, .filter-chip, .sidebar [data-view] { transition: transform .16s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+.btn:active, .filter-chip:active { transform: scale(.97); }
+.conversation { transition: transform .18s ease, box-shadow .22s ease, background-color .2s ease, border-color .2s ease; }
+@media (hover: hover) { .conversation:hover { transform: translateY(-1px); } }
+.panel, .metric, .metrics > * { transition: transform .22s ease, box-shadow .25s ease; }
+@media (hover: hover) { .metrics > *:hover { transform: translateY(-2px); } }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); outline-offset: 2px; }
+
+/* command palette */
+.ofm-pal { position: fixed; inset: 0; z-index: 13000; display: grid; place-items: start center; padding-top: 14vh; background: rgba(10,16,35,.4); animation: ofmFade .15s ease both; }
+@keyframes ofmFade { from { opacity: 0; } to { opacity: 1; } }
+.ofm-pal-box { width: min(560px, 92vw); border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 30px 80px -20px rgba(10,20,60,.6); overflow: hidden; animation: ofmRise .22s cubic-bezier(.2,.8,.2,1) both; }
+.ofm-pal-box input { width: 100%; box-sizing: border-box; padding: 18px 20px; font-size: 16px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); outline: none; }
+.ofm-pal-box ul { list-style: none; margin: 0; padding: 8px; max-height: 340px; overflow: auto; }
+.ofm-pal-box li { padding: 11px 14px; border-radius: 12px; cursor: pointer; font-size: 14.5px; }
+.ofm-pal-box li.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.ofm-pal-box li.none { color: var(--muted); cursor: default; }
+
+/* button success burst */
+.ofm-ok { position: relative; animation: ofmOk .9s cubic-bezier(.2,.8,.2,1); }
+.ofm-ok::after { content: "\2713"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #22b573; color: #fff; font-size: 20px; font-weight: 800; animation: ofmOkIn 1s ease both; pointer-events: none; }
+@keyframes ofmOk { 0% { box-shadow: 0 0 0 0 rgba(34,181,115,.55); } 100% { box-shadow: 0 0 0 16px rgba(34,181,115,0); } }
+@keyframes ofmOkIn { 0% { opacity: 0; transform: scale(.6); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ofmRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view.active, .ofm-pal-box, .ofm-ok, .ofm-ok::after { animation: none !important; } }
+</style>
+<script id="of-r15-js">
+/* Round 15: smooth, friendly touches (no gamification): success feedback, keyboard shortcuts, command palette */
+(function () {
+  "use strict";
+  var d = document.documentElement;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  /* ---------- success feedback: the button you pressed confirms with a quick check burst ---------- */
+  function flash(id) {
+    var b = document.getElementById(id); if (!b || reduce) return;
+    b.classList.remove("ofm-ok"); void b.offsetWidth; b.classList.add("ofm-ok");
+    setTimeout(function () { b.classList.remove("ofm-ok"); }, 1100);
+  }
+  var of = window.fetch;
+  window.fetch = function (input, init) {
+    var p = of.apply(this, arguments);
+    try {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      if (method === "POST" && /\/api\//.test(url)) {
+        var path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
+        var body = init && typeof init.body === "string" ? init.body : "";
+        p.then(function (res) {
+          if (!res || !res.ok) return;
+          if (/\/inbox\/conversations\/[^/]+\/reply$/.test(path)) flash("approve-send-btn");
+          else if (/\/inbox\/conversations\/[^/]+\/status$/.test(path) && /"resolved"/.test(body)) flash("resolve-btn");
+          else if (/\/inbox\/conversations\/[^/]+\/extract-order$/.test(path)) flash("extract-live-order-btn");
+          else if (/\/inbox\/conversations\/[^/]+\/analyze$/.test(path)) flash("of-analyze-btn");
+          else if (path === "/api/draft-reply") flash("draft-btn");
+        }, function () {});
+      }
+    } catch (_) {}
+    return p;
+  };
+
+  /* ---------- inbox keyboard shortcuts (desktop): J/K next/previous, / search, R reply ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    if (document.querySelector("dialog[open]") || document.querySelector(".ofm-pal") || d.classList.contains("of-signedout")) return;
+    var inbox = document.getElementById("view-inbox");
+    if (!inbox || !inbox.classList.contains("active")) return;
+    var list = document.getElementById("conversation-list");
+    if (e.key === "/") { var s = document.getElementById("inbox-search"); if (s) { e.preventDefault(); s.focus(); } return; }
+    if (e.key === "r" || e.key === "R") { var ed = document.querySelector("#view-inbox .composer [contenteditable], #reply-draft"); if (ed) { e.preventDefault(); ed.focus(); } return; }
+    if ((e.key === "j" || e.key === "k") && list && window.matchMedia("(min-width: 761px)").matches) {
+      var rows = Array.prototype.slice.call(list.querySelectorAll(".conversation"));
+      if (!rows.length) return;
+      var i = rows.findIndex(function (r) { return r.classList.contains("selected"); });
+      var n = Math.max(0, Math.min(rows.length - 1, i + (e.key === "j" ? 1 : -1)));
+      if (n !== i) { e.preventDefault(); rows[n].click(); rows[n].scrollIntoView({ block: "nearest" }); }
+    }
+  });
+
+  /* ---------- command palette (Ctrl/Cmd+K) ---------- */
+  var pal = null;
+  function cmds() {
+    var out = [];
+    document.querySelectorAll(".sidebar [data-view]").forEach(function (b) {
+      var name = (b.textContent || "").replace(/\d+\+?/g, "").trim() || b.dataset.view;
+      out.push({ t: "Go to " + name, k: "navigate " + b.dataset.view, run: function () { b.click(); } });
+    });
+    var th = document.getElementById("theme-toggle");
+    if (th) out.push({ t: "Toggle light / dark theme", k: "theme dark light mode", run: function () { th.click(); } });
+    [["Needs review", "review"], ["Unread", "unread"], ["All conversations", "all"]].forEach(function (f) {
+      out.push({ t: "Inbox: show " + f[0], k: "filter inbox " + f[1], run: function () { var n = document.querySelector('[data-view="inbox"]'); if (n) n.click(); setTimeout(function () { var b = document.querySelector('.filter-chip[data-filter="' + f[1] + '"]'); if (b) b.click(); }, 200); } });
+    });
+    var ai = document.getElementById("of-ai-launcher"); if (ai) out.push({ t: "Ask the Smart Assistant", k: "ai assistant chat", run: function () { ai.click(); } });
+    return out;
+  }
+  function openPal() {
+    if (pal || d.classList.contains("of-signedout")) return;
+    var all = cmds(), sel = 0, shown = all;
+    pal = el("div", "ofm-pal"); pal.innerHTML = '<div class="ofm-pal-box" role="dialog" aria-label="Command palette"><input type="text" placeholder="Type a command…  (Esc to close)" aria-label="Search commands"><ul></ul></div>';
+    document.body.appendChild(pal);
+    var inp = pal.querySelector("input"), ul = pal.querySelector("ul");
+    function paint() { ul.innerHTML = ""; shown.forEach(function (c, i) { var li = el("li", i === sel ? "on" : "", c.t); li.addEventListener("click", function () { run(c); }); li.addEventListener("mousemove", function () { sel = i; paintSel(); }); ul.appendChild(li); }); if (!shown.length) ul.innerHTML = '<li class="none">No matches</li>'; }
+    function paintSel() { Array.prototype.forEach.call(ul.children, function (li, i) { li.classList.toggle("on", i === sel); }); var on = ul.children[sel]; if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+    function run(c) { closePal(); setTimeout(c.run, 60); }
+    inp.addEventListener("input", function () { var q = inp.value.toLowerCase().trim(); shown = all.filter(function (c) { return !q || (c.t + " " + c.k).toLowerCase().indexOf(q) >= 0; }); sel = 0; paint(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); paintSel(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); paintSel(); }
+      else if (e.key === "Enter") { e.preventDefault(); if (shown[sel]) run(shown[sel]); }
+      else if (e.key === "Escape") { e.preventDefault(); closePal(); }
+    });
+    pal.addEventListener("mousedown", function (e) { if (e.target === pal) closePal(); });
+    paint(); inp.focus();
+  }
+  function closePal() { if (pal && pal.parentNode) pal.parentNode.removeChild(pal); pal = null; }
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); pal ? closePal() : openPal(); }
+  });
+  window.ofOpenPalette = openPal;
+})();
+</script>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
 #of-landing { display: none; }
