@@ -10942,6 +10942,8 @@ function createChannelLogo(channel) {
   
 
 function notify(message) {
+  const _d = document.documentElement;
+  if ((_d.classList.contains("of-signedout") || _d.classList.contains("of-boot")) && /sign in again|session could not be found|not signed in/i.test(String(message))) return;
   const toast = $("toast");
   toast.textContent = message;
   toast.classList.add("show");
@@ -17166,6 +17168,8 @@ button.of-return-demo-btn:focus-visible {
   const $ = id => document.getElementById(id);
 
   function notifyUser(message) {
+    const _d = document.documentElement;
+    if ((_d.classList.contains("of-signedout") || _d.classList.contains("of-boot")) && /sign in again|session could not be found|not signed in/i.test(String(message))) return;
     const toast = $("toast");
     if (toast) {
       toast.textContent = message;
