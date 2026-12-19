@@ -24215,6 +24215,12 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 .ofx-chf.active > span:nth-child(2), .ofx-chf[aria-pressed="true"] > span:nth-child(2) { max-width: 220px !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
 .ofx-chf.active, .ofx-chf[aria-pressed="true"] { max-width: none !important; flex: 0 0 auto !important; width: auto !important; min-width: max-content; }
 .ofx-chf { text-overflow: clip; }
+/* room for the selected-channel glow and count badges inside the scrolling filter row */
+@media (max-width: 760px) {
+  #view-inbox .ofx-filters { padding: 12px 14px 14px; margin: -10px -14px -6px; scroll-padding: 0 14px; }
+  #view-inbox .inbox-list-header .ofx-filters { margin-bottom: 0; }
+  #view-inbox .ofx-fgroup { padding: 0 !important; }
+}
 </style>
 <script id="of-r14-js">
 /* Round 14: mobile Smart Inbox behaviour */
