@@ -23894,6 +23894,17 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 #linked-order-id .of-lo-more{margin-left:6px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
 #linked-order-items{white-space:normal}
 .of-order-dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,14,26,.62)!important}
+/* Needs review chip: amber, in the style of the channel chips */
+.ofx-filters .filter-chip[data-filter="review"]{--rc:#f59e0b;--rt:#b45309;background:var(--surface);border-color:color-mix(in srgb,var(--rc) 45%,var(--border));color:var(--rt);box-shadow:none}
+:root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"]{--rt:#fbbf5a}
+.ofx-filters .filter-chip[data-filter="review"]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 22%,transparent);flex:none}
+.ofx-filters .filter-chip[data-filter="review"]:hover{border-color:var(--rc);color:var(--rt);transform:translateY(-1px)}
+.ofx-filters .filter-chip[data-filter="review"] .ofx-n{background:#d97706;color:#fff}
+:root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"] .ofx-n{background:#b45309;color:#fff}
+.ofx-filters .filter-chip[data-filter="review"].active{background:linear-gradient(135deg,color-mix(in srgb,var(--rc) 18%,var(--surface)),color-mix(in srgb,var(--rc) 7%,var(--surface)));border-color:color-mix(in srgb,var(--rc) 65%,var(--border));color:var(--rt);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--rc) 75%,transparent),0 0 0 3px color-mix(in srgb,var(--rc) 16%,transparent)}
+.ofx-filters .filter-chip[data-filter="review"].active::before{animation:ofBtnTwinkle 2.4s ease-in-out infinite;transform:none}
+.ofx-filters .filter-chip[data-filter="review"].active .ofx-n{background:color-mix(in srgb,var(--rc) 24%,transparent);color:var(--rt)}
+:root[data-theme="dark"] .ofx-filters .filter-chip[data-filter="review"].active{background:linear-gradient(135deg,color-mix(in srgb,var(--rc) 20%,var(--surface)),color-mix(in srgb,var(--rc) 8%,var(--surface)));color:var(--rt)}
 </style>
 <script id="of-r13-js">
 /* ---- Round 13 ---- */
