@@ -24058,6 +24058,255 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   initTwinkles(); setTimeout(initTwinkles, 1500);
 })();
 </script>
+<style id="of-r14-css">
+/* ===== Round 14: mobile Smart Inbox redesign (phones only, <=760px) ===== */
+.of-m-back, .of-m-info, #of-m-strip, #of-m-sheethead, #of-m-backdrop { display: none; }
+@media (max-width: 760px) {
+  /* ---------- LIST SCREEN ---------- */
+  body:has(#view-inbox.active) .demo-note { display: none; }
+  #view-inbox .page-heading { display: none; }
+  #view-inbox #orderflow-channel-connectors { display: none; }
+  #view-inbox.of-ch-open #orderflow-channel-connectors { display: grid; gap: 10px; margin: 0 0 12px; }
+
+  #of-m-strip { display: flex; align-items: center; gap: 8px; margin: 2px -2px 12px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+  #of-m-strip::-webkit-scrollbar { display: none; }
+  .of-m-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13px/1 inherit; font-family: inherit; box-shadow: 0 1px 2px rgba(20,30,60,.05); }
+  .of-m-chip .of-channel-icon { width: 24px; height: 24px; min-width: 24px; border-radius: 8px; padding: 0; display: grid; place-items: center; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .of-m-chip .of-channel-icon svg { width: 20px; height: 20px; }
+  .of-m-chip i { width: 8px; height: 8px; border-radius: 50%; background: #9aa5b8; }
+  .of-m-chip.on i { background: #22b573; box-shadow: 0 0 0 3px rgba(34,181,115,.18); }
+  .of-m-chip.manage { color: var(--accent); }
+  #view-inbox.of-ch-open .of-m-chip.manage { background: var(--accent-soft); border-color: transparent; }
+
+  #view-inbox .inbox-layout { display: block; border: 0; box-shadow: none; background: transparent; border-radius: 0; min-height: 0; overflow: visible; }
+  #view-inbox .inbox-list { border: 0; background: transparent; }
+  #view-inbox .inbox-list-header { position: sticky; top: 58px; z-index: 20; margin: 0 -14px; padding: 8px 14px 10px; background: var(--bg); border: 0; border-bottom: 1px solid var(--border); }
+  #view-inbox .inbox-list-header h2 { font-size: 20px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  #view-inbox .inbox-list-header .search { height: 44px; border-radius: 14px; font-size: 16px; margin-bottom: 8px; }
+  #view-inbox .ofx-filters { display: flex; flex-direction: column; gap: 8px; }
+  #view-inbox .ofx-fgroup { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 1px; }
+  #view-inbox .ofx-fgroup::-webkit-scrollbar { display: none; }
+  #view-inbox .ofx-fgroup > * { flex: none; }
+  #view-inbox .ofx-chgroup > button span:not(.of-list-channel-logo) { display: none; }
+  #view-inbox .ofx-chgroup > button { padding: 0 10px; }
+  #view-inbox .ofx-fgroup .filter-chip { min-height: 38px; }
+
+  #view-inbox .conversation-list { max-height: none !important; overflow: visible !important; padding: 8px 0 120px; display: flex; flex-direction: column; gap: 8px; }
+  #view-inbox .conversation { border-radius: 18px; padding: 12px; min-height: 76px; align-items: center; gap: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 1px 3px rgba(20,30,60,.05); -webkit-tap-highlight-color: transparent; }
+  #view-inbox .conversation:active { transform: scale(.985); }
+  #view-inbox .conversation.selected { background: var(--surface); border-color: var(--border); box-shadow: 0 1px 3px rgba(20,30,60,.05); }
+  #view-inbox .conversation .person-avatar { width: 46px; height: 46px; min-width: 46px; font-size: 15px; }
+  #view-inbox .conversation .convo-main { min-width: 0; flex: 1; }
+  #view-inbox .conversation .convo-main * { min-width: 0; }
+  #view-inbox .conversation .convo-main strong { font-size: 15.5px; }
+  #view-inbox .conversation .convo-main p, #view-inbox .conversation .convo-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #view-inbox .conversation .convo-main p { font-size: 14px; margin: 2px 0; }
+
+  /* the page's extra panels stay below the list */
+  html:not(.of-m-chat) #view-inbox .chat-panel, html:not(.of-m-chat) #view-inbox .details-panel { display: none; }
+
+  /* ---------- CHAT SCREEN ---------- */
+  html.of-m-chat { overflow: hidden; }
+  html.of-m-chat .topbar, html.of-m-chat .sidebar, html.of-m-chat .of-ai-launcher, html.of-m-chat #of-ai-greeting { display: none !important; }
+  html.of-m-chat #view-inbox .page-heading, html.of-m-chat #view-inbox #orderflow-channel-connectors, html.of-m-chat #of-m-strip,
+  html.of-m-chat #view-inbox .inbox-list, html.of-m-chat #view-inbox > *:not(.inbox-layout) { display: none !important; }
+  html.of-m-chat #view-inbox, html.of-m-chat #view-inbox .inbox-layout { animation: none !important; transform: none !important; filter: none !important; }
+  html.of-m-chat .toast { z-index: 1200; bottom: 100px; }
+  html.of-m-chat #view-inbox .chat-panel {
+    position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; height: 100dvh;
+    background: var(--bg); border: 0; border-radius: 0; animation: ofmIn .22s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes ofmIn { from { transform: translateX(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+  html.of-m-chat #view-inbox .chat-header { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); background: var(--surface); border-bottom: 1px solid var(--border); }
+  html.of-m-chat .of-m-back, html.of-m-chat .of-m-info { display: inline-grid; }
+  .of-m-back, .of-m-info { place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: var(--text); flex: none; font-size: 0; -webkit-tap-highlight-color: transparent; }
+  .of-m-back:active, .of-m-info:active { background: var(--surface2); }
+  .of-m-back svg, .of-m-info svg { width: 22px; height: 22px; }
+  html.of-m-chat #view-inbox .chat-person { flex: 1; min-width: 0; gap: 10px; }
+  html.of-m-chat #view-inbox .chat-person .person-avatar { width: 38px; height: 38px; min-width: 38px; font-size: 13px; }
+  html.of-m-chat #view-inbox .chat-person > div:last-child { min-width: 0; }
+  html.of-m-chat #view-inbox .chat-person strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+  html.of-m-chat #view-inbox .chat-person small { font-size: 12.5px; }
+  html.of-m-chat #view-inbox .chat-actions { flex: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+  html.of-m-chat #view-inbox .chat-actions button { min-width: 40px; width: 40px; height: 40px; padding: 0; border-radius: 12px; justify-content: center; }
+  html.of-m-chat #view-inbox .chat-actions button .of-approve-label, html.of-m-chat #view-inbox .chat-actions button .of-resolve-label { display: none; }
+
+  html.of-m-chat #view-inbox .messages { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 12px 18px; gap: 10px; }
+  html.of-m-chat #view-inbox .messages .bubble, html.of-m-chat #view-inbox .messages [class*="message"] { max-width: 88%; }
+
+  html.of-m-chat #view-inbox .composer { flex: none; max-height: 62dvh; overflow-y: auto; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); box-shadow: 0 -8px 24px -16px rgba(20,30,60,.25); }
+  html.of-m-chat #view-inbox .composer-label { display: none; }
+  html.of-m-chat #view-inbox .composer textarea, html.of-m-chat #view-inbox .composer .of-rte-editor { font-size: 16px; }
+  html.of-m-chat #view-inbox .composer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  html.of-m-chat #view-inbox .composer-actions .btn { min-height: 46px; width: 100%; justify-content: center; border-radius: 14px; font-size: 14.5px; margin: 0; }
+  html.of-m-chat #view-inbox #approve-send-btn { grid-column: 1 / -1; order: 1; min-height: 50px; font-size: 16px; font-weight: 700; }
+  html.of-m-chat #view-inbox #draft-btn { order: 2; }
+  html.of-m-chat #view-inbox #extract-live-order-btn { order: 3; }
+  html.of-m-chat #view-inbox #escalate-btn { order: 4; grid-column: 1 / -1; }
+  html.of-m-chat #view-inbox .composer-actions > :not(#approve-send-btn):not(#draft-btn):not(#extract-live-order-btn):not(#escalate-btn) { order: 5; }
+
+  /* ---------- DETAILS BOTTOM SHEET ---------- */
+  html.of-m-chat #view-inbox .details-panel {
+    display: block !important; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; max-height: 82dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: var(--bg); border-radius: 24px 24px 0 0; padding: 0 14px calc(22px + env(safe-area-inset-bottom)); border: 0;
+    box-shadow: 0 -20px 60px -10px rgba(10,20,50,.45); transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden;
+  }
+  html.of-m-chat.of-m-details #view-inbox .details-panel { transform: none; visibility: visible; }
+  html.of-m-chat #view-inbox .details-panel #of-m-sheethead { display: flex; position: sticky; top: 0; z-index: 2; align-items: center; justify-content: space-between; padding: 14px 2px 10px; background: var(--bg); }
+  #of-m-sheethead::before { content: ""; position: absolute; top: 6px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--border); }
+  #of-m-sheethead strong { font-size: 17px; }
+  #of-m-sheethead button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--text); font-size: 18px; line-height: 1; }
+  html.of-m-chat #of-m-backdrop { display: block; position: fixed; inset: 0; z-index: 1090; background: rgba(10,16,35,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  html.of-m-chat.of-m-details #of-m-backdrop { opacity: 1; pointer-events: auto; }
+  html.of-m-chat #view-inbox .details-panel .details-section { margin-bottom: 12px; }
+
+  /* list polish */
+  #view-inbox .ofx-filters { flex-direction: row !important; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; }
+  #view-inbox .ofx-filters::-webkit-scrollbar { display: none; }
+  #view-inbox .ofx-filters .ofx-fgroup { overflow: visible; flex: none; }
+  #view-inbox .ofx-chgroup { border: 0 !important; padding: 0 !important; margin: 0 !important; border-left: 1px solid var(--border) !important; padding-left: 8px !important; }
+  #view-inbox .ofx-chgroup::before, #view-inbox .ofx-chgroup::after, #view-inbox .ofx-fgroup::before { display: none !important; content: none !important; }
+  #view-inbox .ofx-chgroup > button { height: 38px; min-width: 42px; justify-content: center; }
+  #view-inbox .conversation::before, #view-inbox .conversation.selected::before { display: none !important; }
+  #view-inbox .conversation { box-shadow: 0 1px 3px rgba(20,30,60,.05) !important; }
+  #view-inbox .conversation .convo-main strong, #view-inbox .conversation .convo-main p strong, #view-inbox .conversation .convo-main p em, #view-inbox .conversation .convo-main p b { font-size: inherit !important; font-weight: 600; }
+  #view-inbox .conversation .convo-main p * { font-size: 14px !important; }
+
+  /* composer polish */
+  html.of-m-chat #view-inbox .composer .of-rte-hint, html.of-m-chat #view-inbox .composer .hint { display: none !important; }
+  html.of-m-chat #view-inbox .composer [class*="rte"] [contenteditable], html.of-m-chat #view-inbox .composer .ql-editor { min-height: 70px !important; max-height: 26dvh; }
+  html.of-m-chat #view-inbox .composer-actions > :not(#approve-send-btn):not(#draft-btn):not(#extract-live-order-btn):not(#escalate-btn) { grid-column: 1 / -1; min-height: 44px; flex-direction: row; white-space: nowrap; }
+
+  .of-m-chip .of-channel-icon { width: 24px !important; height: 24px !important; min-width: 24px !important; flex: none; margin: 0 !important; }
+  .of-m-chip { gap: 6px; }
+  #view-inbox .ofx-chgroup { border-left: 0 !important; padding-left: 0 !important; }
+}
+</style>
+<script id="of-r14-js">
+/* Round 14: mobile Smart Inbox behaviour */
+(function () {
+  "use strict";
+  var d = document.documentElement;
+  var mq = window.matchMedia("(max-width: 760px)");
+  var view = document.getElementById("view-inbox");
+  if (!view) return;
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  var INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+
+  function openChat(push) {
+    if (!mq.matches) return;
+    d.classList.add("of-m-chat");
+    d.classList.remove("of-m-details");
+    if (push !== false) { try { history.pushState({ ofChat: 1 }, "", location.href); } catch (_) {} }
+    var m = document.getElementById("messages");
+    setTimeout(function () { if (m) m.scrollTop = m.scrollHeight; }, 60);
+  }
+  function closeChat() {
+    d.classList.remove("of-m-chat", "of-m-details");
+    var l = document.getElementById("conversation-list");
+    var sel = l && l.querySelector(".conversation.selected");
+    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "center" });
+  }
+  function goBack() {
+    if (d.classList.contains("of-m-details")) { d.classList.remove("of-m-details"); return; }
+    if (history.state && history.state.ofChat) history.back(); else closeChat();
+  }
+  window.addEventListener("popstate", function () {
+    if (d.classList.contains("of-m-details")) d.classList.remove("of-m-details");
+    else if (d.classList.contains("of-m-chat")) closeChat();
+  });
+
+  // Open a conversation from the list.
+  var list = document.getElementById("conversation-list");
+  if (list) list.addEventListener("click", function (e) {
+    var row = e.target.closest && e.target.closest(".conversation");
+    if (row) setTimeout(function () { openChat(true); }, 0);
+  });
+
+  // Leaving the inbox (or growing past phone size) resets the chat screen.
+  document.addEventListener("click", function (e) {
+    var nav = e.target.closest && e.target.closest("[data-view]");
+    if (nav && d.classList.contains("of-m-chat")) closeChat();
+  }, true);
+  function onResize() { if (!mq.matches) d.classList.remove("of-m-chat", "of-m-details"); }
+  if (mq.addEventListener) mq.addEventListener("change", onResize); else mq.addListener(onResize);
+
+  // Header: back + details buttons.
+  function ensureHeader() {
+    var h = view.querySelector(".chat-header");
+    if (!h) return;
+    if (!h.querySelector(".of-m-back")) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "of-m-back"; b.setAttribute("aria-label", "Back to conversations"); b.innerHTML = ARROW;
+      b.addEventListener("click", goBack);
+      h.insertBefore(b, h.firstChild);
+    }
+    var acts = h.querySelector(".chat-actions");
+    if (acts && !h.querySelector(".of-m-info")) {
+      var i = document.createElement("button");
+      i.type = "button"; i.className = "of-m-info"; i.setAttribute("aria-label", "Customer and order details"); i.innerHTML = INFO;
+      i.addEventListener("click", function () { d.classList.add("of-m-details"); });
+      h.appendChild(i);
+    }
+  }
+  // Sheet header + backdrop.
+  function ensureSheet() {
+    var p = view.querySelector(".details-panel");
+    if (p && !p.querySelector("#of-m-sheethead")) {
+      var s = document.createElement("div"); s.id = "of-m-sheethead";
+      s.innerHTML = "<strong>Conversation details</strong>";
+      var x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.textContent = "\u00d7";
+      x.addEventListener("click", function () { d.classList.remove("of-m-details"); });
+      s.appendChild(x); p.insertBefore(s, p.firstChild);
+    }
+    if (!document.getElementById("of-m-backdrop")) {
+      var bd = document.createElement("div"); bd.id = "of-m-backdrop";
+      bd.addEventListener("click", function () { d.classList.remove("of-m-details"); });
+      document.body.appendChild(bd);
+    }
+  }
+
+  // Compact channel strip replaces the four large cards.
+  var cards = null;
+  function buildStrip() {
+    cards = document.getElementById("orderflow-channel-connectors");
+    if (!cards) return;
+    var strip = document.getElementById("of-m-strip");
+    if (!strip) {
+      strip = document.createElement("div"); strip.id = "of-m-strip";
+      cards.parentNode.insertBefore(strip, cards);
+    }
+    var items = cards.querySelectorAll(".of-channel-card");
+    var sig = Array.prototype.map.call(items, function (c) { return c.className + "|" + ((c.querySelector("strong") || {}).textContent || "") + "|" + ((c.querySelector(".of-channel-status") || {}).textContent || ""); }).join("#");
+    if (strip.dataset.sig === sig) return;
+    strip.dataset.sig = sig; strip.textContent = "";
+    Array.prototype.forEach.call(items, function (c) {
+      var name = ((c.querySelector("strong") || {}).textContent || "").trim();
+      var ic = c.querySelector(".of-channel-icon");
+      var chip = document.createElement("button"); chip.type = "button";
+      chip.className = "of-m-chip" + (c.classList.contains("is-connected") ? " on" : "");
+      chip.setAttribute("aria-label", name + (c.classList.contains("is-connected") ? " connected" : " not connected"));
+      if (ic) chip.appendChild(ic.cloneNode(true));
+      var t = document.createElement("span"); t.textContent = name; chip.appendChild(t);
+      chip.appendChild(document.createElement("i"));
+      chip.addEventListener("click", function () { view.classList.toggle("of-ch-open"); });
+      strip.appendChild(chip);
+    });
+    var man = document.createElement("button"); man.type = "button"; man.className = "of-m-chip manage";
+    man.textContent = view.classList.contains("of-ch-open") ? "Hide settings" : "Manage";
+    man.addEventListener("click", function () { view.classList.toggle("of-ch-open"); man.textContent = view.classList.contains("of-ch-open") ? "Hide settings" : "Manage"; });
+    strip.appendChild(man);
+  }
+  function init() { ensureHeader(); ensureSheet(); buildStrip(); }
+  init();
+  if (window.MutationObserver) {
+    var t = null;
+    var mo = new MutationObserver(function () { clearTimeout(t); t = setTimeout(init, 120); });
+    mo.observe(view, { childList: true, subtree: true, characterData: true });
+    var ch = view.querySelector(".chat-header"); if (ch) mo.observe(ch, { childList: true });
+  }
+})();
+</script>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
 #of-landing { display: none; }
