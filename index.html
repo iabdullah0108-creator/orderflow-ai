@@ -24073,8 +24073,12 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   .of-m-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13px/1 inherit; font-family: inherit; box-shadow: 0 1px 2px rgba(20,30,60,.05); }
   .of-m-chip .of-channel-icon { width: 24px; height: 24px; min-width: 24px; border-radius: 8px; padding: 0; display: grid; place-items: center; background: transparent !important; box-shadow: none !important; border: 0 !important; }
   .of-m-chip .of-channel-icon svg { width: 20px; height: 20px; }
-  .of-m-chip i { width: 8px; height: 8px; border-radius: 50%; background: #9aa5b8; }
-  .of-m-chip.on i { background: #22b573; box-shadow: 0 0 0 3px rgba(34,181,115,.18); }
+  .of-m-chip[data-channel="gmail"] { --c: var(--cc-gmail, #ea4335); } .of-m-chip[data-channel="whatsapp"] { --c: var(--cc-whatsapp, #25d366); }
+  .of-m-chip[data-channel="instagram"] { --c: var(--cc-instagram, #e1306c); } .of-m-chip[data-channel="outlook"] { --c: var(--cc-outlook, #0078d4); }
+  .of-m-chip i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #9aa5b8; opacity: .55; }
+  .of-m-chip.on i { background: var(--c, #22b573); opacity: 1; animation: ofBreathe 3.6s ease-in-out infinite; }
+  .of-m-chip.on i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c, #22b573); animation: ofHalo 3.6s ease-in-out infinite; }
+  .of-m-chip.on { border-color: color-mix(in srgb, var(--c) 30%, var(--border)); }
   .of-m-chip.manage { color: var(--accent); }
   #view-inbox.of-ch-open .of-m-chip.manage { background: var(--accent-soft); border-color: transparent; }
 
@@ -24180,7 +24184,33 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   .of-m-chip .of-channel-icon { width: 24px !important; height: 24px !important; min-width: 24px !important; flex: none; margin: 0 !important; }
   .of-m-chip { gap: 6px; }
   #view-inbox .ofx-chgroup { border-left: 0 !important; padding-left: 0 !important; }
+
+  /* channel filters grow to show their name when selected */
+  #view-inbox .ofx-chgroup > button[aria-pressed="true"] span:not(.of-list-channel-logo) { display: inline !important; }
+  #view-inbox .ofx-chgroup > button[aria-pressed="true"] { padding: 0 14px 0 10px; gap: 8px; }
+  #view-inbox .ofx-chgroup > button { transition: padding .2s ease, background .2s ease; }
+
+  /* Details button */
+  html.of-m-chat .of-m-info { display: inline-flex; width: auto; height: 40px; padding: 0 14px 0 10px; gap: 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); font: 700 13.5px/1 inherit; font-family: inherit; align-items: center; justify-content: center; flex: none; }
+  html.of-m-chat .of-m-info .of-m-info-t { font-size: 13.5px; }
+
+  /* unread badge must never be squeezed */
+  #view-inbox .conversation .convo-main .unread { flex: none; min-width: 22px; width: auto; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 12px; line-height: 1; white-space: nowrap; }
+  #view-inbox .conversation .convo-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 }
+/* processing feedback */
+@keyframes ofmDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+@keyframes ofmSheen { to { background-position: -200% 0; } }
+@keyframes ofmSweep { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+#detail-confidence.of-loading, #detail-priority.of-loading { white-space: nowrap !important; flex: none !important; min-width: max-content; position: relative; overflow: hidden; color: var(--accent) !important; background: linear-gradient(100deg, var(--accent-soft) 30%, color-mix(in srgb, var(--accent) 22%, var(--accent-soft)) 50%, var(--accent-soft) 70%) !important; background-size: 200% 100% !important; animation: ofmSheen 1.3s linear infinite; border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+#detail-confidence.of-loading::after, #detail-priority.of-loading::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: ofmDots 1.2s steps(1) infinite; }
+.of-cf.is-loading .of-cf-track { position: relative; overflow: hidden; }
+.of-cf.is-loading .of-cf-fill { position: absolute; left: 0; width: 38% !important; opacity: 1; animation: ofmSweep 1.1s ease-in-out infinite; }
+#of-cf.is-loading .of-cf-fill { width: 38% !important; }
+@media (prefers-reduced-motion: reduce) { #detail-confidence.of-loading, #detail-priority.of-loading, .of-cf.is-loading .of-cf-fill, #detail-confidence.of-loading::after { animation: none; } }
+.detail-row:has(#detail-confidence.of-loading) { gap: 8px; }
+.detail-row:has(#detail-confidence.of-loading) #of-cf { flex: 1 1 18px !important; min-width: 18px !important; max-width: 56px !important; }
+#detail-confidence.of-loading, #detail-priority.of-loading { font-size: 12px !important; padding-left: 9px !important; padding-right: 9px !important; min-width: 0 !important; }
 </style>
 <script id="of-r14-js">
 /* Round 14: mobile Smart Inbox behaviour */
@@ -24244,7 +24274,7 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
     var acts = h.querySelector(".chat-actions");
     if (acts && !h.querySelector(".of-m-info")) {
       var i = document.createElement("button");
-      i.type = "button"; i.className = "of-m-info"; i.setAttribute("aria-label", "Customer and order details"); i.innerHTML = INFO;
+      i.type = "button"; i.className = "of-m-info"; i.setAttribute("aria-label", "Customer and order details"); i.innerHTML = INFO + "<span class=\"of-m-info-t\">Details</span>";
       i.addEventListener("click", function () { d.classList.add("of-m-details"); });
       h.appendChild(i);
     }
@@ -24268,6 +24298,18 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 
   // Compact channel strip replaces the four large cards.
   var cards = null;
+  // Clone an icon without duplicating SVG ids (duplicates break gradients on the originals).
+  function cloneIcon(ic) {
+    var c = ic.cloneNode(true);
+    var map = {};
+    Array.prototype.forEach.call(c.querySelectorAll("[id]"), function (n) { var o = n.id; map[o] = "m-" + o; n.id = "m-" + o; });
+    Array.prototype.forEach.call(c.querySelectorAll("*"), function (n) {
+      Array.prototype.forEach.call(n.attributes, function (at) {
+        if (at.value.indexOf("url(#") >= 0) at.value = at.value.replace(/url\(#([^)]+)\)/g, function (m, id) { return "url(#" + (map[id] || id) + ")"; });
+      });
+    });
+    return c;
+  }
   function buildStrip() {
     cards = document.getElementById("orderflow-channel-connectors");
     if (!cards) return;
@@ -24285,8 +24327,9 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
       var ic = c.querySelector(".of-channel-icon");
       var chip = document.createElement("button"); chip.type = "button";
       chip.className = "of-m-chip" + (c.classList.contains("is-connected") ? " on" : "");
+      chip.dataset.channel = c.dataset.channel || (ic && (ic.className.match(/gmail|whatsapp|instagram|outlook/) || [""])[0]) || "";
       chip.setAttribute("aria-label", name + (c.classList.contains("is-connected") ? " connected" : " not connected"));
-      if (ic) chip.appendChild(ic.cloneNode(true));
+      if (ic) chip.appendChild(cloneIcon(ic));
       var t = document.createElement("span"); t.textContent = name; chip.appendChild(t);
       chip.appendChild(document.createElement("i"));
       chip.addEventListener("click", function () { view.classList.toggle("of-ch-open"); });
@@ -24305,6 +24348,48 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
     mo.observe(view, { childList: true, subtree: true, characterData: true });
     var ch = view.querySelector(".chat-header"); if (ch) mo.observe(ch, { childList: true });
   }
+})();
+
+/* Round 14: confidence / priority "processing" feedback (all screen sizes) */
+(function () {
+  "use strict";
+  function latestInbound() {
+    try {
+      var c = selectedConversation();
+      var m = c && [].concat(c.messages || []).reverse().find(function (x) { return x.direction === "inbound"; });
+      return { c: c, m: m };
+    } catch (_) { return { c: null, m: null }; }
+  }
+  function apply() {
+    var conf = document.getElementById("detail-confidence");
+    var pri = document.getElementById("detail-priority");
+    if (!conf) return;
+    var o = latestInbound(), m = o.m;
+    var btn = document.getElementById("of-analyze-btn");
+    var busy = !!(btn && btn.classList.contains("is-busy"));
+    var working = busy || !!(m && m.ai_processing_status === "processing");
+    var noScore = !!(m && m.ai_intent && m.ai_confidence == null && !working && m.ai_processing_status !== "failed");
+    var bar = document.getElementById("of-cf");
+    conf.classList.toggle("of-loading", working);
+    if (pri) pri.classList.toggle("of-loading", working && /pending|processing/i.test(pri.textContent));
+    if (bar) bar.classList.toggle("is-loading", working);
+    if (working) { if (conf.textContent !== "Scoring") conf.textContent = "Scoring"; if (pri && /pending/i.test(pri.textContent)) pri.textContent = "Analyzing"; }
+    else if (noScore && /pending|processing/i.test(conf.textContent)) conf.textContent = "Not scored";
+    else if (!working && /^(analyzing|scoring)$/i.test(conf.textContent) && !(m && m.ai_confidence != null)) conf.textContent = "Pending";
+    if (!working && pri && /^analyzing$/i.test(pri.textContent)) pri.textContent = "Pending";
+  }
+  var orig = window.ofIntentExtras;
+  if (typeof orig === "function") {
+    window.ofIntentExtras = function () { var r = orig.apply(this, arguments); try { apply(); } catch (_) {} return r; };
+  }
+  function watch() {
+    var btn = document.getElementById("of-analyze-btn");
+    if (btn && !btn.__ofW && window.MutationObserver) {
+      btn.__ofW = true;
+      new MutationObserver(function () { apply(); }).observe(btn, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+  setInterval(watch, 1500); watch();
 })();
 </script>
 <style id="orderflow-landing">
