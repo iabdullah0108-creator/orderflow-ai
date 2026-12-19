@@ -24531,6 +24531,108 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   window.ofOpenPalette = openPal;
 })();
 </script>
+<style id="of-r16-css">
+/* ===== Round 16: refined design layer (navigation, hierarchy, inbox workspace) ===== */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.metrics *, .detail-row, td, .order-row, [class*="amount"], [class*="total"], .pill, .ofx-n { font-variant-numeric: tabular-nums; }
+h1 { letter-spacing: -.025em; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 30%, transparent); border-radius: 9px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 55%, transparent); background-clip: content-box; }
+
+/* top bar: sticky glass + search entry */
+.topbar { position: sticky; top: 0; z-index: 60; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); background: color-mix(in srgb, var(--surface) 82%, transparent) !important; }
+html.of-modal-open .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ofr-search { display: none; align-items: center; gap: 10px; height: 40px; min-width: 240px; padding: 0 8px 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font: 500 13.5px/1 inherit; font-family: inherit; cursor: pointer; transition: border-color .2s, background .2s, box-shadow .2s; margin-right: 8px; }
+.ofr-search:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: var(--surface); box-shadow: 0 6px 18px -12px rgba(40,70,200,.5); }
+.ofr-search svg { width: 16px; height: 16px; flex: none; }
+.ofr-search span { flex: 1; text-align: left; }
+.ofr-search kbd { font: 600 11px/1 inherit; font-family: inherit; padding: 4px 7px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+@media (min-width: 761px) { .ofr-search { display: inline-flex; } }
+
+/* dismissible trust banner */
+.demo-note { position: relative; padding-right: 44px; animation: ofmRise .4s ease both; }
+.ofr-x { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 9px; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; transition: background .2s, color .2s; }
+.ofr-x:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+html.ofr-note-off .demo-note { display: none !important; }
+
+/* calmer page headings */
+.page-heading { margin-bottom: 18px; }
+.page-heading .subtitle { max-width: 70ch; }
+
+/* ---------- Smart Inbox desktop workspace ---------- */
+@media (min-width: 761px) {
+  #of-m-strip { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
+  #of-m-strip::-webkit-scrollbar { display: none; }
+  .of-m-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13.5px/1 inherit; font-family: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(20,30,60,.05); transition: transform .16s ease, box-shadow .2s ease, border-color .2s ease; }
+  .of-m-chip:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -12px rgba(30,50,140,.5); }
+  .of-m-chip:active { transform: scale(.97); }
+  .of-m-chip .of-channel-icon { flex: 0 0 24px !important; max-width: 24px !important; max-height: 24px !important; width: 24px !important; height: 24px !important; min-width: 24px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; display: grid; place-items: center; }
+  .of-m-chip .of-channel-icon svg { width: 20px; height: 20px; }
+  .of-m-chip[data-channel="gmail"] { --c: var(--cc-gmail, #ea4335); } .of-m-chip[data-channel="whatsapp"] { --c: var(--cc-whatsapp, #25d366); }
+  .of-m-chip[data-channel="instagram"] { --c: var(--cc-instagram, #e1306c); } .of-m-chip[data-channel="outlook"] { --c: var(--cc-outlook, #0078d4); }
+  .of-m-chip i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #9aa5b8; opacity: .55; }
+  .of-m-chip.on i { background: var(--c, #22b573); opacity: 1; animation: ofBreathe 3.6s ease-in-out infinite; }
+  .of-m-chip.on i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c, #22b573); animation: ofHalo 3.6s ease-in-out infinite; }
+  .of-m-chip.on { border-color: color-mix(in srgb, var(--c) 30%, var(--border)); }
+  .of-m-chip.manage { color: var(--accent); margin-left: auto; }
+  #view-inbox #orderflow-channel-connectors { display: none; }
+  #view-inbox.of-ch-open #orderflow-channel-connectors { display: grid; margin-bottom: 14px; animation: ofmRise .35s ease both; }
+  #view-inbox .page-heading .subtitle { display: none; }
+  #view-inbox .page-heading { margin-bottom: 10px; }
+}
+/* fixed-height three-pane workspace: each pane scrolls on its own */
+@media (min-width: 1100px) {
+  #view-inbox .inbox-layout { height: clamp(560px, calc(100dvh - 290px), 980px); min-height: 0; }
+  #view-inbox .inbox-list { display: flex; flex-direction: column; min-height: 0; }
+  #view-inbox .inbox-list-header { flex: none; }
+  #view-inbox .conversation-list { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; }
+  #view-inbox .chat-panel { min-height: 0; }
+  #view-inbox .messages { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; }
+  #view-inbox .composer { flex: none; }
+  #view-inbox .details-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+
+/* cards & rows: consistent depth + response */
+.panel, .metric, .ofx-metrics > * { border-radius: 18px; }
+.order-row, .customer-card, .invoice-row, [class*="customer-card"], [class*="order-row"] { transition: transform .18s ease, box-shadow .22s ease, border-color .2s ease; }
+@media (hover: hover) { .order-row:hover, .customer-card:hover, .invoice-row:hover, [class*="customer-card"]:hover, [class*="order-row"]:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(25,45,130,.45); } }
+
+/* sidebar: clearer states */
+.sidebar [data-view] { position: relative; }
+.sidebar [data-view]:not(.active):hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+</style>
+<script id="of-r16-js">
+/* Round 16: refined navigation helpers */
+(function () {
+  "use strict";
+  var d = document.documentElement;
+  try { if (localStorage.getItem("of-note-off") === "1") d.classList.add("ofr-note-off"); } catch (_) {}
+
+  function addX() {
+    document.querySelectorAll(".demo-note").forEach(function (n) {
+      if (n.querySelector(".ofr-x")) return;
+      var b = document.createElement("button"); b.type = "button"; b.className = "ofr-x"; b.setAttribute("aria-label", "Dismiss"); b.textContent = "\u00d7";
+      b.addEventListener("click", function () { d.classList.add("ofr-note-off"); try { localStorage.setItem("of-note-off", "1"); } catch (_) {} });
+      n.appendChild(b);
+    });
+  }
+  function addSearch() {
+    var host = document.querySelector(".top-actions");
+    if (!host || host.querySelector(".ofr-search")) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "ofr-search"; b.setAttribute("aria-label", "Search and quick actions");
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search or jump to\u2026</span><kbd>' + (mac ? "\u2318K" : "Ctrl K") + '</kbd>';
+    b.addEventListener("click", function () { window.ofOpenPalette && window.ofOpenPalette(); });
+    host.insertBefore(b, host.firstChild);
+  }
+  addX(); addSearch();
+  setTimeout(function () { addX(); addSearch(); }, 1200);
+})();
+</script>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
 #of-landing { display: none; }
