@@ -7515,11 +7515,15 @@ app.post(
       );
       const messagesPromise = Promise.resolve(supabase
         .from("inbox_messages")
-        .select("direction, sender_name, body_text, is_ai_draft, delivery_status, created_at")
+        .select("direction, sender_name, sender_address, body_text, is_ai_draft, delivery_status, created_at")
         .eq("workspace_id", workspace.id)
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: false })
         .limit(60));
+      const ownConnectionsPromise = Promise.resolve(supabase
+        .from("provider_connections")
+        .select("external_account_id, channel")
+        .eq("workspace_id", workspace.id));
 
       // Verify conversation belongs to this workspace.
       const { data: conversation, error: conversationError } =
@@ -7531,7 +7535,8 @@ app.post(
             customer_name,
             customer_email,
             customer_phone,
-            channel
+            channel,
+            external_account_id
           `)
           .eq("id", conversationId)
           .eq("workspace_id", workspace.id)
@@ -7716,6 +7721,7 @@ DATA RULES:
 - Extract only details actually stated or clearly supported.
 - Never invent customer details, addresses, products, prices, quantities, sizes, colours, stock availability, shipping costs, or delivery dates.
 - Use null for unknown customer details.
+- For "email" use only an address the customer wrote in their own message text. Never use the business's own address or one from a signature of a BUSINESS message; otherwise null.
 - Use an empty items array if no order item can be identified.
 - Quantity must be a positive integer.
 - Use a numeric unit_price only when explicitly supported by the conversation or Business Knowledge.
@@ -7809,6 +7815,70 @@ Be precise and concise. Return the JSON directly without explaining your reasoni
 await commitAITask(aiTaskReservationId);
       aiTaskReservationId = null;
 
+      // ---- Trusted customer contact details ----
+      // Never store the business's own address as the customer's email.
+      const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+      const normEmail = v => {
+        const m = String(v || "").match(emailRe);
+        return m ? m[0].toLowerCase() : "";
+      };
+      const ownEmails = new Set();
+      try {
+        const ownRes = await ownConnectionsPromise;
+        for (const row of ownRes.data || []) {
+          const e = normEmail(row.external_account_id);
+          if (e) ownEmails.add(e);
+        }
+      } catch {}
+      const convOwn = normEmail(conversation.external_account_id);
+      if (convOwn) ownEmails.add(convOwn);
+      for (const m of messages) {
+        if (m.direction === "outbound") {
+          const e = normEmail(m.sender_address);
+          if (e) ownEmails.add(e);
+        }
+      }
+
+      const inboundMessages = messages.filter(m => m.direction === "inbound");
+      const inboundText = inboundMessages
+        .map(m => String(m.body_text || ""))
+        .join("\n")
+        .toLowerCase();
+
+      // 1. Email the customer actually wrote in chat (not ours).
+      let finalEmail = "";
+      const aiEmail = normEmail(draft.email);
+      if (aiEmail && !ownEmails.has(aiEmail) && inboundText.includes(aiEmail)) {
+        finalEmail = aiEmail;
+      }
+      // 2. Otherwise the address the customer wrote from (email channels).
+      if (!finalEmail && ["gmail", "outlook", "email"].includes(String(conversation.channel || "").toLowerCase())) {
+        for (let i = inboundMessages.length - 1; i >= 0; i--) {
+          const e = normEmail(inboundMessages[i].sender_address);
+          if (e && !ownEmails.has(e)) { finalEmail = e; break; }
+        }
+      }
+      // 3. Otherwise the conversation's contact, if it is not ours.
+      if (!finalEmail) {
+        const ce = normEmail(conversation.customer_email);
+        if (ce && !ownEmails.has(ce)) finalEmail = ce;
+      }
+
+      // Phone: a number the customer gave in chat wins, otherwise the
+      // number they messaged from (WhatsApp).
+      const digits = v => String(v || "").replace(/\D/g, "");
+      const inboundDigits = digits(inboundText);
+      let finalPhone = "";
+      const aiPhone = typeof draft.phone === "string" ? draft.phone.trim() : "";
+      const aiPhoneDigits = digits(aiPhone);
+      if (aiPhoneDigits.length >= 7 && inboundDigits.includes(aiPhoneDigits.slice(-9))) {
+        finalPhone = aiPhone;
+      }
+      if (!finalPhone && conversation.customer_phone) {
+        finalPhone = String(conversation.customer_phone);
+      }
+      if (!finalPhone && aiPhoneDigits.length >= 7) finalPhone = aiPhone;
+
       return res.json({
         success: true,
 
@@ -7816,8 +7886,8 @@ await commitAITask(aiTaskReservationId);
           id: conversation.id,
           customer_id: conversation.customer_id,
           customer_name: conversation.customer_name,
-          customer_email: conversation.customer_email,
-          customer_phone: conversation.customer_phone
+          customer_email: finalEmail || null,
+          customer_phone: finalPhone || conversation.customer_phone || null
         },
 
         draft: {
@@ -7826,15 +7896,9 @@ await commitAITask(aiTaskReservationId);
               ? draft.customer_name.slice(0, 150)
               : conversation.customer_name || null,
 
-          phone:
-            typeof draft.phone === "string"
-              ? draft.phone.slice(0, 30)
-              : conversation.customer_phone || null,
+          phone: finalPhone ? finalPhone.slice(0, 30) : null,
 
-          email:
-            typeof draft.email === "string"
-              ? draft.email.slice(0, 254)
-              : conversation.customer_email || null,
+          email: finalEmail ? finalEmail.slice(0, 254) : null,
 
           shipping_address:
             typeof draft.shipping_address === "string"
