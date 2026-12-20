@@ -11291,25 +11291,42 @@ Never classify a sensitive request as "draft" or "clarify".
         quoteSupported = hit / qWords.length >= 0.9;
       }
     }
+    // Independent grounding check, used when the model is too cautious to set
+    // can_auto_reply itself: every number in the reply (prices, quantities,
+    // days) must appear in Business Knowledge and almost every meaningful
+    // word must come from it too. A reply that invents anything is not grounded.
+    const looseText = t => String(t || "").toLowerCase().replace(/(\d),(?=\d)/g, "$1").replace(/[^\p{L}\p{N}.]+/gu, " ").replace(/\.(?=\s|$)/g, "").trim();
+    let groundedReply = false;
+    {
+      const kLoose = looseText(knowledgeNorm);
+      const kWords = new Set(kLoose.split(" "));
+      const rWords = looseText(suggestedReply).split(" ").filter(Boolean);
+      const nums = rWords.filter(w => /\d/.test(w));
+      const content = rWords.filter(w => w.length >= 4 && !/\d/.test(w));
+      const numsOk = nums.every(n => kWords.has(n));
+      const contentHit = content.length ? content.filter(w => kWords.has(w)).length / content.length : 0;
+      // Promises the business never wrote down must never go out automatically.
+      const promiseOk = rWords.filter(w => /^(refund|refunds|refunded|guarantee|guaranteed|warranty|discount|discounts|free|complimentary|compensation|replacement)$/.test(w)).every(w => kWords.has(w));
+      groundedReply = kLoose.length > 0 && nums.length >= 1 && numsOk && promiseOk && content.length >= 3 && contentHit >= 0.7;
+    }
+    const modelApproved = result.can_auto_reply === true && quoteSupported;
     const aiAutoReplyCandidate =
       shouldCreateDraft &&
       handling === "draft" &&
-      result.can_auto_reply === true &&
+      (modelApproved || groundedReply) &&
       (intentClass === "faq" || normaliseForMatch(intent) === "faq") &&
       risk === "low" &&
       confidence >= 0.9 &&
       !sensitiveIntent &&
-      quoteSupported &&
       suggestedReply.trim().length > 0;
     const safeToAutoSend = aiAutoReplyCandidate;
     let gateFailed = "";
     if (shouldCreateDraft && handling === "draft" && !aiAutoReplyCandidate) {
       const f = [];
-      if (result.can_auto_reply !== true) f.push("ai_said_no");
+      if (!modelApproved && !groundedReply) f.push("not_grounded_in_knowledge");
       if (!(intentClass === "faq" || normaliseForMatch(intent) === "faq")) f.push("not_faq:" + (intentClass || intent || "none"));
       if (risk !== "low") f.push("risk_" + risk);
       if (confidence < 0.9) f.push("confidence_" + confidence);
-      if (!quoteSupported) f.push("no_matching_knowledge_quote");
       gateFailed = "gate: " + f.join(", ");
       console.log("FAQ auto-reply gate not passed (" + (savedMessage && savedMessage.id) + "):", gateFailed);
     }
