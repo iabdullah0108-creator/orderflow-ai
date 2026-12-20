@@ -24348,6 +24348,11 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
   // Compact channel strip replaces the four large cards.
   var cards = null;
   // Clone an icon without duplicating SVG ids (duplicates break gradients on the originals).
+  // Same flat, transparent-background glyphs the inbox list and chat header use.
+  var GLYPHS = {
+    whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.1a9.7 9.7 0 0 0-8.3 14.8L2.4 21.6l4.8-1.3A9.8 9.8 0 1 0 12 2.1Zm0 17.5a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.8.8.8-2.7-.2-.3A7.8 7.8 0 1 1 12 19.6Zm4.3-5.8c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.4s-.5-1.2-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.5-.6 1.7-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.6" cy="6.7" r="1.2" fill="currentColor"/></svg>'
+  };
   function cloneIcon(ic) {
     var c = ic.cloneNode(true);
     var map = {};
@@ -24378,7 +24383,11 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
       chip.className = "of-m-chip" + (c.classList.contains("is-connected") ? " on" : "");
       chip.dataset.channel = c.dataset.channel || (ic && (ic.className.match(/gmail|whatsapp|instagram|outlook/) || [""])[0]) || "";
       chip.setAttribute("aria-label", name + (c.classList.contains("is-connected") ? " connected" : " not connected"));
-      if (ic) chip.appendChild(cloneIcon(ic));
+      var glyph = GLYPHS[chip.dataset.channel];
+      if (glyph) {
+        var gw = document.createElement("span"); gw.className = "of-m-glyph " + chip.dataset.channel; gw.setAttribute("aria-hidden", "true"); gw.innerHTML = glyph;
+        chip.appendChild(gw);
+      } else if (ic) chip.appendChild(cloneIcon(ic));
       var t = document.createElement("span"); t.textContent = name; chip.appendChild(t);
       chip.appendChild(document.createElement("i"));
       chip.addEventListener("click", function () { view.classList.toggle("of-ch-open"); });
@@ -24711,6 +24720,13 @@ html.ofr-note-off .demo-note { display: none !important; }
 .ofa-scale { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .65; }
 .ofa-conf.is-low .ofa-conf-head span::after { content: " Below 85% is not recommended."; color: var(--ofa-c); font-weight: 600; }
 @media (max-width: 560px) { .ofa-conf-head { flex-direction: column; } .ofa-badge2 { align-self: flex-start; } }
+
+/* Collapsed channel chips: WhatsApp and Instagram use the inbox's flat glyphs */
+.of-m-chip .of-m-glyph { flex: none; width: 20px; height: 20px; display: inline-grid; place-items: center; background: transparent; }
+.of-m-chip .of-m-glyph svg { width: 20px; height: 20px; display: block; }
+.of-m-chip .of-m-glyph.whatsapp { color: #25D366; }
+.of-m-chip .of-m-glyph.instagram { color: #C13584; }
+:root[data-theme="dark"] .of-m-chip .of-m-glyph.instagram { color: #e0559f; }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
