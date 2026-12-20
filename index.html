@@ -24691,6 +24691,26 @@ html.ofr-note-off .demo-note { display: none !important; }
 @keyframes ofaRise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 @media (max-width: 520px) { .ofa-modal { place-items: end center; padding: 0; } .ofa-card { border-radius: 22px 22px 0 0; width: 100%; padding-bottom: calc(24px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .ofa-modal, .ofa-card { animation: none; } }
+
+/* Auto-reply confidence slider */
+.ofa-conf { --ofa-c: hsl(93,78%,44%); margin: 0 0 14px; padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: color-mix(in srgb, var(--ofa-c) 6%, var(--surface)); transition: background .25s ease, opacity .2s ease; }
+.ofa-conf.is-off { opacity: .6; }
+.ofa-conf-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 14px; }
+.ofa-conf-head strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.ofa-conf-head span { display: block; font-size: 13px; line-height: 1.5; opacity: .8; }
+.ofa-badge2 { flex: none; text-align: center; min-width: 92px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ofa-c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ofa-c) 45%, transparent); }
+.ofa-badge2 b { display: block; font-size: 22px; line-height: 1.1; color: var(--ofa-c); transition: color .2s ease; }
+.ofa-badge2 em { display: block; font-style: normal; font-size: 11.5px; font-weight: 600; margin-top: 2px; color: var(--ofa-c); }
+.ofa-range { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; outline: none; cursor: pointer; margin: 6px 0 8px;
+  background: linear-gradient(90deg, hsl(0,78%,50%) 0%, hsl(23,85%,50%) 17%, hsl(47,90%,50%) 33%, hsl(93,70%,46%) 63%, hsl(140,70%,40%) 100%); }
+.ofa-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); border: 4px solid var(--ofa-c); box-shadow: 0 4px 12px -2px rgba(10,20,60,.45); transition: transform .12s ease, border-color .2s ease; }
+.ofa-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 4px solid var(--ofa-c); box-shadow: 0 4px 12px -2px rgba(10,20,60,.45); }
+.ofa-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.ofa-range:focus-visible { outline: 2px solid var(--ofa-c); outline-offset: 4px; }
+.ofa-range:disabled { cursor: not-allowed; filter: grayscale(.6); }
+.ofa-scale { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .65; }
+.ofa-conf.is-low .ofa-conf-head span::after { content: " Below 85% is not recommended."; color: var(--ofa-c); font-weight: 600; }
+@media (max-width: 560px) { .ofa-conf-head { flex-direction: column; } .ofa-badge2 { align-self: flex-start; } }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
@@ -24756,7 +24776,7 @@ html.ofr-note-off .demo-note { display: none !important; }
   "use strict";
   var NOTE_OFF = "You stay in control. The AI prepares drafts and flags sensitive requests. Nothing is sent to a customer until you review and approve it.";
   var NOTE_ON = "You stay in control. Only clear, low-risk FAQs fully answered by your Business Knowledge are replied to automatically. Everything else waits for your approval.";
-  var state = { on: false, loaded: false, canEdit: true, busy: false };
+  var state = { on: false, loaded: false, canEdit: true, busy: false, conf: 90 };
 
   async function api(path, opts) {
     var sess = await window.supabaseClient.auth.getSession();
@@ -24790,6 +24810,50 @@ html.ofr-note-off .demo-note { display: none !important; }
     return Array.prototype.find.call(v.querySelectorAll(".panel"), function (p) { var h = p.querySelector("h2"); return h && /automation mode/i.test(h.textContent); }) || null;
   }
 
+  function confHue(v) { return Math.round(Math.max(0, Math.min(1, (v - 70) / 30)) * 140); }
+  function confColor(v) { return "hsl(" + confHue(v) + ",78%," + (v >= 95 ? "40%" : "44%") + ")"; }
+  function confLabel(v) {
+    return v >= 98 ? "Maximum caution" : v >= 95 ? "Very strict" : v >= 90 ? "Strict (recommended)" : v >= 85 ? "Balanced" : v >= 80 ? "Relaxed" : v >= 75 ? "Loose" : "Risky";
+  }
+  function paintConf(row) {
+    var r = row.querySelector(".ofa-range"); if (!r) return;
+    var v = state.conf, c = confColor(v);
+    row.style.setProperty("--ofa-c", c);
+    r.value = String(v);
+    r.style.setProperty("--ofa-fill", ((v - 70) / 30 * 100) + "%");
+    row.querySelector(".ofa-val").textContent = v + "%";
+    row.querySelector(".ofa-lab").textContent = confLabel(v);
+    r.setAttribute("aria-valuetext", v + " percent, " + confLabel(v));
+    row.classList.toggle("is-low", v < 85);
+  }
+  function ensureConfRow(p, after) {
+    var cr = p.querySelector(".ofa-conf");
+    if (!cr) {
+      cr = document.createElement("div"); cr.className = "ofa-conf";
+      cr.innerHTML = '<div class="ofa-conf-head"><div><strong>Minimum AI confidence</strong><span>An automatic reply is only sent when the AI is at least this sure. Lower values send more replies on their own, with a higher chance of mistakes.</span></div><div class="ofa-badge2"><b class="ofa-val">90%</b><em class="ofa-lab">Strict</em></div></div><input class="ofa-range" type="range" min="70" max="100" step="1" value="90" aria-label="Minimum AI confidence for auto-reply"><div class="ofa-scale"><span>70% · risky</span><span>85%</span><span>100% · strictest</span></div>';
+      if (after && after.parentNode) after.parentNode.insertBefore(cr, after.nextSibling); else p.appendChild(cr);
+      var rg = cr.querySelector(".ofa-range");
+      rg.addEventListener("input", function () { state.conf = parseInt(rg.value, 10) || 90; paintConf(cr); });
+      rg.addEventListener("change", saveConf);
+    }
+    paintConf(cr);
+    var rg2 = cr.querySelector(".ofa-range");
+    rg2.disabled = !state.canEdit || state.confBusy;
+    cr.classList.toggle("is-off", !state.on);
+    cr.classList.toggle("ro", !state.canEdit);
+  }
+  async function saveConf() {
+    if (!state.canEdit) return;
+    var want = state.conf;
+    state.confBusy = true; render();
+    try {
+      var r = await api("/api/automation-settings", { method: "PUT", body: { auto_reply_min_confidence: want } });
+      state.conf = r.auto_reply_min_confidence || want;
+      toast("Auto-reply now needs at least " + state.conf + "% AI confidence.");
+    } catch (e) { toast(e.message || "Could not save the setting."); try { var l = await api("/api/automation-settings"); state.conf = l.auto_reply_min_confidence || 90; } catch (_) {} }
+    state.confBusy = false; render();
+  }
+
   function render() {
     var p = panel(); if (!p) return;
     var sub = p.querySelector(".subtitle");
@@ -24815,6 +24879,7 @@ html.ofr-note-off .demo-note { display: none !important; }
     sw.setAttribute("aria-checked", state.on ? "true" : "false");
     sw.classList.toggle("on", state.on);
     sw.disabled = !state.canEdit || state.busy;
+    ensureConfRow(p, row);
     row.classList.toggle("is-busy", state.busy);
     row.classList.toggle("ro", !state.canEdit);
     syncNote();
@@ -24853,7 +24918,7 @@ html.ofr-note-off .demo-note { display: none !important; }
   async function load() {
     try {
       var r = await api("/api/automation-settings");
-      state.on = !!r.auto_reply_faqs; state.canEdit = r.can_edit !== false; state.loaded = true;
+      state.on = !!r.auto_reply_faqs; state.canEdit = r.can_edit !== false; state.loaded = true; if (r.auto_reply_min_confidence) state.conf = r.auto_reply_min_confidence;
     } catch (_) { /* keep defaults (Draft only) */ }
     render();
   }
