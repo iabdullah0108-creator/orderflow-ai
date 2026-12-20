@@ -24268,6 +24268,10 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
     var nav = e.target.closest && e.target.closest("[data-view]");
     if (nav && d.classList.contains("of-m-chat")) closeChat();
   }, true);
+  // Any way of leaving the inbox (e.g. "View in Approval Queue") must also leave the full-screen chat.
+  if (window.MutationObserver) new MutationObserver(function () {
+    if (!view.classList.contains("active")) d.classList.remove("of-m-chat", "of-m-details");
+  }).observe(view, { attributes: true, attributeFilter: ["class", "hidden", "style"] });
   function onResize() { if (!mq.matches) d.classList.remove("of-m-chat", "of-m-details"); }
   if (mq.addEventListener) mq.addEventListener("change", onResize); else mq.addListener(onResize);
 
