@@ -8491,17 +8491,17 @@ async function inboxReplyCore(workspace, conversationId, reqBody, res) {
 
   // Guard against the same reply being submitted twice in quick succession.
   try {
-    const dupSince = new Date(Date.now() - 10000).toISOString();
+    const dupSince = new Date(Date.now() - 120000).toISOString();
     const { data: recentSame } = await supabase
       .from("inbox_messages")
       .select("id, direction, body_text, delivery_status, created_at")
       .eq("workspace_id", workspace.id)
       .eq("conversation_id", conversation.id)
       .eq("direction", "outbound")
-      .in("delivery_status", ["sending", "sent", "queued"])
+      .in("delivery_status", ["sending", "sent", "queued", "unknown"])
       .gte("created_at", dupSince)
       .limit(10);
-    const same = (recentSame || []).find(m => m.body_text === body);
+    const same = (recentSame || []).find(m => normaliseForMatch(m.body_text) === normaliseForMatch(body));
     if (same) {
       return res.status(200).json({
         success: true,
@@ -10860,6 +10860,8 @@ async function checkAutoReplySafety(workspaceId, conversationId, replyText) {
   return { ok: true, reason: "" };
 }
 
+const autoReplyInFlight = new Set();
+
 async function sendAutoReply(workspaceId, conversationId, replyText, meta) {
   const capture = makeCaptureRes();
   await inboxReplyCore({ id: workspaceId }, conversationId, { body: replyText }, capture);
@@ -11396,11 +11398,17 @@ Never classify a sensitive request as "draft" or "clarify".
       // Optional FAQ auto-reply. Any failed check falls back to a normal draft.
       let autoBlockedReason = "";
       let autoSent = false;
+      const autoLockKey = String(conversation.id);
+      let autoLocked = false;
       if (!existingDraft && aiAutoReplyCandidate) {
         try {
-          if (!(await isAutoReplyFaqEnabled(workspaceId, conversation.channel))) {
+          if (autoReplyInFlight.has(autoLockKey)) {
+            autoBlockedReason = "auto_reply_in_progress";
+          } else if (!(await isAutoReplyFaqEnabled(workspaceId, conversation.channel))) {
             autoBlockedReason = "auto_reply_off";
           } else {
+            autoReplyInFlight.add(autoLockKey);
+            autoLocked = true;
             const safety = await checkAutoReplySafety(workspaceId, conversation.id, suggestedReply);
             if (!safety.ok) {
               autoBlockedReason = safety.reason;
@@ -11421,10 +11429,17 @@ Never classify a sensitive request as "draft" or "clarify".
         } catch (autoError) {
           console.error("FAQ auto-reply check failed:", autoError.message);
           autoBlockedReason = "auto_reply_error";
+        } finally {
+          if (autoLocked) autoReplyInFlight.delete(autoLockKey);
         }
       }
 
-      if (!existingDraft && !autoSent) {
+      // The same answer was already sent (or is being sent) by another run:
+      // do not leave a second copy behind as a draft.
+      const replyAlreadyHandled = autoBlockedReason === "duplicate_reply" ||
+        autoBlockedReason === "auto_reply_in_progress";
+
+      if (!existingDraft && !autoSent && !replyAlreadyHandled) {
         const { error: draftError } = await supabase
           .from("inbox_messages")
           .insert({
