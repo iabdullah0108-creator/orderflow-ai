@@ -24604,6 +24604,17 @@ html.ofr-note-off .demo-note { display: none !important; }
 /* sidebar: clearer states */
 .sidebar [data-view] { position: relative; }
 .sidebar [data-view]:not(.active):hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* ---------- composer actions: one tidy grid in every state (desktop) ---------- */
+@media (min-width: 761px) {
+  #view-inbox .composer-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; margin-top: 12px; }
+  #view-inbox .composer-actions > .btn, #view-inbox .composer-actions > button { width: 100%; min-height: 46px; justify-content: center; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #view-inbox #draft-btn { order: 1; }
+  #view-inbox #extract-live-order-btn { order: 2; }
+  #view-inbox #approve-send-btn { order: 3; grid-column: 1 / -1; min-height: 50px; font-weight: 700; }
+  #view-inbox #escalate-btn { order: 4; grid-column: 1 / -1; }
+  #view-inbox .composer-actions > :not(#draft-btn):not(#extract-live-order-btn):not(#approve-send-btn):not(#escalate-btn) { order: 5; grid-column: 1 / -1; }
+}
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
@@ -24631,6 +24642,36 @@ html.ofr-note-off .demo-note { display: none !important; }
   }
   addX(); addSearch();
   setTimeout(function () { addX(); addSearch(); }, 1200);
+})();
+
+/* Round 16: size the desktop inbox so the details column never needs scrolling */
+(function () {
+  "use strict";
+  var view = document.getElementById("view-inbox");
+  if (!view) return;
+  var raf = 0;
+  function sync() {
+    raf = 0;
+    var layout = view.querySelector(".inbox-layout"), panel = view.querySelector(".details-panel");
+    if (!layout || !panel) return;
+    if (window.innerWidth < 1100 || !view.classList.contains("active")) { layout.style.height = ""; return; }
+    var vis = Array.prototype.filter.call(panel.children, function (c) { return c.offsetHeight > 0; });
+    var first = vis[0], last = vis[vis.length - 1];
+    if (!first || !last) return;
+    var cs = getComputedStyle(panel);
+    var content = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2;
+    var base = Math.max(560, Math.min(980, window.innerHeight - 290));
+    var h = Math.ceil(Math.max(base, content, 760));
+    if (Math.abs((parseFloat(layout.style.height) || 0) - h) > 1) layout.style.height = h + "px";
+  }
+  function queue() { if (!raf) raf = requestAnimationFrame(sync); }
+  window.addEventListener("resize", queue);
+  var panel = view.querySelector(".details-panel");
+  if (panel && window.MutationObserver) new MutationObserver(queue).observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
+  if (window.ResizeObserver && panel) new ResizeObserver(queue).observe(panel);
+  document.addEventListener("click", function () { setTimeout(queue, 200); }, true);
+  setInterval(queue, 1500);
+  queue();
 })();
 </script>
 <style id="orderflow-landing">
