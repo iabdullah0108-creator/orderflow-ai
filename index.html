@@ -14356,7 +14356,8 @@ $("draft-btn").addEventListener("click", async () => {
       },
       body: JSON.stringify({
         message: latest.text,
-        businessInfo: [
+        conversation_id: typeof c.id === "string" ? c.id : undefined,
+        businessInfo: typeof c.id === "string" ? "" : [
           "Demo clothing shop.",
           "Black shirt sample price: Rs. 2,500.",
           "Sample delivery estimate: 2–3 business days, subject to confirmation.",
@@ -19252,7 +19253,7 @@ await selectLiveConversation(selectedLive);
         const response = await fetch("/api/draft-reply", {
           method: "POST",
           headers,
-          body: JSON.stringify({ message: last.body_text })
+          body: JSON.stringify({ message: last.body_text, conversation_id: selectedLive.id })
         });
 
         const draft = await response.json().catch(() => ({}));
