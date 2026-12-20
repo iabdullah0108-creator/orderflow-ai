@@ -24792,7 +24792,7 @@ html.ofr-note-off .demo-note { display: none !important; }
   "use strict";
   var NOTE_OFF = "You stay in control. The AI prepares drafts and flags sensitive requests. Nothing is sent to a customer until you review and approve it.";
   var NOTE_ON = "You stay in control. Only clear, low-risk FAQs fully answered by your Business Knowledge are replied to automatically. Everything else waits for your approval.";
-  var state = { on: false, loaded: false, canEdit: true, busy: false, conf: 90 };
+  var state = { on: false, loaded: false, canEdit: true, busy: false, conf: 90, order: false, orderBusy: false };
 
   async function api(path, opts) {
     var sess = await window.supabaseClient.auth.getSession();
@@ -24807,16 +24807,18 @@ html.ofr-note-off .demo-note { display: none !important; }
   function toast(m) { try { if (typeof notify === "function") notify(m); } catch (_) {} }
 
   function syncNote() {
+    var key = (state.on ? "faq" : "") + (state.order ? "order" : "") || "off";
+    var txt = key === "off" ? NOTE_OFF
+      : key === "faq" ? NOTE_ON
+      : key === "order" ? "Order messages are answered automatically: the AI asks for missing details and sends a summary, and an order is only placed after the customer clearly confirms. Everything else waits for your approval."
+      : "Simple FAQs and order details are handled automatically. Orders are only placed after the customer clearly confirms, and everything else waits for your approval.";
     document.querySelectorAll(".demo-note").forEach(function (n) {
-      var strong = n.querySelector("strong");
-      var txt = state.on ? NOTE_ON : NOTE_OFF;
-      var want = txt.replace("You stay in control. ", "");
-      if (n.dataset.ofNote === (state.on ? "on" : "off")) return;
-      n.dataset.ofNote = state.on ? "on" : "off";
+      if (n.dataset.ofNote === key) return;
+      n.dataset.ofNote = key;
       var x = n.querySelector(".ofr-x");
       n.textContent = "";
       var b = document.createElement("strong"); b.textContent = "You stay in control. ";
-      n.appendChild(b); n.appendChild(document.createTextNode(want));
+      n.appendChild(b); n.appendChild(document.createTextNode(txt.replace("You stay in control. ", "")));
       if (x) n.appendChild(x);
     });
   }
@@ -24846,7 +24848,7 @@ html.ofr-note-off .demo-note { display: none !important; }
     var cr = p.querySelector(".ofa-conf");
     if (!cr) {
       cr = document.createElement("div"); cr.className = "ofa-conf";
-      cr.innerHTML = '<div class="ofa-conf-head"><div><strong>Minimum AI confidence</strong><span>An automatic reply is only sent when the AI is at least this sure. Lower values send more replies on their own, with a higher chance of mistakes.</span></div><div class="ofa-badge2"><b class="ofa-val">90%</b><em class="ofa-lab">Strict</em></div></div><input class="ofa-range" type="range" min="70" max="100" step="1" value="90" aria-label="Minimum AI confidence for auto-reply"><div class="ofa-scale"><span>70% · risky</span><span>85%</span><span>100% · strictest</span></div>';
+      cr.innerHTML = '<div class="ofa-conf-head"><div><strong>Minimum AI confidence</strong><span>The AI must be at least this sure before it sends an automatic reply or accepts a customer\u2019s order confirmation. Lower values act on more messages by themselves, with a higher chance of mistakes.</span></div><div class="ofa-badge2"><b class="ofa-val">90%</b><em class="ofa-lab">Strict</em></div></div><input class="ofa-range" type="range" min="70" max="100" step="1" value="90" aria-label="Minimum AI confidence for auto-reply"><div class="ofa-scale"><span>70% · risky</span><span>85%</span><span>100% · strictest</span></div>';
       if (after && after.parentNode) after.parentNode.insertBefore(cr, after.nextSibling); else p.appendChild(cr);
       var rg = cr.querySelector(".ofa-range");
       rg.addEventListener("input", function () { state.conf = parseInt(rg.value, 10) || 90; paintConf(cr); });
@@ -24858,6 +24860,34 @@ html.ofr-note-off .demo-note { display: none !important; }
     cr.classList.toggle("is-off", !state.on);
     cr.classList.toggle("ro", !state.canEdit);
   }
+  function ensureOrderRow(p, after) {
+    var orow = p.querySelector(".ofo-row");
+    if (!orow) {
+      orow = document.createElement("div"); orow.className = "ofa-row ofo-row";
+      orow.innerHTML = '<div class="ofa-text"><strong>Automatic order capture</strong><span>When a customer wants to order, the AI collects any missing details, sends a summary for the customer to confirm, then creates the order and invoice and messages the invoice back.</span><ul><li>The customer must clearly confirm the exact summary (any wording or language) and the AI must be sure, using the confidence slider above</li><li>Prices and products must match your Business Knowledge, otherwise it is handed to you</li><li>Stops if a person replies, after 24 hours of silence, or on any refund or complaint</li></ul></div><button type="button" class="ofa-switch" role="switch" aria-checked="false" aria-label="Automatic order capture"><i></i></button>';
+      if (after && after.parentNode) after.parentNode.insertBefore(orow, after.nextSibling); else p.appendChild(orow);
+      orow.querySelector(".ofa-switch").addEventListener("click", toggleOrder);
+    }
+    var sw = orow.querySelector(".ofa-switch");
+    sw.setAttribute("aria-checked", state.order ? "true" : "false");
+    sw.classList.toggle("on", state.order);
+    sw.disabled = !state.canEdit || state.orderBusy;
+    orow.classList.toggle("is-busy", state.orderBusy);
+    orow.classList.toggle("ro", !state.canEdit);
+  }
+  async function toggleOrder() {
+    if (state.orderBusy || !state.canEdit) return;
+    var next = !state.order;
+    if (next && !(await confirmOn(CONFIRM_ORDER))) return;
+    state.orderBusy = true; render();
+    try {
+      var r = await api("/api/automation-settings", { method: "PUT", body: { auto_order_capture: next } });
+      state.order = !!r.auto_order_capture;
+      toast(state.order ? "Automatic order capture is on. Customers confirm every order before it is placed." : "Automatic order capture is off.");
+    } catch (e) { toast(e.message || "Could not save the setting."); }
+    state.orderBusy = false; render();
+  }
+
   async function saveConf() {
     if (!state.canEdit) return;
     var want = state.conf;
@@ -24883,7 +24913,7 @@ html.ofr-note-off .demo-note { display: none !important; }
       val.textContent = state.on ? "Auto-reply FAQs" : "Draft only";
       val.className = state.on ? "pill green" : "";
     }
-    var row = p.querySelector(".ofa-row");
+    var row = p.querySelector(".ofa-row:not(.ofo-row)");
     if (!row) {
       row = document.createElement("div"); row.className = "ofa-row";
       row.innerHTML = '<div class="ofa-text"><strong>Auto-reply FAQs</strong><span>Automatically answer simple, low-risk questions that your Business Knowledge answers word for word. Orders, refunds, complaints and anything unclear always wait for you.</span><ul><li>Needs 90%+ AI confidence and a matching line in Business Knowledge</li><li>Paused while a thread needs review or has an open approval case</li><li>Max 3 automatic messages per 10 minutes, never the same reply twice in a row</li></ul></div><button type="button" class="ofa-switch" role="switch" aria-checked="false" aria-label="Auto-reply FAQs"><i></i></button>';
@@ -24895,18 +24925,24 @@ html.ofr-note-off .demo-note { display: none !important; }
     sw.setAttribute("aria-checked", state.on ? "true" : "false");
     sw.classList.toggle("on", state.on);
     sw.disabled = !state.canEdit || state.busy;
-    ensureConfRow(p, row);
+    var confRow = ensureConfRow(p, row) || p.querySelector(".ofa-conf");
+    ensureOrderRow(p, confRow || row);
     row.classList.toggle("is-busy", state.busy);
     row.classList.toggle("ro", !state.canEdit);
     syncNote();
   }
 
-  function confirmOn() {
+  var CONFIRM_FAQ = { title: "Turn on Auto-reply FAQs?", text: "OrderFlow AI will send replies by itself, but only for simple, low-risk questions that your Business Knowledge answers word for word.", bullets: ["Orders, refunds, complaints and unclear messages still wait for your approval", "Needs 90%+ AI confidence before anything is sent", "You can switch it off at any time"] };
+  var CONFIRM_ORDER = { title: "Turn on automatic order capture?", text: "When a customer wants to order, OrderFlow AI will ask for any missing details, send them a summary to confirm, then create the order and invoice and message the invoice back.", bullets: ["Nothing is placed until the customer clearly confirms the summary, in any wording or language", "Prices and products must match your Business Knowledge. Anything else goes to you", "Refunds, cancellations and complaints always wait for you", "Uses AI tasks and counts toward your monthly order limit"] };
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function confirmOn(cfg) {
+    cfg = cfg || CONFIRM_FAQ;
     return new Promise(function (resolve) {
       var prev = document.activeElement;
       var m = document.createElement("div");
       m.className = "ofa-modal";
-      m.innerHTML = '<div class="ofa-card" role="dialog" aria-modal="true" aria-labelledby="ofa-t"><div class="ofa-badge">\u2726</div><h3 id="ofa-t">Turn on Auto-reply FAQs?</h3><p>OrderFlow AI will send replies by itself, but only for simple, low-risk questions that your Business Knowledge answers word for word.</p><ul><li>Orders, refunds, complaints and unclear messages still wait for your approval</li><li>Needs 90%+ AI confidence before anything is sent</li><li>You can switch it off at any time</li></ul><div class="ofa-actions"><button type="button" class="ofa-no">Not now</button><button type="button" class="ofa-go">Turn on</button></div></div>';
+      m.innerHTML = '<div class="ofa-card" role="dialog" aria-modal="true" aria-labelledby="ofa-t"><div class="ofa-badge">\u2726</div><h3 id="ofa-t">' + esc(cfg.title) + '</h3><p>' + esc(cfg.text) + '</p><ul>' + cfg.bullets.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + '</ul><div class="ofa-actions"><button type="button" class="ofa-no">Not now</button><button type="button" class="ofa-go">Turn on</button></div></div>';
       function done(v) { document.removeEventListener("keydown", key, true); m.remove(); try { prev && prev.focus && prev.focus(); } catch (_) {} resolve(v); }
       function key(e) { if (e.key === "Escape") { e.preventDefault(); done(false); } else if (e.key === "Tab") { var b = m.querySelectorAll("button"); if (!b.length) return; var f = b[0], l = b[b.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); l.focus(); } else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); } } }
       m.addEventListener("mousedown", function (e) { if (e.target === m) done(false); });
@@ -24934,7 +24970,7 @@ html.ofr-note-off .demo-note { display: none !important; }
   async function load() {
     try {
       var r = await api("/api/automation-settings");
-      state.on = !!r.auto_reply_faqs; state.canEdit = r.can_edit !== false; state.loaded = true; if (r.auto_reply_min_confidence) state.conf = r.auto_reply_min_confidence;
+      state.on = !!r.auto_reply_faqs; state.canEdit = r.can_edit !== false; state.loaded = true; if (r.auto_reply_min_confidence) state.conf = r.auto_reply_min_confidence; state.order = !!r.auto_order_capture;
     } catch (_) { /* keep defaults (Draft only) */ }
     render();
   }
