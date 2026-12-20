@@ -10823,6 +10823,31 @@ async function isAutoReplyFaqEnabled(workspaceId, channel) {
   }
 }
 
+const AUTO_REPLY_DEFAULT_CONFIDENCE = 0.9;
+const AUTO_REPLY_MIN_CONFIDENCE_FLOOR = 0.7;
+
+function readMinConfidence(meta) {
+  const raw = meta && typeof meta === "object" ? Number(meta.auto_reply_min_confidence) : NaN;
+  if (!Number.isFinite(raw)) return AUTO_REPLY_DEFAULT_CONFIDENCE;
+  const value = raw > 1 ? raw / 100 : raw;
+  return Math.min(1, Math.max(AUTO_REPLY_MIN_CONFIDENCE_FLOOR, value));
+}
+
+async function getAutoReplyMinConfidence(workspaceId, channel) {
+  try {
+    const { data, error } = await supabase
+      .from("provider_connections")
+      .select("metadata")
+      .eq("workspace_id", workspaceId)
+      .eq("channel", channel);
+    if (error || !data || !data.length) return AUTO_REPLY_DEFAULT_CONFIDENCE;
+    // If rows ever disagree, the strictest value wins.
+    return Math.max(...data.map(r => readMinConfidence(r && r.metadata)));
+  } catch {
+    return AUTO_REPLY_DEFAULT_CONFIDENCE;
+  }
+}
+
 function makeCaptureRes() {
   const r = {
     statusCode: 200,
@@ -10952,6 +10977,9 @@ app.get("/api/automation-settings", authenticateUser, async (req, res) => {
     const on = connected.some(r => r.metadata && r.metadata.auto_reply_faqs === true);
     return res.json({
       auto_reply_faqs: on,
+      auto_reply_min_confidence: Math.round(
+        Math.max(0, ...rows.map(r => readMinConfidence(r.metadata))) * 100
+      ),
       reply_mode: on ? "auto_reply_faqs" : "draft_only",
       connected_channels: connected.length,
       can_edit: workspace.role === "owner"
@@ -10967,8 +10995,19 @@ app.put("/api/automation-settings", authenticateUser, async (req, res) => {
     const { workspace, error } = await getUserWorkspace(req.user.id);
     if (error || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
     if (workspace.role !== "owner") return res.status(403).json({ error: "Only the workspace owner can change automation mode." });
-    if (typeof req.body?.auto_reply_faqs !== "boolean") return res.status(400).json({ error: "auto_reply_faqs must be true or false." });
-    const enable = req.body.auto_reply_faqs;
+    const hasToggle = typeof req.body?.auto_reply_faqs === "boolean";
+    const hasConf = req.body && req.body.auto_reply_min_confidence !== undefined;
+    if (!hasToggle && !hasConf) return res.status(400).json({ error: "Nothing to change." });
+    if (req.body && req.body.auto_reply_faqs !== undefined && !hasToggle) return res.status(400).json({ error: "auto_reply_faqs must be true or false." });
+    let newConf = null;
+    if (hasConf) {
+      const n = Number(req.body.auto_reply_min_confidence);
+      if (!Number.isFinite(n) || n < AUTO_REPLY_MIN_CONFIDENCE_FLOOR * 100 || n > 100) {
+        return res.status(400).json({ error: "Confidence must be between 70 and 100." });
+      }
+      newConf = Math.round(n) / 100;
+    }
+    const enable = hasToggle ? req.body.auto_reply_faqs : null;
     const { data: rows, error: rowsError } = await supabase
       .from("provider_connections")
       .select("id, metadata")
@@ -10981,12 +11020,29 @@ app.put("/api/automation-settings", authenticateUser, async (req, res) => {
       const meta = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {};
       const { error: upError } = await supabase
         .from("provider_connections")
-        .update({ metadata: { ...meta, auto_reply_faqs: enable }, updated_at: new Date().toISOString() })
+        .update({
+          metadata: {
+            ...meta,
+            ...(enable !== null ? { auto_reply_faqs: enable } : {}),
+            ...(newConf !== null ? { auto_reply_min_confidence: newConf } : {})
+          },
+          updated_at: new Date().toISOString()
+        })
         .eq("id", row.id)
         .eq("workspace_id", workspace.id);
       if (upError) return res.status(503).json({ error: "Could not save automation settings." });
     }
-    return res.json({ success: true, auto_reply_faqs: enable, reply_mode: enable ? "auto_reply_faqs" : "draft_only" });
+    const finalOn = enable !== null
+      ? enable
+      : rows.some(r => r.metadata && r.metadata.auto_reply_faqs === true);
+    return res.json({
+      success: true,
+      auto_reply_faqs: finalOn,
+      auto_reply_min_confidence: newConf !== null
+        ? Math.round(newConf * 100)
+        : Math.round(Math.max(...rows.map(r => readMinConfidence(r.metadata))) * 100),
+      reply_mode: finalOn ? "auto_reply_faqs" : "draft_only"
+    });
   } catch (error) {
     return res.status(503).json({ error: "Could not save automation settings." });
   }
@@ -11106,6 +11162,7 @@ async function processInboundInboxMessage(workspaceId, message) {
         .limit(20)
     );
     const aiConfigPromise = getWorkspaceAIConfig(workspaceId);
+    const autoMinConfPromise = getAutoReplyMinConfidence(workspaceId, conversation.channel);
     historyPromise.catch(() => {});
     aiConfigPromise.catch(() => {});
 
@@ -11386,13 +11443,14 @@ Never classify a sensitive request as "draft" or "clarify".
       );
     }
     const modelApproved = result.can_auto_reply === true && quoteSupported;
+    const autoMinConfidence = await autoMinConfPromise;
     const aiAutoReplyCandidate =
       shouldCreateDraft &&
       handling === "draft" &&
       (modelApproved || groundedReply) &&
       (intentClass === "faq" || normaliseForMatch(intent) === "faq") &&
       risk === "low" &&
-      confidence >= 0.9 &&
+      confidence >= autoMinConfidence &&
       !sensitiveIntent &&
       suggestedReply.trim().length > 0;
     const safeToAutoSend = aiAutoReplyCandidate;
@@ -11402,7 +11460,7 @@ Never classify a sensitive request as "draft" or "clarify".
       if (!modelApproved && !groundedReply) f.push("not_grounded_in_knowledge");
       if (!(intentClass === "faq" || normaliseForMatch(intent) === "faq")) f.push("not_faq:" + (intentClass || intent || "none"));
       if (risk !== "low") f.push("risk_" + risk);
-      if (confidence < 0.9) f.push("confidence_" + confidence);
+      if (confidence < autoMinConfidence) f.push("confidence_" + confidence + "_below_" + autoMinConfidence);
       gateFailed = "gate: " + f.join(", ");
       console.log("FAQ auto-reply gate not passed (" + (savedMessage && savedMessage.id) + "):", gateFailed);
     }
