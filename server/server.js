@@ -5659,7 +5659,7 @@ app.post(
       }
 
       // Match the exact session assigned to this workspace.
-      sessionData =
+      let sessionData =
         sessions.find(session => session.name === sessionName) || null;
 
       if (!sessionData) {
@@ -7271,7 +7271,8 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
   ai_summary,
   ai_suggested_reply,
   ai_review_reason,
-  ai_safe_to_auto_send
+  ai_safe_to_auto_send,
+  provider_payload
 `)
 
 
@@ -7285,7 +7286,11 @@ app.get("/api/inbox/conversations/:conversationId/messages", authenticateUser, a
     console.error("Inbox messages query failed:", error.message);
     return res.status(500).json({ success: false, error: "Could not load conversation messages." });
   }
-  return res.json({ success: true, messages: data || [] });
+  const outMessages = (data || []).map(m => {
+    const { provider_payload: payload, ...rest } = m;
+    return { ...rest, auto_replied: Boolean(payload && payload.auto_replied === true) };
+  });
+  return res.json({ success: true, messages: outMessages });
 });
 
 // Mark a conversation as read (clears its unread counter) for this workspace.
@@ -8463,16 +8468,20 @@ async function importOutboundEcho({
 app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
   if (!workspace) return;
+  return inboxReplyCore(workspace, req.params.conversationId, req.body, res);
+});
 
-  const body = inboxText(req.body?.body, 10000);
+// Shared reply sender: used by the manual Approve button and by FAQ auto-reply.
+async function inboxReplyCore(workspace, conversationId, reqBody, res) {
+  const body = inboxText(reqBody?.body, 10000);
   if (!body) return res.status(400).json({ success: false, error: "Reply text is required." });
 
-  const replyHtml = sanitizeReplyHtml(req.body?.html);
+  const replyHtml = sanitizeReplyHtml(reqBody?.html);
 
   const { data: conversation, error: conversationError } = await supabase
     .from("inbox_conversations")
     .select("id, workspace_id, channel, external_thread_id, external_account_id, customer_name, customer_email, customer_phone, subject")
-    .eq("id", req.params.conversationId)
+    .eq("id", conversationId)
     .eq("workspace_id", workspace.id)
     .maybeSingle();
 
@@ -9447,7 +9456,7 @@ app.post("/api/inbox/conversations/:conversationId/reply", authenticateUser, asy
       error: "Could not reach the automation service. The reply was not sent."
     });
   }
-});
+}
 
 // n8n inbound webhook: accept normalized provider events and persist them idempotently.
 app.post("/api/integrations/n8n/inbound", async (req, res) => {
@@ -10758,6 +10767,197 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
 
 
 
+
+// ---------------------------------------------------------------------------
+// FAQ auto-reply
+// The toggle is stored in the existing provider_connections.metadata JSON
+// (auto_reply_faqs). The default is OFF ("Draft only").
+// ---------------------------------------------------------------------------
+async function isAutoReplyFaqEnabled(workspaceId, channel) {
+  try {
+    const { data, error } = await supabase
+      .from("provider_connections")
+      .select("metadata")
+      .eq("workspace_id", workspaceId)
+      .eq("channel", channel)
+      .eq("status", "connected");
+    if (error) return false;
+    return (data || []).some(row =>
+      row && row.metadata && typeof row.metadata === "object" &&
+      row.metadata.auto_reply_faqs === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+function makeCaptureRes() {
+  const r = {
+    statusCode: 200,
+    body: null,
+    status(code) { r.statusCode = code; return r; },
+    json(payload) { r.body = payload; return r; },
+    send(payload) { r.body = payload; return r; },
+    setHeader() { return r; },
+    end() { return r; }
+  };
+  return r;
+}
+
+function normaliseForMatch(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Two quick reads before any automatic send. Returns { ok, reason }.
+async function checkAutoReplySafety(workspaceId, conversationId, replyText) {
+  const { data: conv, error: convError } = await supabase
+    .from("inbox_conversations")
+    .select("status")
+    .eq("id", conversationId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (convError || !conv) return { ok: false, reason: "conversation_lookup_failed" };
+  if (conv.status === "needs_review") return { ok: false, reason: "thread_needs_review" };
+
+  const { data: openCases, error: caseError } = await supabase
+    .from("approval_cases")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .eq("conversation_id", conversationId)
+    .in("status", ["pending", "in_review"])
+    .limit(1);
+  if (caseError) return { ok: false, reason: "approval_lookup_failed" };
+  if (openCases && openCases.length) return { ok: false, reason: "open_approval_case" };
+
+  const { data: recent, error: recentError } = await supabase
+    .from("inbox_messages")
+    .select("direction, body_text, delivery_status, is_ai_draft, created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (recentError) return { ok: false, reason: "history_lookup_failed" };
+
+  const sentLike = (recent || []).filter(m =>
+    m.direction === "outbound" &&
+    !m.is_ai_draft &&
+    m.delivery_status !== "draft" &&
+    m.delivery_status !== "failed"
+  );
+  const windowStart = Date.now() - 10 * 60 * 1000;
+  const lastTen = sentLike.filter(m => new Date(m.created_at).getTime() >= windowStart);
+  if (lastTen.length >= 3) return { ok: false, reason: "rate_limited" };
+
+  const lastOutbound = sentLike[0];
+  if (lastOutbound && normaliseForMatch(lastOutbound.body_text) === normaliseForMatch(replyText)) {
+    return { ok: false, reason: "duplicate_reply" };
+  }
+  return { ok: true, reason: "" };
+}
+
+async function sendAutoReply(workspaceId, conversationId, replyText, meta) {
+  const capture = makeCaptureRes();
+  await inboxReplyCore({ id: workspaceId }, conversationId, { body: replyText }, capture);
+  const out = capture.body || {};
+  const ok = capture.statusCode < 300 && out.success === true && out.sent !== false && !out.duplicate;
+  if (!ok) {
+    return { ok: false, status: capture.statusCode, error: String(out.error || out.note || "send_failed").slice(0, 200) };
+  }
+  let messageId = out.message && out.message.id;
+  if (!messageId) {
+    const { data: latest } = await supabase
+      .from("inbox_messages")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("conversation_id", conversationId)
+      .eq("direction", "outbound")
+      .eq("body_text", replyText)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    messageId = latest && latest[0] && latest[0].id;
+  }
+  if (messageId) {
+    const { data: row } = await supabase
+      .from("inbox_messages")
+      .select("provider_payload")
+      .eq("id", messageId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    const existing = row && row.provider_payload && typeof row.provider_payload === "object" && !Array.isArray(row.provider_payload)
+      ? row.provider_payload : {};
+    const { error: markError } = await supabase
+      .from("inbox_messages")
+      .update({
+        sender_name: "Smart Assistant",
+        provider_payload: { ...existing, auto_replied: true, auto_reply: meta }
+      })
+      .eq("id", messageId)
+      .eq("workspace_id", workspaceId);
+    if (markError) console.error("Could not mark auto-reply:", markError.message);
+  }
+  return { ok: true, messageId };
+}
+
+app.get("/api/automation-settings", authenticateUser, async (req, res) => {
+  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
+  try {
+    const { workspace, error } = await getUserWorkspace(req.user.id);
+    if (error || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
+    const { data, error: rowsError } = await supabase
+      .from("provider_connections")
+      .select("channel, status, metadata")
+      .eq("workspace_id", workspace.id);
+    if (rowsError) return res.status(503).json({ error: "Could not load automation settings." });
+    const rows = data || [];
+    const connected = rows.filter(r => r.status === "connected");
+    const on = connected.some(r => r.metadata && r.metadata.auto_reply_faqs === true);
+    return res.json({
+      auto_reply_faqs: on,
+      reply_mode: on ? "auto_reply_faqs" : "draft_only",
+      connected_channels: connected.length,
+      can_edit: workspace.role === "owner"
+    });
+  } catch (error) {
+    return res.status(503).json({ error: "Could not load automation settings." });
+  }
+});
+
+app.put("/api/automation-settings", authenticateUser, async (req, res) => {
+  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
+  try {
+    const { workspace, error } = await getUserWorkspace(req.user.id);
+    if (error || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
+    if (workspace.role !== "owner") return res.status(403).json({ error: "Only the workspace owner can change automation mode." });
+    if (typeof req.body?.auto_reply_faqs !== "boolean") return res.status(400).json({ error: "auto_reply_faqs must be true or false." });
+    const enable = req.body.auto_reply_faqs;
+    const { data: rows, error: rowsError } = await supabase
+      .from("provider_connections")
+      .select("id, metadata")
+      .eq("workspace_id", workspace.id);
+    if (rowsError) return res.status(503).json({ error: "Could not save automation settings." });
+    if (!rows || !rows.length) {
+      return res.status(409).json({ error: "Connect Gmail, WhatsApp or Instagram first, then turn on auto-reply." });
+    }
+    for (const row of rows) {
+      const meta = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {};
+      const { error: upError } = await supabase
+        .from("provider_connections")
+        .update({ metadata: { ...meta, auto_reply_faqs: enable }, updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+        .eq("workspace_id", workspace.id);
+      if (upError) return res.status(503).json({ error: "Could not save automation settings." });
+    }
+    return res.json({ success: true, auto_reply_faqs: enable, reply_mode: enable ? "auto_reply_faqs" : "draft_only" });
+  } catch (error) {
+    return res.status(503).json({ error: "Could not save automation settings." });
+  }
+});
+
 async function processInboundInboxMessage(workspaceId, message) {
   let reservation = null;
 
@@ -10967,8 +11167,20 @@ Return ONLY valid JSON in this exact structure:
   "review_reason": "reason for human review, or empty string",
   "summary": "short summary",
   "suggested_reply": "customer-facing draft, or empty string when handling is ignore",
+  "intent_class": "faq | order | complaint | refund | other",
+  "can_auto_reply": false,
+  "answer_source_quote": "exact sentence copied word for word from BUSINESS KNOWLEDGE that fully answers the question, or empty string",
   "safe_to_auto_send": false
 }
+
+AUTO-REPLY GATE (be strict; when in doubt use false):
+Set "can_auto_reply" to true ONLY when ALL of these hold:
+- intent_class is "faq" (a plain question about hours, location, delivery areas, policies, prices or similar facts) and risk is "low";
+- handling is "draft" and confidence is 0.90 or higher;
+- the COMPLETE answer is stated explicitly in BUSINESS KNOWLEDGE, with nothing guessed, inferred or combined, and you copy that supporting sentence word for word into "answer_source_quote";
+- the message contains no order, payment, refund, complaint, damage, cancellation, legal or personal-account request.
+Otherwise set "can_auto_reply" to false and "answer_source_quote" to an empty string.
+Use intent_class "order" for new orders or order changes, "complaint" for complaints, "refund" for refund or compensation topics.
 
 CONFIDENCE must be a number between 0 and 1.
 
@@ -10998,6 +11210,10 @@ Never classify a sensitive request as "draft" or "clarify".
 
     if (!result || typeof result !== "object" || Array.isArray(result)) {
       throw new Error("AI_CLASSIFICATION_INVALID_RESULT");
+    }
+
+    if (typeof result.suggested_reply !== "string" && typeof result.reply_text === "string") {
+      result.suggested_reply = result.reply_text;
     }
 
     const confidence = Number(result.confidence);
@@ -11056,8 +11272,24 @@ Never classify a sensitive request as "draft" or "clarify".
       !shouldIgnore &&
       (handling === "draft" || handling === "clarify");
 
-    // Customer emails are never sent automatically by this processor.
-    const safeToAutoSend = false;
+    // Strict AI gate for FAQ auto-reply. Draft-only remains the default; the
+    // actual send additionally needs the workspace toggle and live safety checks.
+    const intentClass = String(result.intent_class || "").toLowerCase();
+    const quote = normaliseForMatch(result.answer_source_quote);
+    const quoteSupported =
+      quote.length >= 12 &&
+      normaliseForMatch(businessInfo).includes(quote);
+    const aiAutoReplyCandidate =
+      shouldCreateDraft &&
+      handling === "draft" &&
+      result.can_auto_reply === true &&
+      (intentClass === "faq" || normaliseForMatch(intent) === "faq") &&
+      risk === "low" &&
+      confidence >= 0.9 &&
+      !sensitiveIntent &&
+      quoteSupported &&
+      suggestedReply.trim().length > 0;
+    const safeToAutoSend = aiAutoReplyCandidate;
 
     const reviewReason = sensitiveIntent
       ? "Sensitive customer request requires human authorization."
@@ -11161,7 +11393,38 @@ Never classify a sensitive request as "draft" or "clarify".
         throw new Error("AI_DRAFT_LOOKUP_FAILED");
       }
 
-      if (!existingDraft) {
+      // Optional FAQ auto-reply. Any failed check falls back to a normal draft.
+      let autoBlockedReason = "";
+      let autoSent = false;
+      if (!existingDraft && aiAutoReplyCandidate) {
+        try {
+          if (!(await isAutoReplyFaqEnabled(workspaceId, conversation.channel))) {
+            autoBlockedReason = "auto_reply_off";
+          } else {
+            const safety = await checkAutoReplySafety(workspaceId, conversation.id, suggestedReply);
+            if (!safety.ok) {
+              autoBlockedReason = safety.reason;
+            } else {
+              const sentResult = await sendAutoReply(workspaceId, conversation.id, suggestedReply, {
+                source_message_id: savedMessage.id,
+                confidence,
+                intent
+              });
+              if (sentResult.ok) {
+                autoSent = true;
+                console.log("FAQ auto-reply sent:", savedMessage.id);
+              } else {
+                autoBlockedReason = "send_failed: " + sentResult.error;
+              }
+            }
+          }
+        } catch (autoError) {
+          console.error("FAQ auto-reply check failed:", autoError.message);
+          autoBlockedReason = "auto_reply_error";
+        }
+      }
+
+      if (!existingDraft && !autoSent) {
         const { error: draftError } = await supabase
           .from("inbox_messages")
           .insert({
@@ -11177,7 +11440,10 @@ Never classify a sensitive request as "draft" or "clarify".
               provider: "orderflow_ai",
               source_message_id: savedMessage.id,
               confidence,
-              handling
+              handling,
+              ...(autoBlockedReason && autoBlockedReason !== "auto_reply_off"
+                ? { auto_reply_blocked: autoBlockedReason }
+                : {})
             }
           });
 
