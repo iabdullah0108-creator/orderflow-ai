@@ -11278,9 +11278,19 @@ Never classify a sensitive request as "draft" or "clarify".
     // actual send additionally needs the workspace toggle and live safety checks.
     const intentClass = String(result.intent_class || "").toLowerCase();
     const quote = normaliseForMatch(result.answer_source_quote);
-    const quoteSupported =
-      quote.length >= 12 &&
-      normaliseForMatch(businessInfo).includes(quote);
+    const knowledgeNorm = normaliseForMatch(businessInfo);
+    // Exact match, or a close match (models often drop bullets or reorder
+    // punctuation): at least 3 words and 90% of them present in the knowledge.
+    let quoteSupported = quote.length >= 12 && knowledgeNorm.includes(quote);
+    if (!quoteSupported && quote.length >= 12) {
+      const loose = t => t.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const qWords = loose(quote).split(" ").filter(w => w.length > 1);
+      if (qWords.length >= 3) {
+        const kSet = new Set(loose(knowledgeNorm).split(" "));
+        const hit = qWords.filter(w => kSet.has(w)).length;
+        quoteSupported = hit / qWords.length >= 0.9;
+      }
+    }
     const aiAutoReplyCandidate =
       shouldCreateDraft &&
       handling === "draft" &&
@@ -11292,6 +11302,17 @@ Never classify a sensitive request as "draft" or "clarify".
       quoteSupported &&
       suggestedReply.trim().length > 0;
     const safeToAutoSend = aiAutoReplyCandidate;
+    let gateFailed = "";
+    if (shouldCreateDraft && handling === "draft" && !aiAutoReplyCandidate) {
+      const f = [];
+      if (result.can_auto_reply !== true) f.push("ai_said_no");
+      if (!(intentClass === "faq" || normaliseForMatch(intent) === "faq")) f.push("not_faq:" + (intentClass || intent || "none"));
+      if (risk !== "low") f.push("risk_" + risk);
+      if (confidence < 0.9) f.push("confidence_" + confidence);
+      if (!quoteSupported) f.push("no_matching_knowledge_quote");
+      gateFailed = "gate: " + f.join(", ");
+      console.log("FAQ auto-reply gate not passed (" + (savedMessage && savedMessage.id) + "):", gateFailed);
+    }
 
     const reviewReason = sensitiveIntent
       ? "Sensitive customer request requires human authorization."
@@ -11396,7 +11417,7 @@ Never classify a sensitive request as "draft" or "clarify".
       }
 
       // Optional FAQ auto-reply. Any failed check falls back to a normal draft.
-      let autoBlockedReason = "";
+      let autoBlockedReason = gateFailed;
       let autoSent = false;
       const autoLockKey = String(conversation.id);
       let autoLocked = false;
