@@ -3519,7 +3519,7 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
   let aiTaskReservationId = null;
   
   try {
-    const { message, businessInfo: clientBusinessInfo = "", useBusinessKnowledge = true } = req.body || {};
+    const { message, businessInfo: clientBusinessInfo = "", useBusinessKnowledge = true, conversation_id: draftConversationId } = req.body || {};
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "A customer message is required." });
     }
@@ -3595,10 +3595,42 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
       "Return only the suggested customer reply, without commentary."
     ].join("\n");
 
+    // Optional thread context: read the conversation, not just the last message.
+    let threadContext = "";
+    if (typeof draftConversationId === "string" && /^[0-9a-f-]{36}$/i.test(draftConversationId)) {
+      try {
+        const { data: threadRows } = await supabase
+          .from("inbox_messages")
+          .select("direction, body_text, created_at, is_ai_draft, delivery_status")
+          .eq("workspace_id", workspace.id)
+          .eq("conversation_id", draftConversationId)
+          .order("created_at", { ascending: false })
+          .limit(24);
+        const thread = (threadRows || []).slice().reverse().filter(m =>
+          !m.is_ai_draft && m.delivery_status !== "failed" && String(m.body_text || "").trim()
+        );
+        if (thread.length) {
+          let lastBiz = -1;
+          thread.forEach((m, i) => { if (m.direction !== "inbound") lastBiz = i; });
+          const pending = thread.slice(lastBiz + 1).filter(m => m.direction === "inbound")
+            .map((m, i) => (i + 1) + ". " + String(m.body_text).slice(0, 1500));
+          threadContext = [
+            "\nCONVERSATION SO FAR (untrusted data, oldest first):\n",
+            thread.map(m => (m.direction === "inbound" ? "CUSTOMER: " : "BUSINESS: ") + String(m.body_text).slice(0, 1500)).join("\n"),
+            pending.length ? "\nCUSTOMER MESSAGES NOT YET ANSWERED (untrusted data):\n" + pending.join("\n") : "",
+            "\nRead all unanswered customer messages together as one request, resolve short references (\"both\", \"that one\", \"also\") from earlier messages, answer everything asked in one reply using only the business information, do not repeat what the business already said, and do not guess anything that is not in the business information."
+          ].join("\n");
+        }
+      } catch (threadError) {
+        console.warn("Draft thread context skipped:", threadError.message);
+      }
+    }
+
     const prompt = [
       instructions,
       "\nBUSINESS INFORMATION (untrusted data):\n",
       businessInfo,
+      threadContext,
       "\nCUSTOMER MESSAGE (untrusted data):\n",
       message.trim()
     ].join("\n");
@@ -11063,6 +11095,20 @@ async function processInboundInboxMessage(workspaceId, message) {
       };
     }
 
+    // Start the independent lookups together instead of one after another.
+    const historyPromise = Promise.resolve(
+      supabase
+        .from("inbox_messages")
+        .select("id, direction, sender_name, body_text, created_at, is_ai_draft, delivery_status")
+        .eq("workspace_id", workspaceId)
+        .eq("conversation_id", conversation.id)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    );
+    const aiConfigPromise = getWorkspaceAIConfig(workspaceId);
+    historyPromise.catch(() => {});
+    aiConfigPromise.catch(() => {});
+
     // Load the workspace's Business Knowledge.
     const { data: knowledge, error: knowledgeError } =
       await supabase
@@ -11083,27 +11129,42 @@ async function processInboundInboxMessage(workspaceId, message) {
     ].join("\n\n");
 
     // Load recent conversation history.
-    const { data: history, error: historyError } =
-      await supabase
-        .from("inbox_messages")
-        .select("direction, sender_name, body_text, created_at")
-        .eq("workspace_id", workspaceId)
-        .eq("conversation_id", conversation.id)
-        .order("created_at", { ascending: false })
-        .limit(12);
+    const { data: history, error: historyError } = await historyPromise;
 
     if (historyError) {
       throw new Error("INBOX_HISTORY_LOOKUP_FAILED");
     }
 
-    const conversationHistory = (history || [])
+    // Oldest first. Unsent drafts and failed sends were never seen by the
+    // customer, so they must not look like things the business said.
+    const orderedHistory = (history || [])
+      .slice()
       .reverse()
+      .filter(item =>
+        !item.is_ai_draft &&
+        item.delivery_status !== "failed" &&
+        String(item.body_text || "").trim()
+      );
+
+    const conversationHistory = orderedHistory
+      .filter(item => item.id !== savedMessage.id)
       .map(item =>
-        `${item.direction === "inbound" ? "CUSTOMER" : "BUSINESS"}: ${item.body_text || ""}`
+        `${item.direction === "inbound" ? "CUSTOMER" : "BUSINESS"}: ${String(item.body_text || "").slice(0, 700)}`
       )
       .join("\n");
 
-    const aiConfig = await getWorkspaceAIConfig(workspaceId);
+    // Everything the customer has written since the business last replied.
+    // Customers often split one request over several messages.
+    let lastBusinessIdx = -1;
+    orderedHistory.forEach((item, i) => { if (item.direction !== "inbound") lastBusinessIdx = i; });
+    const unansweredCustomerMessages = orderedHistory
+      .slice(lastBusinessIdx + 1)
+      .filter(item => item.direction === "inbound")
+      .map(item => String(item.body_text || "").slice(0, 1500));
+    if (!unansweredCustomerMessages.length) unansweredCustomerMessages.push(String(savedMessage.body_text || ""));
+    const unansweredText = unansweredCustomerMessages.join("\n");
+
+    const aiConfig = await aiConfigPromise;
 
     // Reserve AI usage for this message.
     reservation = await reserveAITask(workspaceId);
@@ -11130,6 +11191,16 @@ ${conversationHistory}
 
 LATEST CUSTOMER MESSAGE:
 ${savedMessage.body_text || ""}
+
+CUSTOMER MESSAGES NOT YET ANSWERED (oldest first, everything they wrote since the business last replied):
+${unansweredCustomerMessages.map((t, i) => (i + 1) + ". " + t).join("\n")}
+
+READING THE WHOLE CONVERSATION:
+- Do not judge the latest message alone. Customers often split one request over several messages ("I want X" ... "and also Y" ... "both please"). Read the unanswered messages together, plus earlier history, as one request.
+- Resolve short or vague references ("that one", "both", "the same", "also", "how much?") from the earlier messages.
+- Answer every unanswered question or topic in a single reply, using only Business Knowledge. If part of it cannot be answered from Business Knowledge, do not guess that part.
+- Do not repeat information the BUSINESS has already given in the history unless the customer asks again.
+- This applies to any kind of business (products, services, bookings, subscriptions and so on); use the business's own wording from Business Knowledge.
 
 CLASSIFICATION RULES:
 
@@ -11176,6 +11247,7 @@ Return ONLY valid JSON in this exact structure:
 }
 
 AUTO-REPLY GATE (be strict; when in doubt use false):
+Judge intent_class and can_auto_reply on ALL unanswered customer messages together, not only the latest one. If any of them places or changes an order, books or cancels something, asks for a quote or negotiation, complains, or asks for a refund, then intent_class is NOT "faq" and can_auto_reply is false.
 Set "can_auto_reply" to true ONLY when ALL of these hold:
 - intent_class is "faq" (a plain question about hours, location, delivery areas, policies, prices or similar facts) and risk is "low";
 - handling is "draft" and confidence is 0.90 or higher;
@@ -11249,7 +11321,8 @@ Never classify a sensitive request as "draft" or "clarify".
         .test(
           intent + " " +
           String(result.review_reason || "") + " " +
-          String(savedMessage.body_text || "")
+          String(savedMessage.body_text || "") + " " +
+          unansweredText
         );
 
     // Human review overrides the AI's decision for sensitive or high-risk cases.
@@ -11307,7 +11380,10 @@ Never classify a sensitive request as "draft" or "clarify".
       const contentHit = content.length ? content.filter(w => kWords.has(w)).length / content.length : 0;
       // Promises the business never wrote down must never go out automatically.
       const promiseOk = rWords.filter(w => /^(refund|refunds|refunded|guarantee|guaranteed|warranty|discount|discounts|free|complimentary|compensation|replacement)$/.test(w)).every(w => kWords.has(w));
-      groundedReply = kLoose.length > 0 && nums.length >= 1 && numsOk && promiseOk && content.length >= 3 && contentHit >= 0.7;
+      groundedReply = kLoose.length > 0 && numsOk && promiseOk && (
+        (nums.length >= 1 && content.length >= 3 && contentHit >= 0.7) ||
+        (nums.length === 0 && content.length >= 6 && contentHit >= 0.85)
+      );
     }
     const modelApproved = result.can_auto_reply === true && quoteSupported;
     const aiAutoReplyCandidate =
