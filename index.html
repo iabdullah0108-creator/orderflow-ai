@@ -36,7 +36,7 @@ html.of-boot #of-splash { display: flex; }
 <script>
 (function () {
   var d = document.documentElement;
-  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light") d.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light" || t === "forest") d.dataset.theme = t; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
   window.ofAuthReady = function (showAuth) {
@@ -9416,7 +9416,7 @@ button.btn-approve {
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-icon"><span class="ico ico-flow"></span></div>
-      <div><div class="brand-name">OrderFlow AI</div><div class="brand-sub">Business operations</div></div>
+      <div><div class="brand-name">Order<span class="bn-flow">Flow</span> AI</div><div class="brand-sub">Business operations</div></div>
     </div>
     <nav>
       <div class="nav-label">Workspace</div>
@@ -15426,8 +15426,9 @@ const response = await fetch("/api/orders", {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const dark = theme === "dark";
+  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest" };
   $("theme-icon").textContent = dark ? "☀" : "☾";
-  $("theme-label").textContent = dark ? "Light mode" : "Dark mode";
+  $("theme-label").textContent = (THEME_NAMES[theme] || "Light") + " theme";
   $("theme-toggle").setAttribute("aria-pressed",String(dark));
   try { localStorage.setItem("orderflow-theme",theme); } catch (_) {}
 }
@@ -15435,13 +15436,15 @@ function setTheme(theme) {
 let initialTheme = "light";
 try {
   const savedTheme = localStorage.getItem("orderflow-theme");
-  if (savedTheme === "dark" || savedTheme === "light") initialTheme = savedTheme;
+  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest") initialTheme = savedTheme;
 } catch (_) {}
 setTheme(initialTheme);
 
 $("theme-toggle").addEventListener("click",() => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  const order = ["light", "dark", "forest"], cur = document.documentElement.dataset.theme;
+  setTheme(order[(order.indexOf(cur) + 1) % order.length]);
 });
+window.ofSetTheme = setTheme;
 
 
 
@@ -22405,6 +22408,8 @@ window.ofChooseWhatsAppMode = function () {
   }
 
   /* ---------- data ---------- */
+  function statWin() { const r = S.range || 30, nb = r === 90 ? 13 : r, step = r === 90 ? 7 : 1, end = sod(Date.now()) + DAY, span = nb * step * DAY; return [end - span, end - 2 * span]; }
+  const statStart = () => statWin()[0], statPrev = () => statWin()[1];
   async function fetchAll() {
     const orders = (async () => {
       const all = [];
@@ -22421,12 +22426,13 @@ window.ofChooseWhatsAppMode = function () {
       api("/api/inbox/conversations?limit=100"),
       api("/api/subscription"),
       api("/api/integrations/connections"),
-      api("/api/inbox/channel-stats"),
+      api(`/api/inbox/channel-stats?start=${statStart()}&prev_start=${statPrev()}`),
       ...statuses.map(s => api(`/api/approvals?status=${s}&limit=100`))
     ]);
     if (o.status === "fulfilled") S.orders = o.value;
     if (c.status === "fulfilled") S.convs = c.value.conversations || [];
     S.chStats = chs.status === "fulfilled" && chs.value && Array.isArray(chs.value.channels) ? chs.value : null;
+    S.statRange = S.range;
     S.sub = sub.status === "fulfilled" ? sub.value : null;
     S.conns = conns.status === "fulfilled" ? conns.value.connections || [] : [];
     S.apprItems = [];
@@ -22601,7 +22607,7 @@ window.ofChooseWhatsAppMode = function () {
     host.append(
       card("Orders · 30 days", "orders", String(d30.cr.orders), delta(d30.cr.orders, d30.pr.orders, "vs previous 30 days"), null, "var(--accent)"),
       card("Revenue · completed", "trend", money(d30.cr.revenue, d30.cur), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", d30.cr.pendingRev ? `${money(d30.cr.pendingRev, d30.cur)} still in progress` : "Completed orders, last 30 days")); return w; })(), null, "var(--ok)"),
-      card("Inbox conversations", "inbox", String(d.totalConv), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", d.unread ? `${d.unread} unread` : "All caught up")); return w; })(), null),
+      card("Inbox conversations", "inbox", String(S.chStats && S.chStats.conversations ? S.chStats.conversations.total : d.totalConv), (() => { const w = el("span", "ofx-foot"); const un = S.chStats && S.chStats.conversations ? S.chStats.conversations.unread : d.unread; w.append(el("span", "ofx-foot-text", un ? `${un} unread` : "All caught up")); return w; })(), null),
       card("Needs human review", "approvals", String(S.appr.pending + S.appr.in_review), (() => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", S.appr.pending + S.appr.in_review ? "Waiting in the Approval Queue" : "Nothing waiting")); return w; })(), null)
     );
     ["metric-orders", "metric-inbox", "metric-approval"].forEach(id => { const e = $(id); if (e) e.textContent = ""; });
@@ -22653,13 +22659,17 @@ window.ofChooseWhatsAppMode = function () {
       return c;
     };
     const txt = s => { const w = el("span", "ofx-foot"); w.append(el("span", "ofx-foot-text", s)); return w; };
-    const resolvedPct = d.totalConv ? Math.round(d.resolved / d.totalConv * 100) : 0;
+    const cs = S.chStats && S.chStats.conversations && S.statRange === S.range ? S.chStats.conversations : null;
+    const totalConvAll = cs ? cs.total : d.totalConv, resolvedAll = cs ? cs.resolved : d.resolved;
+    const newConv = cs && cs.created_current != null ? cs.created_current : d.cConv;
+    const prevConv = cs && cs.created_previous != null ? cs.created_previous : d.pConv;
+    const resolvedPct = totalConvAll ? Math.round(resolvedAll / totalConvAll * 100) : 0;
     k.append(
       kpi("Orders", "orders", String(d.cr.orders), delta(d.cr.orders, d.pr.orders, "vs " + L), d.buckets.map(b => b.orders), "var(--accent)"),
       kpi("Revenue", "trend", money(d.cr.revenue, d.cur), delta(d.cr.revenue, d.pr.revenue, "vs " + L), d.buckets.map(b => b.revenue), "var(--ok)"),
       kpi("Average order value", "invoices", d.aov ? money(d.aov, d.cur) : "—", txt("Excludes cancelled orders"), null),
-      kpi("Conversations", "inbox", String(d.cConv), delta(d.cConv, d.pConv, "vs " + L), d.buckets.map(b => b.convs), "var(--violet)"),
-      kpi("Resolved", "checks", resolvedPct + "%", txt(`${d.resolved} of ${d.totalConv} conversations`), null),
+      kpi("New conversations", "inbox", String(newConv), delta(newConv, prevConv, "vs " + L), d.buckets.map(b => b.convs), "var(--violet)"),
+      kpi("Resolved", "checks", resolvedPct + "%", txt(`${resolvedAll} of ${totalConvAll} conversations`), null),
       kpi("AI replies · this period", "sparkles", Number(usage.ai_replies || 0).toLocaleString(), txt(!plan ? "Subscription data unavailable" : unl ? "Unlimited on your plan" : `${Math.max((plan.monthly_ai_replies || 0) - (usage.ai_replies || 0), 0).toLocaleString()} left on your plan`), null)
     );
     ["analytics-conversations", "analytics-reviews", "analytics-resolved", "analytics-drafts"].forEach(id => { const e = $(id); if (e) e.textContent = ""; });
@@ -22675,16 +22685,18 @@ window.ofChooseWhatsAppMode = function () {
 
     // order status
     const st = $("an-status"); st.replaceChildren();
-    const tot = Object.values(d.byStatus).reduce((a, b) => a + b, 0);
-    if (!tot) st.append(el("div", "ofx-empty", "No orders in this period yet."));
+    const allSt = S.chStats && S.chStats.orders ? S.chStats.orders : null;
+    const stCounts = allSt ? { pending: allSt.pending, completed: allSt.completed, review: allSt.review, cancelled: allSt.cancelled } : d.byStatus;
+    const tot = Object.values(stCounts).reduce((a, b) => a + b, 0);
+    if (!tot) st.append(el("div", "ofx-empty", "No orders yet."));
     else {
       const colors = { completed: "var(--ok)", pending: "var(--accent)", review: "var(--violet)", cancelled: "var(--rose)" };
       const labels = { completed: "Completed", pending: "Processing", review: "In review", cancelled: "Cancelled" };
       const stack = el("div", "ofx-stack");
-      Object.keys(labels).forEach(key => { if (d.byStatus[key]) { const s = el("span"); s.style.flex = d.byStatus[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${d.byStatus[key]}`; stack.append(s); } });
+      Object.keys(labels).forEach(key => { if (stCounts[key]) { const s = el("span"); s.style.flex = stCounts[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${stCounts[key]}`; stack.append(s); } });
       const list = el("ul", "ofx-legend");
-      Object.keys(labels).forEach(key => { const li = el("li"); const dot = el("i"); dot.style.background = colors[key]; li.append(dot, el("span", "", labels[key]), el("b", "", String(d.byStatus[key])), el("em", "", Math.round(d.byStatus[key] / tot * 100) + "%")); list.append(li); });
-      st.append(stack, list);
+      Object.keys(labels).forEach(key => { const li = el("li"); const dot = el("i"); dot.style.background = colors[key]; li.append(dot, el("span", "", labels[key]), el("b", "", String(stCounts[key])), el("em", "", (Math.round(stCounts[key] / tot * 1000) / 10).toFixed(1) + "%")); list.append(li); });
+      st.append(stack, list, el("p", "ofx-note", `All time · ${tot.toLocaleString()} order${tot === 1 ? "" : "s"}`));
     }
 
     // human review
@@ -22728,7 +22740,7 @@ window.ofChooseWhatsAppMode = function () {
   }
 
   document.querySelectorAll("#an-range button").forEach(b => b.addEventListener("click", () => {
-    S.range = Number(b.dataset.range); document.querySelectorAll("#an-range button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) renderAnalytics();
+    S.range = Number(b.dataset.range); document.querySelectorAll("#an-range button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) { renderAnalytics(); api(`/api/inbox/channel-stats?start=${statStart()}&prev_start=${statPrev()}`).then(j => { if (j && Array.isArray(j.channels)) { S.chStats = j; S.statRange = S.range; renderAnalytics(); } }).catch(() => {}); }
   }));
   document.querySelectorAll("#an-trend-tabs button").forEach(b => b.addEventListener("click", () => {
     S.trend = b.dataset.trend; document.querySelectorAll("#an-trend-tabs button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) renderAnalytics();
@@ -25231,6 +25243,139 @@ html.ofr-note-off .demo-note { display: none !important; }
   setInterval(function () { syncNote(); }, 2500);
 })();
 </script>
+<style id="of-forest-css">
+/* ===== Forest theme (third theme) ===== */
+:root[data-theme="forest"] {
+  color-scheme: light;
+  --bg: #e9ede7; --surface: #fbfbf8; --surface2: #f0f3ed; --panel: #fbfbf8;
+  --text: #0e2016; --muted: #62736a; --border: #dfe5dc;
+  --accent: #1d7a4c; --accent-ink: #0f5a35; --accent-soft: #dcf2e3; --on-accent: #ffffff;
+  --green: #1d8a57; --green-soft: #dcf2e3;
+  --orange: #a8651a; --orange-soft: #fbefd9;
+  --red: #c24848; --red-soft: #fbe6e4;
+  --badge: #e0555a;
+  --ok: #2f9d68; --ok-ink: #17714a; --ok-soft: #dff3e6; --ok-line: #b6e1c6;
+  --violet: #3aa39a; --amber: #d89a2b; --rose: #d9605f; --surface3: #e5eadf;
+  --shadow: 0 1px 2px rgba(14,32,22,.04), 0 10px 30px -16px rgba(14,32,22,.16);
+  --shadow-lg: 0 30px 70px -24px rgba(8,30,18,.35);
+  --r-sm: 12px; --r-md: 18px; --r-lg: 26px;
+  --forest-ink: #0b2016; --mint: #a6efbd; --mint-2: #7fd9a2; --cream: #f2ead3;
+}
+:root[data-theme="forest"] body { font-family: "Plus Jakarta Sans", "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: -.005em; }
+:root[data-theme="forest"] .app { background: var(--bg); }
+
+/* sidebar */
+:root[data-theme="forest"] .sidebar { background: var(--surface); border-right: 0; margin: 14px 0 14px 14px; height: calc(100vh - 28px); border-radius: 30px; box-shadow: var(--shadow); }
+:root[data-theme="forest"] .brand { background: radial-gradient(120% 140% at 0% 0%, #17402a 0%, #0b2016 70%); border-radius: 22px; padding: 12px 14px; margin: 0 2px 6px; gap: 12px; position: relative; overflow: hidden; }
+:root[data-theme="forest"] .brand::after { content: ""; position: absolute; right: -24px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(166,239,189,.28), transparent 70%); }
+:root[data-theme="forest"] .brand-icon { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f7f1df%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23d8cba4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a89a70%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235fbf9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c4f2df%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E") center / 82% no-repeat; width: 40px; height: 40px; border-radius: 0; box-shadow: none; }
+:root[data-theme="forest"] .brand-icon .ico, :root[data-theme="forest"] .auth-logo .ico { display: none; }
+:root[data-theme="forest"] .brand-name { color: var(--cream); font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+:root[data-theme="forest"] .brand-name .bn-flow { color: var(--mint-2); }
+:root[data-theme="forest"] .brand-sub { color: rgba(242,234,211,.6); }
+:root[data-theme="forest"] .nav button { border-radius: 16px; padding: 11px 14px; color: #3f5247; font-weight: 500; }
+:root[data-theme="forest"] .nav button:hover { background: var(--surface2); color: var(--text); }
+:root[data-theme="forest"] .nav button.active { background: var(--forest-ink); color: #fff; font-weight: 600; box-shadow: 0 10px 22px -12px rgba(11,32,22,.7); }
+:root[data-theme="forest"] .nav button.active::before { display: none; }
+:root[data-theme="forest"] .nav-count { background: var(--mint); color: var(--forest-ink); border-radius: 99px; padding: 1px 7px; margin-left: auto; }
+:root[data-theme="forest"] .nav button.active .nav-count { background: var(--mint); color: var(--forest-ink); }
+:root[data-theme="forest"] .nav-label { color: #8a998f; }
+:root[data-theme="forest"] .plan-card { background: linear-gradient(160deg, #e6f4ea, #f4f7ee); border: 0; border-radius: 22px; }
+:root[data-theme="forest"] .pill.green { background: var(--mint); color: var(--forest-ink); }
+
+/* topbar & surfaces */
+:root[data-theme="forest"] .topbar { background: transparent; border-bottom: 0; backdrop-filter: none; }
+:root[data-theme="forest"] .theme-toggle, :root[data-theme="forest"] .icon-btn { border-radius: 999px; background: var(--surface); }
+:root[data-theme="forest"] .panel, :root[data-theme="forest"] .metric { background: var(--surface); border: 1px solid rgba(14,32,22,.05); border-radius: var(--r-lg); }
+:root[data-theme="forest"] .metric-number, :root[data-theme="forest"] .page-heading h1 { font-weight: 600; letter-spacing: -.035em; }
+:root[data-theme="forest"] .metric-number { font-size: 34px; }
+:root[data-theme="forest"] .mi { background: var(--mint); color: var(--forest-ink); border-radius: 12px; }
+:root[data-theme="forest"] .btn { border-radius: 999px; }
+:root[data-theme="forest"] .btn-primary { background: var(--forest-ink); border-color: var(--forest-ink); color: #fff; }
+:root[data-theme="forest"] .btn-primary:hover { background: #17402a; border-color: #17402a; }
+:root[data-theme="forest"] .avatar { background: var(--forest-ink); color: var(--mint); }
+:root[data-theme="forest"] .ofx-seg button.active, :root[data-theme="forest"] #an-range button.active { background: var(--forest-ink); color: #fff; }
+:root[data-theme="forest"] ::selection { background: rgba(127,217,162,.5); }
+:root[data-theme="forest"] .toast:not(.is-error) { background: var(--forest-ink); color: var(--cream); }
+:root[data-theme="forest"] .of-banner, :root[data-theme="forest"] .notes-banner { border-radius: 18px; }
+
+/* logo on auth + splash */
+:root[data-theme="forest"] .auth-logo { background: #0b2016 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f7f1df%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23d8cba4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a89a70%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235fbf9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c4f2df%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E") center / 70% no-repeat !important; border-radius: 18px !important; }
+:root[data-theme="forest"] #of-splash { background: #0b2016; color: #f2ead3; }
+:root[data-theme="forest"] #of-splash .of-splash-logo { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f7f1df%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23d8cba4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a89a70%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235fbf9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c4f2df%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E") center / contain no-repeat !important; }
+:root[data-theme="forest"] #of-splash .of-splash-logo svg { display: none; }
+
+/* assistant + palette */
+:root[data-theme="forest"] .of-ai-widget .of-ai-launcher { background: radial-gradient(120% 120% at 20% 10%, #2f9a68 0%, #17613f 55%, #0b2016 100%); box-shadow: 0 12px 30px -6px rgba(11,32,22,.55), inset 0 1px 0 rgba(255,255,255,.28); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-launcher::after { border-color: rgba(127,217,162,.5); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-header { background: radial-gradient(130% 160% at 0% 0%, #1f6a47 0%, #124a31 55%, #0b2016 100%); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-send, :root[data-theme="forest"] .of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: linear-gradient(135deg, #1f8a58, #0f5a35); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-suggestion:nth-child(1) .of-ai-sug-ico { background: linear-gradient(135deg, #1f8a58, #0f5a35); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-suggestion:nth-child(2) .of-ai-sug-ico { background: linear-gradient(135deg, #7fd9a2, #2f9d68); color: #0b2016; }
+:root[data-theme="forest"] .of-ai-widget .of-ai-suggestion:nth-child(3) .of-ai-sug-ico { background: linear-gradient(135deg, #e7c77a, #c99a3b); color: #0b2016; }
+:root[data-theme="forest"] .of-ai-widget .of-ai-suggestion:nth-child(4) .of-ai-sug-ico { background: linear-gradient(135deg, #3aa39a, #1d6f6a); }
+:root[data-theme="forest"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, var(--forest-ink), #1d7a4c); -webkit-background-clip: text; background-clip: text; }
+
+/* theme menu */
+.ofth-wrap { position: relative; display: inline-flex; }
+.ofth-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 300; width: 236px; padding: 8px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: ofthIn .16s ease-out both; }
+@keyframes ofthIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+.ofth-menu h6 { margin: 6px 10px 8px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.ofth-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: 0; background: transparent; color: var(--text); border-radius: 14px; text-align: left; font-weight: 600; font-size: 13.5px; }
+.ofth-opt:hover { background: var(--surface2); }
+.ofth-opt.on { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.ofth-opt small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.ofth-sw { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; border: 1px solid rgba(0,0,0,.1); display: grid; place-items: center; position: relative; overflow: hidden; }
+.ofth-sw::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--s1); }
+.ofth-sw i { position: absolute; right: 6px; top: 9px; width: 14px; height: 7px; border-radius: 4px; background: var(--s3); }
+.ofth-sw i + i { top: 20px; width: 10px; background: var(--s4); }
+.ofth-opt .ofth-check { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; display: none; place-items: center; font-size: 11px; }
+.ofth-opt.on .ofth-check { display: grid; }
+@media (max-width: 760px) { .ofth-menu { position: fixed; left: 14px; right: 14px; top: 70px; width: auto; } }
+</style>
+<script id="of-r18-js">
+/* r18: theme picker (Light / Dark / Forest) */
+(function () {
+  "use strict";
+  var d = document.documentElement;
+  var THEMES = [
+    { id: "light", name: "Light", sub: "Clean and bright", s: ["#ffffff", "#2b59e8", "#e3e6ec", "#cfd5e0"] },
+    { id: "dark", name: "Dark", sub: "Easy on the eyes", s: ["#12151c", "#7b9cff", "#2c3242", "#3a4156"] },
+    { id: "forest", name: "Forest", sub: "Calm green, soft edges", s: ["#0b2016", "#7fd9a2", "#e5eadf", "#a6efbd"] }
+  ];
+  function init() {
+    var t = document.getElementById("theme-toggle");
+    if (!t || t.dataset.ofth) return; t.dataset.ofth = "1";
+    var wrap = document.createElement("span"); wrap.className = "ofth-wrap";
+    t.parentNode.insertBefore(wrap, t); wrap.appendChild(t);
+    t.setAttribute("aria-haspopup", "menu"); t.setAttribute("aria-expanded", "false");
+    var menu = null;
+    function close() { if (menu) { menu.remove(); menu = null; t.setAttribute("aria-expanded", "false"); } }
+    function open() {
+      close();
+      menu = document.createElement("div"); menu.className = "ofth-menu"; menu.setAttribute("role", "menu");
+      var h = document.createElement("h6"); h.textContent = "Appearance"; menu.appendChild(h);
+      var cur = d.getAttribute("data-theme") || "light";
+      THEMES.forEach(function (th) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "ofth-opt" + (th.id === cur ? " on" : ""); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(th.id === cur));
+        var sw = document.createElement("span"); sw.className = "ofth-sw";
+        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
+        sw.innerHTML = "<i></i><i></i>";
+        var txt = document.createElement("span"); txt.innerHTML = "<span></span><small></small>"; txt.firstChild.textContent = th.name; txt.lastChild.textContent = th.sub;
+        var ck = document.createElement("span"); ck.className = "ofth-check"; ck.textContent = "✓";
+        b.append(sw, txt, ck);
+        b.addEventListener("click", function () { if (window.ofSetTheme) window.ofSetTheme(th.id); else { d.setAttribute("data-theme", th.id); try { localStorage.setItem("orderflow-theme", th.id); } catch (_) {} } close(); });
+        menu.appendChild(b);
+      });
+      wrap.appendChild(menu); t.setAttribute("aria-expanded", "true");
+    }
+    t.addEventListener("click", function (e) { if (e.isTrusted === false) return; e.stopImmediatePropagation(); e.preventDefault(); menu ? close() : open(); }, true);
+    document.addEventListener("mousedown", function (e) { if (menu && !wrap.contains(e.target)) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
 #of-landing { display: none; }
@@ -25659,7 +25804,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
   $("#lp-theme").addEventListener("click", function () {
     var t = document.getElementById("theme-toggle");
-    if (t) t.click(); else { var n = d.dataset.theme === "dark" ? "light" : "dark"; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+    if (t) t.click(); else { var o = ["light", "dark", "forest"], n = o[(o.indexOf(d.dataset.theme) + 1) % 3]; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
   });
 
   /* ---- nav shadow + scroll reveal + card spotlight ---- */
