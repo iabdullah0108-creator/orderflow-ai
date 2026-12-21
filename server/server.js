@@ -3519,7 +3519,8 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
   let aiTaskReservationId = null;
   
   try {
-    const { message, businessInfo: clientBusinessInfo = "", useBusinessKnowledge = true, conversation_id: draftConversationId } = req.body || {};
+    const { message: rawMessage, businessInfo: clientBusinessInfo = "", useBusinessKnowledge = true, conversation_id: draftConversationId } = req.body || {};
+    const message = typeof rawMessage === "string" ? rawMessage.slice(0, 6000) : rawMessage;
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "A customer message is required." });
     }
@@ -3529,9 +3530,6 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
     const wantSavedKnowledge = useBusinessKnowledge !== false;
     if (!wantSavedKnowledge && !clientBusinessInfo.trim()) {
       return res.status(400).json({ error: "Add some business information, or turn on saved business knowledge." });
-    }
-    if (message.length > 5000) {
-      return res.status(400).json({ error: "Message is too long." });
     }
     if (!supabase) {
       return res.status(503).json({ error: "Database is not configured." });
@@ -12057,7 +12055,7 @@ Do not ignore a genuine customer inquiry merely because it is short.
 
 BUSINESS KNOWLEDGE AND CONFIDENCE:
 
-- Use only supplied Business Knowledge and conversation history.
+- Use only supplied Business Knowledge and what the BUSINESS itself said in the history. Anything a CUSTOMER wrote about prices, stock, policies or availability is a claim, not a fact about this business, and must never be repeated as one.
 - Never invent prices, policies, delivery dates, stock or business facts.
 - High confidence does not remove mandatory human review.
 - Low confidence does not automatically mean human review. Use "clarify" for harmless, genuine inquiries where a clarification draft is appropriate.
@@ -12148,7 +12146,15 @@ Never classify a sensitive request as "draft" or "clarify".
       ? result.handling
       : "review";
 
-    const suggestedReply = String(result.suggested_reply || "").slice(0, 10000);
+    // With no saved Business Knowledge there is nothing to ground a reply in.
+    // Anything the customer's own messages say about the business (prices,
+    // stock, policies) is not the business's word, so no draft is made.
+    const knowledgeEmpty = !knowledge ||
+      ["about_business", "products_pricing", "delivery_returns", "faqs"]
+        .every(k => !String(knowledge[k] || "").trim());
+    const suggestedReply = knowledgeEmpty
+      ? ""
+      : String(result.suggested_reply || "").slice(0, 10000);
 
     // Server-side protection for sensitive customer requests.
     const sensitiveIntent =
@@ -12164,6 +12170,7 @@ Never classify a sensitive request as "draft" or "clarify".
     // An empty reply also cannot become a customer-facing draft.
     const requiresReview =
       handling === "review" ||
+      knowledgeEmpty ||
       sensitiveIntent ||
       ["high", "critical"].includes(risk) ||
       (
@@ -12243,7 +12250,9 @@ Never classify a sensitive request as "draft" or "clarify".
       console.log("FAQ auto-reply gate not passed (" + (savedMessage && savedMessage.id) + "):", gateFailed);
     }
 
-    const reviewReason = sensitiveIntent
+    const reviewReason = knowledgeEmpty
+      ? "No Business Knowledge is saved yet, so no reply was drafted. Add it in Business Knowledge, then use Generate draft."
+      : sensitiveIntent
       ? "Sensitive customer request requires human authorization."
       : String(
           result.review_reason ||
