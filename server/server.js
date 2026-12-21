@@ -6778,6 +6778,44 @@ app.get("/api/inbox/counts", authenticateUser, async (req, res) => {
   }
 });
 
+// GET conversation totals per channel across ALL conversations in the workspace
+// (not just the latest page). Sorted by count, ties by earliest conversation.
+app.get("/api/inbox/channel-stats", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  try {
+    const known = ["gmail", "whatsapp", "instagram", "outlook", "website"];
+    const base = () => supabase.from("inbox_conversations");
+    const [total, ...per] = await Promise.all([
+      base().select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id),
+      ...known.map(async ch => {
+        const [c, f] = await Promise.all([
+          base().select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).eq("channel", ch),
+          base().select("created_at").eq("workspace_id", workspace.id).eq("channel", ch)
+            .order("created_at", { ascending: true }).limit(1)
+        ]);
+        if (c.error || f.error) throw (c.error || f.error);
+        return { channel: ch, count: c.count || 0, first_at: (f.data && f.data[0] && f.data[0].created_at) || null };
+      })
+    ]);
+    if (total.error) throw total.error;
+    const totalCount = total.count || 0;
+    const rows = per.filter(r => r.count > 0);
+    const rest = totalCount - rows.reduce((a, r) => a + r.count, 0);
+    if (rest > 0) {
+      const { data } = await base().select("created_at").eq("workspace_id", workspace.id)
+        .not("channel", "in", "(" + known.join(",") + ")").order("created_at", { ascending: true }).limit(1);
+      rows.push({ channel: "other", count: rest, first_at: (data && data[0] && data[0].created_at) || null });
+    }
+    rows.sort((x, y) => (y.count - x.count) ||
+      (new Date(x.first_at || 8.64e15) - new Date(y.first_at || 8.64e15)));
+    return res.json({ success: true, total: totalCount, channels: rows });
+  } catch (error) {
+    console.error("Channel stats failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not load channel statistics." });
+  }
+});
+
 // GET inbox conversations for the signed-in user's workspace.
 app.get("/api/inbox/conversations", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
