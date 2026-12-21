@@ -6809,7 +6809,45 @@ app.get("/api/inbox/channel-stats", authenticateUser, async (req, res) => {
     }
     rows.sort((x, y) => (y.count - x.count) ||
       (new Date(x.first_at || 8.64e15) - new Date(y.first_at || 8.64e15)));
-    return res.json({ success: true, total: totalCount, channels: rows });
+    // Whole-workspace figures so the dashboard never depends on the loaded page.
+    const startMs = Number(req.query.start), prevMs = Number(req.query.prev_start);
+    const okMs = v => Number.isFinite(v) && v > 0 && v < 4102444800000;
+    const ws = () => base().select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
+    const ords = () => supabase.from("orders").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
+    const STATUS_GROUPS = {
+      completed: ["completed", "complete", "delivered"],
+      cancelled: ["cancelled", "canceled"],
+      review: ["review", "needs_review", "needs review"]
+    };
+    const jobs = [
+      ws().eq("status", "resolved"),
+      ws().gt("unread_count", 0).neq("status", "resolved"),
+      ords(),
+      ords().in("status", STATUS_GROUPS.completed),
+      ords().in("status", STATUS_GROUPS.cancelled),
+      ords().in("status", STATUS_GROUPS.review)
+    ];
+    if (okMs(startMs)) {
+      jobs.push(ws().gte("created_at", new Date(startMs).toISOString()));
+      if (okMs(prevMs)) jobs.push(ws().gte("created_at", new Date(prevMs).toISOString()).lt("created_at", new Date(startMs).toISOString()));
+    }
+    const out = await Promise.all(jobs);
+    const failed = out.find(r => r.error);
+    if (failed) throw failed.error;
+    const n = i => (out[i] && out[i].count) || 0;
+    const completed = n(3), cancelled = n(4), review = n(5), ordersTotal = n(2);
+    return res.json({
+      success: true, total: totalCount, channels: rows,
+      conversations: {
+        total: totalCount, resolved: n(0), unread: n(1),
+        created_current: okMs(startMs) ? n(6) : null,
+        created_previous: okMs(startMs) && okMs(prevMs) ? n(7) : null
+      },
+      orders: {
+        total: ordersTotal, completed, cancelled, review,
+        pending: Math.max(ordersTotal - completed - cancelled - review, 0)
+      }
+    });
   } catch (error) {
     console.error("Channel stats failed:", error && error.message);
     return res.status(500).json({ success: false, error: "Could not load channel statistics." });
