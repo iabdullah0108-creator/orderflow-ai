@@ -10825,7 +10825,6 @@ customerEmail: c.customer_email,
   from: m.direction === "inbound" ? "customer" : "business",
   text: m.body_text || ""
 }));
-        console.log("Mapped messages:", selected.messages);
         
       }
     }
@@ -14289,42 +14288,11 @@ $("draft-btn").addEventListener("click", async () => {
 
 
 
-  console.log("Generate Draft selected messages:", {
-  conversationId: c.id,
-  messages: (c.messages || []).map(m => ({
-    direction: m.direction,
-    from: m.from,
-    text: m.text,
-    body_text: m.body_text
-  }))
-});
-
-
-
-  
-
   const latest = c.messages
     .filter(m => m.from === "customer")
     .slice(-1)[0];
 
 
-
-  console.log("Draft diagnostic:", {
-  conversationId: c.id,
-  messageCount: c.messages.length,
-  messages: c.messages.map(m => ({
-    direction: m.direction,
-    from: m.from,
-    text: m.text,
-    body_text: m.body_text
-  })),
-  latest
-});
-
-  
-
-
-  
 
   if (!latest) {
     notify("No customer message is available to reply to.");
@@ -14369,10 +14337,10 @@ $("draft-btn").addEventListener("click", async () => {
       })
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || "AI request failed.");
+      throw new Error(data.error || (response.status === 504 || response.status === 408 ? "The AI took too long to answer. Please try again." : response.status === 429 ? "Too many requests. Please wait a moment and try again." : "AI request failed."));
     }
 
     if (selectedId !== c.id) {
@@ -17213,7 +17181,8 @@ button.of-return-demo-btn:focus-visible {
     if (toast) {
       toast.textContent = message;
       toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 4500);
+      toast.classList.toggle("is-error", /could not|couldn.t|failed|error|please add|not configured|too long|invalid|unable|empty/i.test(String(message)));
+      setTimeout(() => toast.classList.remove("show"), Math.min(9000, Math.max(4500, String(message).length * 70)));
     } else {
       window.alert(message);
     }
@@ -17595,7 +17564,6 @@ const whatsappEmbeddedSignup = (() => {
         }
       }
 
-      console.log("[WhatsApp] Parsed Meta message:", message);
 
       if (
         !message ||
@@ -17705,7 +17673,6 @@ async function start(connectButton, onboardingMode = "new_number") {
   authResponseKeys: Object.keys(response?.authResponse || {})
 });
 
-        console.log("[WhatsApp] Full FB response:", response);
         
         if (!active) return;
 
