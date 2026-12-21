@@ -12170,7 +12170,7 @@ Never classify a sensitive request as "draft" or "clarify".
     // An empty reply also cannot become a customer-facing draft.
     const requiresReview =
       handling === "review" ||
-      knowledgeEmpty ||
+      (knowledgeEmpty && handling !== "ignore") ||
       sensitiveIntent ||
       ["high", "critical"].includes(risk) ||
       (
