@@ -10948,7 +10948,8 @@ function notify(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+  toast.classList.toggle("is-error", /could not|couldn.t|failed|error|please add|not configured|too long|invalid|unable|empty/i.test(String(message)));
+  toastTimer = setTimeout(() => toast.classList.remove("show"), Math.min(9000, Math.max(3500, String(message).length * 70)));
 }
 
 function showView(name) {
@@ -14390,7 +14391,10 @@ $("draft-btn").addEventListener("click", async () => {
     );
   } catch (error) {
     console.error("AI draft error:", error);
-    notify("Could not generate a reply. Check the server terminal for details.");
+    const _m = String((error && error.message) || "");
+    notify(/business knowledge/i.test(_m)
+      ? "Business Knowledge is empty. Add and save it in Business Knowledge, then generate a draft."
+      : (_m && _m.length < 200 ? "Could not generate a reply: " + _m : "Could not generate a reply. Please try again."));
   } finally {
     button.disabled = false;
     button.textContent = originalLabel;
@@ -24926,6 +24930,12 @@ html.ofr-note-off .demo-note { display: none !important; }
 .of-ai-widget .of-ai-input-wrap:focus-within { outline: none; }
 .of-ai-widget #of-ai-welcome .of-ai-twinkles { display: none; }
 @media (max-width: 700px) { .of-ai-widget:has(.of-ai-panel:not([hidden])) .of-ai-launcher { display: none; } }
+
+/* r18: toasts sit left of the assistant button and stay readable */
+.toast { right: 104px !important; bottom: 28px !important; max-width: min(400px, calc(100vw - 140px)) !important; z-index: 9999 !important; line-height: 1.45; font-size: 13.5px; }
+.toast.is-error { background: #3b1218 !important; color: #ffe4e6 !important; border: 1px solid rgba(248,113,113,.5); box-shadow: 0 18px 40px -12px rgba(220,38,38,.45); }
+.toast.is-error::before { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 9px; border-radius: 50%; background: #f87171; color: #3b1218; font-weight: 800; font-size: 12px; vertical-align: 1px; }
+@media (max-width: 760px) { .toast { left: 14px !important; right: 14px !important; bottom: 100px !important; max-width: none !important; text-align: left; } }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
