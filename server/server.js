@@ -7623,6 +7623,15 @@ app.post(
         .from("provider_connections")
         .select("external_account_id, channel")
         .eq("workspace_id", workspace.id));
+      // Orders already created from this chat: they mark where earlier
+      // requests end, so a repeat order is read on its own.
+      const linkedOrdersPromise = Promise.resolve(supabase
+        .from("orders")
+        .select("id, order_number, created_at, order_items(product_name, quantity)")
+        .eq("workspace_id", workspace.id)
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true })
+        .limit(20)).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []);
 
       // Verify conversation belongs to this workspace.
       const { data: conversation, error: conversationError } =
@@ -7697,6 +7706,15 @@ app.post(
           .trim();
 
       let promptMessages = usableMessages.slice(-40);
+      const linkedOrders = await linkedOrdersPromise;
+      const markerFor = order =>
+        "=== ORDER " + (order.order_number || "") + " WAS ALREADY CREATED HERE (" +
+        new Date(order.created_at).toISOString().slice(0, 16).replace("T", " ") + " UTC) with: " +
+        ((order.order_items || []).map(i => (i.quantity || 1) + " x " + i.product_name).join(", ") || "its items") +
+        ". It is complete and saved. Requests above this line belong to it. ===";
+      const pendingMarkers = linkedOrders
+        .filter(o => o && o.created_at && Number.isFinite(Date.parse(o.created_at)))
+        .map(o => ({ at: Date.parse(o.created_at), text: markerFor(o) }));
       const conversationText = promptMessages
         .map((message, index) => {
           const sender =
@@ -7708,11 +7726,18 @@ app.post(
             ? new Date(message.created_at).toISOString().slice(0, 16).replace("T", " ") + " UTC"
             : "";
 
+          const at = Date.parse(message.created_at);
+          let prefix = "";
+          while (pendingMarkers.length && Number.isFinite(at) && pendingMarkers[0].at <= at) {
+            prefix += pendingMarkers.shift().text + "\n\n";
+          }
           return (
+            prefix +
             `MESSAGE ${index + 1} (${sender}${when ? ", " + when : ""}):\n` +
             (stripQuotedReply(message.body_text) || message.body_text.trim()).slice(0, 1200)
           );
         })
+        .concat(pendingMarkers.map(m => m.text))
         .join("\n\n")
         .slice(-14000);
 
@@ -7794,6 +7819,7 @@ ORDER IDENTIFICATION RULES:
 10. Reuse earlier customer details only when they clearly belong to the same customer and are not contradicted by newer information.
 11. If the latest message is only a question or follow-up about an existing order, use the most recent relevant order context. Do not create a second copy of its items.
 12. Never include items from an earlier, already completed order.
+13. A line like "=== ORDER ... WAS ALREADY CREATED HERE ... ===" shows an order that is complete and saved. Only requests the customer makes AFTER the last such line can form the current order. Never include items from before it. If the customer asked for nothing new after the last such line, return an empty items array.
 
 RETURN FORMAT:
 Return ONLY valid JSON using this exact structure:
@@ -7980,6 +8006,10 @@ await commitAITask(aiTaskReservationId);
 
       return res.json({
         success: true,
+        no_new_order: linkedOrders.length > 0 && draft.items.length === 0,
+        latest_linked_order: linkedOrders.length
+          ? { id: linkedOrders[linkedOrders.length - 1].id, order_number: linkedOrders[linkedOrders.length - 1].order_number }
+          : null,
 
         conversation: {
           id: conversation.id,
@@ -11314,12 +11344,38 @@ async function runAutoOrderStep(ctx) {
       (m.direction === "inbound" || sentLike(m))
     ).slice(-30);
 
+    // Orders already saved from this chat (by this automation or by a person)
+    // mark where earlier requests end.
+    let savedOrders = [];
+    try {
+      const { data: so } = await supabase
+        .from("orders")
+        .select("id, order_number, created_at, order_items(product_name, quantity)")
+        .eq("workspace_id", workspaceId)
+        .eq("conversation_id", conv.id)
+        .order("created_at", { ascending: true })
+        .limit(20);
+      savedOrders = Array.isArray(so) ? so : [];
+    } catch {}
+    const pendingMarkers = savedOrders
+      .filter(o => o && Number.isFinite(Date.parse(o.created_at)))
+      .map(o => ({
+        at: Date.parse(o.created_at),
+        text: "=== ORDER " + (o.order_number || "") + " WAS ALREADY CREATED HERE with: " +
+          ((o.order_items || []).map(i => (i.quantity || 1) + " x " + i.product_name).join(", ") || "its items") +
+          ". It is complete and saved. Requests above this line belong to it. ==="
+      }));
     const conversationText = usable.map((m, i) => {
       const who = m.direction === "inbound" ? "CUSTOMER" : "BUSINESS";
       const when = m.created_at ? new Date(m.created_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "";
-      return "MESSAGE " + (i + 1) + " (" + who + (when ? ", " + when : "") + "):\n" +
+      const at = Date.parse(m.created_at);
+      let prefix = "";
+      while (pendingMarkers.length && Number.isFinite(at) && pendingMarkers[0].at <= at) {
+        prefix += pendingMarkers.shift().text + "\n\n";
+      }
+      return prefix + "MESSAGE " + (i + 1) + " (" + who + (when ? ", " + when : "") + "):\n" +
         (stripQuoted(m.body_text) || String(m.body_text).trim()).slice(0, 1200);
-    }).join("\n\n").slice(-12000);
+    }).concat(pendingMarkers.map(m => m.text)).join("\n\n").slice(-12000);
 
     let currency = "PKR";
     try {
@@ -11347,7 +11403,7 @@ ORDER RULES:
 2. "also add X", "and X", "one more X" add to the order. A message that only repeats or specifies an item already requested refers to the SAME item (put colour, size, material in options). Do not count it twice.
 3. Apply corrections (quantity, colour, size, product). The customer's latest correction wins. Removing an item removes it.
 4. Messages from the BUSINESS (prices, availability, summaries) are context, not order requests.
-5. A BUSINESS message that states an order number or invoice number marks that order as COMPLETED. Never include items from a completed order again; only a clearly new request starts a new order.
+5. A BUSINESS message that states an order number or invoice number, and any line like "=== ORDER ... WAS ALREADY CREATED HERE ... ===", marks that order as COMPLETED. Never include items from a completed order again; only a request made AFTER such a marker can start a new order.
 6. Use earlier messages to resolve references ("the same address", "the white one", "both").
 7. Never invent names, contact details, addresses, products, prices, quantities or options. Use null when unknown.
 8. Use a unit_price only when the Business Information or a BUSINESS message states it. Otherwise null.
