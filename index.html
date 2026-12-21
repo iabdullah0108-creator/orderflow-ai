@@ -19195,6 +19195,12 @@ await selectLiveConversation(selectedLive);
       throw new Error("The server did not return an extracted order draft.");
     }
 
+    if (data.no_new_order) {
+      pendingLiveOrderDraft = null;
+      notifyUser("No new order found in this chat" + (data.latest_linked_order && data.latest_linked_order.order_number ? " after order " + data.latest_linked_order.order_number : "") + ". Everything requested so far is already in an order.");
+      return;
+    }
+
     pendingLiveOrderDraft = data.draft;
 
     var __missing = 0;
@@ -19960,6 +19966,16 @@ if (list) {
 
 <!-- OrderFlow AI Smart Assistant -->
 <div class="of-ai-widget" id="of-ai-widget">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="ofaiG1" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd8ff"/></linearGradient>
+      <symbol id="of-ai-mark-sym" viewBox="0 0 32 32">
+        <path d="M15 4.5c.5 5.2 2.6 8.2 7.5 9.5-4.9 1.3-7 4.3-7.5 9.5-.5-5.2-2.6-8.2-7.5-9.5 4.9-1.3 7-4.3 7.5-9.5z" fill="url(#ofaiG1)"/>
+        <path d="M24.5 19c.25 2.6 1.3 4.1 3.7 4.75-2.4.65-3.45 2.15-3.7 4.75-.25-2.6-1.3-4.1-3.7-4.75 2.4-.65 3.45-2.15 3.7-4.75z" fill="#ffffff" opacity=".92"/>
+        <circle cx="25.5" cy="7" r="1.5" fill="#fff" opacity=".7"/>
+      </symbol>
+    </defs>
+  </svg>
 
   <button
   class="of-ai-launcher"
@@ -19974,16 +19990,11 @@ if (list) {
   <span class="of-ai-sparkle sparkle-three">✦</span>
   <span class="of-ai-sparkle sparkle-four">·</span>
 
-  <svg viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.8"
-    stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
-    <path d="M19 14l1 2.5 2 1-2 1-1 2.5-1-2.5-2-1 2-1 1-2.5z"/>
-  </svg>
+  <svg class="of-ai-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#of-ai-mark-sym"/></svg>
 </button>
 
 <div class="of-ai-greeting" id="of-ai-greeting" aria-live="polite">
-  <span id="of-ai-greeting-text">Hey! Need a hand? ✨</span>
+  <span id="of-ai-greeting-text">Hey! Need a hand?</span>
 </div>
   
 
@@ -19998,11 +20009,7 @@ if (list) {
     <header class="of-ai-header">
 
       <div class="of-ai-avatar">
-        <svg viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="1.8"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
-        </svg>
+        <svg class="of-ai-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#of-ai-mark-sym"/></svg>
       </div>
 
       <div class="of-ai-heading">
@@ -20016,8 +20023,8 @@ if (list) {
           id="of-ai-clear"
           type="button"
           aria-label="New conversation"
-          title="New conversation"
-        >↻</button>
+          title="New chat"
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
         <button
           class="of-ai-icon-button"
@@ -20025,7 +20032,7 @@ if (list) {
           type="button"
           aria-label="Minimize assistant"
           title="Minimize"
-        >−</button>
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
 
     </header>
@@ -20033,10 +20040,10 @@ if (list) {
     <main class="of-ai-body" id="of-ai-messages">
 
       <div class="of-ai-welcome" id="of-ai-welcome">
-        <h3>Welcome to your Smart Assistant ✨</h3>
+        <h3>Hi, how can I help today?</h3>
         <p>
-          Ask questions about your business, explore your dashboard
-          data, or create a custom order. I'll help you get things done.
+          Ask about your orders, customers and invoices, explore your
+          data, or create an order. I'll get it done.
         </p>
       </div>
 
@@ -20044,26 +20051,30 @@ if (list) {
 
         <button class="of-ai-suggestion" type="button"
           data-ai-prompt="Analyse my business performance.">
-          <span>↗</span>
+          <span class="of-ai-sug-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg></span>
           <strong>Analyse my business</strong>
+          <small>Sales, trends, insights</small>
         </button>
 
         <button class="of-ai-suggestion" type="button"
           data-ai-prompt="I want to create a new custom order.">
-          <span>＋</span>
+          <span class="of-ai-sug-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
           <strong>Create an order</strong>
+          <small>Build one from a chat</small>
         </button>
 
         <button class="of-ai-suggestion" type="button"
           data-ai-prompt="Help me find a customer.">
-          <span>♙</span>
+          <span class="of-ai-sug-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>
           <strong>Find a customer</strong>
+          <small>History and details</small>
         </button>
 
         <button class="of-ai-suggestion" type="button"
           data-ai-prompt="Give me an overview of my invoices.">
-          <span>▤</span>
+          <span class="of-ai-sug-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg></span>
           <strong>Check invoices</strong>
+          <small>Paid, pending, overdue</small>
         </button>
 
       </div>
@@ -20088,7 +20099,7 @@ if (list) {
           id="of-ai-send"
           type="submit"
           aria-label="Send message"
-        >↑</button>
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
       </div>
 
@@ -24038,7 +24049,58 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
     if (q("linked-order-items")) q("linked-order-items").textContent = c.items;
     if (q("linked-order-amount")) q("linked-order-amount").textContent = c.amount;
     var b = q("view-order-btn");
-    if (b) { b.textContent = has ? "View linked order" : "Extract order from this chat"; b.classList.toggle("has-order", has); }
+    if (b) { b.textContent = has ? "View latest linked order" : "Extract order from this chat"; b.classList.toggle("has-order", has); }
+    paintMore(c, e, has, b);
+  }
+  // Earlier orders of this chat, and a way to extract a repeat order.
+  function paintMore(c, e, has, anchor) {
+    if (!anchor || !anchor.parentNode) return;
+    var host = anchor.parentNode;
+    var list = document.getElementById("of-lo-list");
+    var more = (e && e.orders ? e.orders : []).slice(1, 5);
+    if (!has || !more.length || e.by === "customer") { if (list) list.remove(); }
+    else {
+      if (!list) { list = document.createElement("div"); list.id = "of-lo-list"; host.insertBefore(list, anchor); }
+      list.innerHTML = "";
+      var h = document.createElement("div"); h.className = "of-lo-h"; h.textContent = "Earlier orders from this chat"; list.appendChild(h);
+      more.forEach(function (o) {
+        var total = Number(o.total);
+        if (!isFinite(total) || !total) total = (o.items || []).reduce(function (t, i) { return t + (Number(i.quantity) || 0) * (Number(i.unit_price) || 0); }, 0);
+        var row = document.createElement("button"); row.type = "button"; row.className = "of-lo-row";
+        var a1 = document.createElement("strong"); a1.textContent = o.order_number || ("#" + String(o.id).slice(0, 8));
+        var a2 = document.createElement("span"); a2.textContent = cap(o.status || "pending") + " · " + money(o, total);
+        row.appendChild(a1); row.appendChild(a2);
+        row.addEventListener("click", function () {
+          var cc = typeof selectedConversation === "function" ? selectedConversation() : null;
+          var oo = Object.assign({}, o, { customers: { name: cc && cc.name, email: cc && cc.customerEmail } });
+          if (!Number(oo.total)) oo.total = total;
+          try { showOrderDetails(oo); } catch (err) { showView("orders"); }
+        });
+        list.appendChild(row);
+      });
+    }
+    var nb = document.getElementById("of-extract-new-btn");
+    var latest = has && e.orders[0] && e.by !== "customer" ? Date.parse(e.orders[0].created_at) : NaN;
+    var fresh = false;
+    if (isFinite(latest)) {
+      var msgs = (c && c.messages) || [];
+      fresh = msgs.some(function (m) {
+        if (!(m && (m.direction === "inbound" || m.from === "customer"))) return false;
+        var t = Date.parse(m.created_at || m.sent_at || "");
+        return !isFinite(t) || t > latest;
+      });
+    }
+    if (!fresh) { if (nb) nb.remove(); return; }
+    if (!nb) {
+      nb = document.createElement("button"); nb.type = "button"; nb.id = "of-extract-new-btn"; nb.className = "btn btn-soft";
+      nb.style.cssText = "width:100%;margin-top:6px";
+      nb.textContent = "Extract a new order from newer messages";
+      nb.addEventListener("click", function () {
+        var x = document.getElementById("extract-live-order-btn");
+        if (x && !x.disabled) x.click(); else notify("Extraction is already running.");
+      });
+      anchor.parentNode.insertBefore(nb, anchor.nextSibling);
+    }
   }
   window.ofLinkedOrderSync = function (c) {
     if (!c || !c.id || typeof c.id !== "string") return;
@@ -24539,30 +24601,70 @@ html.of-modal-open body *:not(dialog):not(dialog *):not(.of-order-dialog):not(.o
 
   /* ---------- command palette (Ctrl/Cmd+K) ---------- */
   var pal = null;
+  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || "");
+  var ICO = {
+    overview: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    inbox: '<path d="M3.5 13l2.4-7.2A2 2 0 017.8 4.5h8.4a2 2 0 011.9 1.3L20.5 13v5a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 18v-5z"/><path d="M3.5 13h4.5l1.2 2.5h5.6L16 13h4.5"/>',
+    orders: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    customers: '<circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c.7-3.4 3-5.2 6-5.2s5.3 1.8 6 5.2"/><path d="M16 5.2a3.2 3.2 0 010 5.6M18 14.6c1.6.7 2.7 2.3 3 4.9"/>',
+    invoices: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+    approvals: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M8.8 12l2.3 2.3 4.2-4.6"/>',
+    analytics: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-7"/>',
+    knowledge: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5v13c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5v-13z"/><path d="M12 6v13"/>',
+    subscriptions: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+    theme: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5L4 5z"/>',
+    spark: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>',
+    go: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  };
+  function svg(name) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[name] || ICO.go) + '</svg>'; }
+  function kbd(keys) { return '<span class="ofm-pal-keys">' + keys.map(function (k) { return '<kbd class="ofm-kbd">' + k + '</kbd>'; }).join("") + '</span>'; }
+  var MOD = isMac ? "⌘" : "Ctrl";
   function cmds() {
     var out = [];
     document.querySelectorAll(".sidebar [data-view]").forEach(function (b) {
-      var name = (b.textContent || "").replace(/\d+\+?/g, "").trim() || b.dataset.view;
-      out.push({ t: "Go to " + name, k: "navigate " + b.dataset.view, run: function () { b.click(); } });
+      var v = b.dataset.view, name = (b.textContent || "").replace(/\d+\+?/g, "").replace(/\s+/g, " ").trim() || v;
+      out.push({ g: "Navigate", t: "Go to " + name, i: v === "inbox" ? "inbox" : v, k: "navigate " + v, run: function () { b.click(); } });
     });
     var th = document.getElementById("theme-toggle");
-    if (th) out.push({ t: "Toggle light / dark theme", k: "theme dark light mode", run: function () { th.click(); } });
+    if (th) out.push({ g: "Appearance", t: "Toggle light / dark theme", i: "theme", k: "theme dark light mode", run: function () { th.click(); } });
     [["Needs review", "review"], ["Unread", "unread"], ["All conversations", "all"]].forEach(function (f) {
-      out.push({ t: "Inbox: show " + f[0], k: "filter inbox " + f[1], run: function () { var n = document.querySelector('[data-view="inbox"]'); if (n) n.click(); setTimeout(function () { var b = document.querySelector('.filter-chip[data-filter="' + f[1] + '"]'); if (b) b.click(); }, 200); } });
+      out.push({ g: "Inbox", t: "Inbox: show " + f[0], i: "filter", k: "filter inbox " + f[1], run: function () { var n = document.querySelector('[data-view="inbox"]'); if (n) n.click(); setTimeout(function () { var b = document.querySelector('.filter-chip[data-filter="' + f[1] + '"]'); if (b) b.click(); }, 200); } });
     });
-    var ai = document.getElementById("of-ai-launcher"); if (ai) out.push({ t: "Ask the Smart Assistant", k: "ai assistant chat", run: function () { ai.click(); } });
+    var ai = document.getElementById("of-ai-launcher"); if (ai) out.push({ g: "Assistant", t: "Ask the Smart Assistant", i: "spark", k: "ai assistant chat", run: function () { ai.click(); } });
     return out;
   }
   function openPal() {
     if (pal || d.classList.contains("of-signedout")) return;
-    var all = cmds(), sel = 0, shown = all;
-    pal = el("div", "ofm-pal"); pal.innerHTML = '<div class="ofm-pal-box" role="dialog" aria-label="Command palette"><input type="text" placeholder="Type a command…  (Esc to close)" aria-label="Search commands"><ul></ul></div>';
+    var all = cmds(), sel = 0, shown = all, wide = window.matchMedia("(min-width: 761px)").matches;
+    pal = el("div", "ofm-pal");
+    pal.innerHTML = '<div class="ofm-pal-box" role="dialog" aria-label="Command palette">' +
+      '<div class="ofm-pal-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input type="text" placeholder="Search or jump to…" aria-label="Search commands" autocomplete="off" spellcheck="false">' + kbd(["Esc"]) + '</div>' +
+      '<ul role="listbox"></ul>' +
+      '<div class="ofm-pal-foot"><span>' + kbd(["↑", "↓"]) + ' Navigate</span><span>' + kbd(["↵"]) + ' Open</span><span>' + kbd(["Esc"]) + ' Close</span>' + (wide ? '<b>Inbox: ' + kbd(["J"]) + ' ' + kbd(["K"]) + ' ' + kbd(["/"]) + ' ' + kbd(["R"]) + '</b>' : '') + '</div></div>';
     document.body.appendChild(pal);
-    var inp = pal.querySelector("input"), ul = pal.querySelector("ul");
-    function paint() { ul.innerHTML = ""; shown.forEach(function (c, i) { var li = el("li", i === sel ? "on" : "", c.t); li.addEventListener("click", function () { run(c); }); li.addEventListener("mousemove", function () { sel = i; paintSel(); }); ul.appendChild(li); }); if (!shown.length) ul.innerHTML = '<li class="none">No matches</li>'; }
-    function paintSel() { Array.prototype.forEach.call(ul.children, function (li, i) { li.classList.toggle("on", i === sel); }); var on = ul.children[sel]; if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+    var inp = pal.querySelector("input"), ul = pal.querySelector("ul"), items = [];
+    function hint(c) {
+      if (c.i === "theme") return "";
+      return "";
+    }
+    function paint() {
+      ul.innerHTML = ""; items = []; var last = null;
+      shown.forEach(function (c, i) {
+        if (c.g !== last) { last = c.g; var h = el("li", "ofm-pal-h", c.g); h.setAttribute("role", "presentation"); ul.appendChild(h); }
+        var li = el("li", i === sel ? "on" : ""); li.setAttribute("role", "option");
+        li.innerHTML = '<span class="ofm-pal-ico">' + svg(c.i) + '</span><span class="ofm-pal-label"></span>' + hint(c) + '<kbd class="ofm-kbd ofm-pal-enter">↵</kbd>';
+        li.querySelector(".ofm-pal-label").textContent = c.t;
+        li.addEventListener("click", function () { run(c); });
+        li.addEventListener("mousemove", function () { if (sel !== i) { sel = i; paintSel(); } });
+        ul.appendChild(li); items[i] = li;
+      });
+      if (!shown.length) ul.innerHTML = '<li class="none">No matches<small>Try “orders”, “theme” or “review”</small></li>';
+    }
+    function paintSel() { items.forEach(function (li, i) { if (li) li.classList.toggle("on", i === sel); }); var on = items[sel]; if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
     function run(c) { closePal(); setTimeout(c.run, 60); }
-    inp.addEventListener("input", function () { var q = inp.value.toLowerCase().trim(); shown = all.filter(function (c) { return !q || (c.t + " " + c.k).toLowerCase().indexOf(q) >= 0; }); sel = 0; paint(); });
+    inp.addEventListener("input", function () { var q = inp.value.toLowerCase().trim(); shown = all.filter(function (c) { return !q || (c.t + " " + c.k + " " + c.g).toLowerCase().indexOf(q) >= 0; }); sel = 0; paint(); });
     inp.addEventListener("keydown", function (e) {
       if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); paintSel(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); paintSel(); }
@@ -24727,6 +24829,103 @@ html.ofr-note-off .demo-note { display: none !important; }
 .of-m-chip .of-m-glyph.whatsapp { color: #25D366; }
 .of-m-chip .of-m-glyph.instagram { color: #C13584; }
 :root[data-theme="dark"] .of-m-chip .of-m-glyph.instagram { color: #e0559f; }
+
+/* Linked orders of one chat */
+#of-lo-list { margin: 8px 0 4px; display: grid; gap: 6px; }
+#of-lo-list .of-lo-h { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; opacity: .65; }
+#of-lo-list .of-lo-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; transition: background .15s ease, transform .12s ease; }
+#of-lo-list .of-lo-row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+#of-lo-list .of-lo-row:active { transform: scale(.98); }
+#of-lo-list .of-lo-row span { opacity: .7; }
+
+/* ===== r18: Smart Assistant redesign ===== */
+.of-ai-widget .of-ai-mark { width: 100%; height: 100%; display: block; }
+.of-ai-widget .of-ai-launcher { width: 60px; height: 60px; border-radius: 22px; background: radial-gradient(120% 120% at 20% 10%, #8f7dff 0%, #6a55f0 38%, #3f3bd6 72%, #2b6ee0 100%); box-shadow: 0 12px 30px -6px rgba(72,58,214,.55), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 16px rgba(20,20,120,.25); padding: 0; overflow: visible; }
+.of-ai-widget .of-ai-launcher > svg.of-ai-mark { width: 34px; height: 34px; filter: drop-shadow(0 2px 6px rgba(20,10,120,.35)); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.of-ai-widget .of-ai-launcher:hover > svg.of-ai-mark { transform: rotate(14deg) scale(1.08); }
+.of-ai-widget .of-ai-launcher::after { content: ""; position: absolute; inset: -5px; border-radius: 26px; border: 1.5px solid rgba(124,108,255,.45); opacity: 0; animation: ofaiRing 3.4s ease-out infinite; pointer-events: none; }
+@keyframes ofaiRing { 0% { transform: scale(.92); opacity: .0; } 25% { opacity: .7; } 100% { transform: scale(1.22); opacity: 0; } }
+.of-ai-widget .of-ai-greeting { border-radius: 14px 14px 4px 14px; font-weight: 600; letter-spacing: .1px; box-shadow: 0 10px 28px -8px rgba(40,40,120,.35); }
+
+.of-ai-widget .of-ai-panel { border-radius: 24px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 40px 90px -24px rgba(30,30,110,.45), 0 2px 0 rgba(255,255,255,.4) inset; overflow: hidden; }
+.of-ai-widget .of-ai-header { background: radial-gradient(130% 160% at 0% 0%, #7c6cff 0%, #5a4ae6 42%, #3a46d4 80%, #2f6fe0 100%); color: #fff; border-bottom: 0; padding: 16px 16px 16px 18px; gap: 12px; position: relative; overflow: hidden; }
+.of-ai-widget .of-ai-header::before { content: ""; position: absolute; width: 180px; height: 180px; right: -50px; top: -90px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 65%); pointer-events: none; }
+.of-ai-widget .of-ai-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); padding: 7px; color: #fff; display: grid; place-items: center; backdrop-filter: blur(6px); }
+.of-ai-widget .of-ai-avatar svg { width: 100%; height: 100%; }
+.of-ai-widget .of-ai-heading strong { color: #fff; font-size: 15.5px; letter-spacing: .1px; display: flex; align-items: center; gap: 8px; }
+.of-ai-widget .of-ai-heading strong::after { content: "Beta"; display: none; }
+.of-ai-widget .of-ai-heading span { color: rgba(255,255,255,.82); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.of-ai-widget .of-ai-heading span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #5df0a4; box-shadow: 0 0 0 3px rgba(93,240,164,.25); flex: 0 0 7px; }
+.of-ai-widget .of-ai-icon-button { width: 32px; height: 32px; border-radius: 11px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: #fff; display: grid; place-items: center; padding: 0; font-size: 0; transition: background .15s, transform .15s; }
+.of-ai-widget .of-ai-icon-button svg { width: 17px; height: 17px; }
+.of-ai-widget .of-ai-icon-button:hover { background: rgba(255,255,255,.28); transform: translateY(-1px); }
+.of-ai-widget .of-ai-header .of-ai-twinkles i { color: rgba(255,255,255,.8); }
+
+.of-ai-widget .of-ai-body { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)) 0%, var(--surface) 55%); }
+.of-ai-widget .of-ai-welcome { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 8px 4px 2px !important; }
+.of-ai-widget .of-ai-welcome h3 { font-size: 21px; line-height: 1.25; letter-spacing: -.3px; margin: 0 0 6px; background: linear-gradient(90deg, var(--text), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.of-ai-widget .of-ai-welcome p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 0; }
+.of-ai-widget .of-ai-suggestions { gap: 10px; }
+.of-ai-widget .of-ai-suggestion { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 13px 13px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 1px 2px rgba(20,30,80,.05); transition: transform .18s, box-shadow .18s, border-color .18s; min-height: 0; }
+.of-ai-widget .of-ai-suggestion:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 12px 26px -12px rgba(70,60,200,.4); }
+.of-ai-widget .of-ai-suggestion .of-ai-sug-ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 7px; color: #fff; font-size: 0; }
+.of-ai-widget .of-ai-suggestion .of-ai-sug-ico svg { width: 18px; height: 18px; }
+.of-ai-widget .of-ai-suggestion:nth-child(1) .of-ai-sug-ico { background: linear-gradient(135deg, #6a55f0, #3f74e8); }
+.of-ai-widget .of-ai-suggestion:nth-child(2) .of-ai-sug-ico { background: linear-gradient(135deg, #12b981, #0a9a8a); }
+.of-ai-widget .of-ai-suggestion:nth-child(3) .of-ai-sug-ico { background: linear-gradient(135deg, #f59e0b, #ef6a3a); }
+.of-ai-widget .of-ai-suggestion:nth-child(4) .of-ai-sug-ico { background: linear-gradient(135deg, #ec4899, #a855f7); }
+.of-ai-widget .of-ai-suggestion strong { font-size: 13px; color: var(--text); }
+.of-ai-widget .of-ai-suggestion small { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+
+.of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: linear-gradient(135deg, #6a55f0, #4a54e0); color: #fff; font-size: 13px; border-radius: 18px 18px 5px 18px; box-shadow: 0 8px 18px -10px rgba(70,60,210,.6); }
+.of-ai-widget .of-ai-message.assistant .of-ai-message-bubble { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border)); color: var(--text); font-size: 13px; border-radius: 18px 18px 18px 5px; }
+.of-ai-widget .of-ai-message-time { font-size: 10px; }
+
+.of-ai-widget .of-ai-composer { background: var(--surface); border-top: 1px solid var(--border); padding: 12px 14px 10px; }
+.of-ai-widget .of-ai-input-wrap { border-radius: 18px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--accent) 3%, var(--surface)); padding: 6px 6px 6px 14px; transition: border-color .15s, box-shadow .15s; }
+.of-ai-widget .of-ai-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.of-ai-widget .of-ai-input { border: 0 !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+.of-ai-widget .of-ai-send { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; padding: 0; font-size: 0; background: linear-gradient(135deg, #6a55f0, #3f74e8); color: #fff; box-shadow: 0 8px 16px -8px rgba(70,60,210,.7); transition: transform .15s, filter .15s; }
+.of-ai-widget .of-ai-send svg { width: 18px; height: 18px; }
+.of-ai-widget .of-ai-send:hover:not(:disabled) { transform: translateY(-1px) scale(1.04); }
+.of-ai-widget .of-ai-send:disabled { filter: grayscale(.6) opacity(.55); }
+.of-ai-widget .of-ai-footer-note { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 8px; }
+:root[data-theme="dark"] .of-ai-widget .of-ai-panel { box-shadow: 0 40px 90px -20px rgba(0,0,0,.75), 0 0 0 1px rgba(140,130,255,.12); }
+:root[data-theme="dark"] .of-ai-widget .of-ai-suggestion { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+:root[data-theme="dark"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, #fff, #b9b1ff); -webkit-background-clip: text; background-clip: text; }
+@media (prefers-reduced-motion: reduce) { .of-ai-widget .of-ai-launcher::after { animation: none; } }
+
+/* ===== r18: Command palette redesign ===== */
+.ofm-pal { background: rgba(12,16,40,.5); backdrop-filter: blur(6px); padding-top: 12vh; }
+.ofm-pal-box { width: min(620px, 94vw); border-radius: 20px; display: flex; flex-direction: column; box-shadow: 0 40px 100px -20px rgba(10,20,70,.65), 0 0 0 1px rgba(120,110,255,.12); }
+.ofm-pal-search { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--border); }
+.ofm-pal-search > svg { width: 20px; height: 20px; color: var(--accent); flex: 0 0 20px; }
+.ofm-pal-box .ofm-pal-search input { border: 0; padding: 19px 0; flex: 1; min-width: 0; font-size: 16px; }
+.ofm-pal-box ul { padding: 8px 10px 10px; max-height: min(52vh, 420px); }
+.ofm-pal-box li { padding: 9px 12px; border-radius: 13px; display: flex; align-items: center; gap: 12px; font-weight: 500; color: var(--text); }
+.ofm-pal-box li.ofm-pal-h { padding: 12px 12px 5px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; cursor: default; background: none; }
+.ofm-pal-box li.ofm-pal-h:first-child { padding-top: 6px; }
+.ofm-pal-ico { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: background .12s, color .12s; }
+.ofm-pal-ico svg { width: 17px; height: 17px; }
+.ofm-pal-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofm-pal-box li.on { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.ofm-pal-box li.on .ofm-pal-ico { background: var(--accent); color: #fff; }
+.ofm-pal-keys { display: inline-flex; gap: 4px; align-items: center; flex: 0 0 auto; }
+.ofm-kbd { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; display: inline-grid; place-items: center; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 7px; }
+.ofm-pal-box li.on .ofm-kbd { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.ofm-pal-enter { display: none; }
+.ofm-pal-box li.on .ofm-pal-enter { display: inline-grid; }
+.ofm-pal-foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 18px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 3%, var(--surface)); font-size: 12px; color: var(--muted); }
+.ofm-pal-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.ofm-pal-foot b { margin-left: auto; font-weight: 600; }
+.ofm-pal-box li.none { justify-content: center; padding: 28px 12px; flex-direction: column; gap: 4px; }
+.ofm-pal-box li.none small { font-size: 12px; font-weight: 400; }
+@media (max-width: 700px) { .ofm-pal { padding-top: 7vh; } .ofm-pal-keys, .ofm-pal-foot span:not(:first-child) { display: none; } .ofm-pal-foot b { margin-left: 0; } }
+.ofm-pal-box .ofm-pal-search input, .ofm-pal-box .ofm-pal-search input:focus, .ofm-pal-box .ofm-pal-search input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+.of-ai-widget .of-ai-input:focus, .of-ai-widget .of-ai-input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; }
+.of-ai-widget .of-ai-input-wrap:focus-within { outline: none; }
+.of-ai-widget #of-ai-welcome .of-ai-twinkles { display: none; }
+@media (max-width: 700px) { .of-ai-widget:has(.of-ai-panel:not([hidden])) .of-ai-launcher { display: none; } }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
