@@ -36,7 +36,7 @@ html.of-boot #of-splash { display: flex; }
 <script>
 (function () {
   var d = document.documentElement;
-  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono") d.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "aurora") d.dataset.theme = t === "aurora" ? "dark" : t; if (t === "aurora") d.dataset.skin = "aurora"; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
   window.ofAuthReady = function (showAuth) {
@@ -15424,9 +15424,11 @@ const response = await fetch("/api/orders", {
 
 
 function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  const dark = theme === "dark";
-  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono" };
+  const skin = theme === "aurora";
+  document.documentElement.dataset.theme = skin ? "dark" : theme;
+  if (skin) document.documentElement.dataset.skin = "aurora"; else delete document.documentElement.dataset.skin;
+  const dark = theme === "dark" || skin;
+  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono", aurora: "Aurora" };
   $("theme-icon").textContent = dark ? "☀" : "☾";
   $("theme-label").textContent = (THEME_NAMES[theme] || "Light") + " theme";
   $("theme-toggle").setAttribute("aria-pressed",String(dark));
@@ -15436,12 +15438,12 @@ function setTheme(theme) {
 let initialTheme = "light";
 try {
   const savedTheme = localStorage.getItem("orderflow-theme");
-  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono") initialTheme = savedTheme;
+  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono" || savedTheme === "aurora") initialTheme = savedTheme;
 } catch (_) {}
 setTheme(initialTheme);
 
 $("theme-toggle").addEventListener("click",() => {
-  const order = ["light", "dark", "forest", "mint", "mono"], cur = document.documentElement.dataset.theme;
+  const order = ["light", "dark", "forest", "mint", "mono", "aurora"], cur = document.documentElement.dataset.skin || document.documentElement.dataset.theme;
   setTheme(order[(order.indexOf(cur) + 1) % order.length]);
 });
 window.ofSetTheme = setTheme;
@@ -25490,6 +25492,116 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   :root[data-theme="mint"] .sidebar, :root[data-theme="forest"] .sidebar { box-shadow: 0 12px 34px -10px rgba(10,28,16,.28) !important; }
   :root[data-theme] .nav-count { position: absolute !important; margin: 0 !important; }
 }
+
+/* ===== Aurora theme (6th): modern AI, glass + living aurora glow (dark base + skin) ===== */
+:root[data-skin="aurora"] {
+  --bg: #05060d; --surface: #0c0e1d; --surface2: #131631; --panel: #0e1022;
+  --text: #eef0ff; --muted: #8f96bd; --border: rgba(150,160,255,.15);
+  --accent: #8d7dff; --accent-ink: #b9afff; --accent-soft: rgba(141,125,255,.16); --on-accent: #07081a;
+  --green: #5eead4; --green-soft: rgba(94,234,212,.12);
+  --orange: #ffc27a; --orange-soft: rgba(255,194,122,.12);
+  --red: #ff8fa3; --red-soft: rgba(255,143,163,.12);
+  --badge: #ff5d8f;
+  --ok: #4de1c1; --ok-ink: #6ff0d4; --ok-soft: rgba(77,225,193,.13); --ok-line: rgba(77,225,193,.35);
+  --violet: #b08cff; --amber: #ffc27a; --rose: #ff7aa2;
+  --shadow: 0 24px 60px -34px rgba(0,0,0,.9); --shadow-lg: 0 40px 100px -30px rgba(70,50,200,.45);
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px;
+  --au-1: #7c5cff; --au-2: #2fb8ff; --au-3: #ff5fd2;
+  --au-grad: linear-gradient(120deg, #8d7dff 0%, #35b8ff 55%, #5ef0d0 100%);
+}
+:root[data-skin="aurora"] body { font-family: "Inter", "SF Pro Display", ui-sans-serif, system-ui, sans-serif; background: #05060d; }
+:root[data-skin="aurora"] .app { background: transparent; position: relative; z-index: 1; }
+/* living background */
+:root[data-skin="aurora"] body::before { content: ""; position: fixed; inset: -20vmax; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38vmax 38vmax at 12% 8%, rgba(124,92,255,.42), transparent 62%),
+    radial-gradient(34vmax 34vmax at 88% 6%, rgba(47,184,255,.30), transparent 62%),
+    radial-gradient(40vmax 40vmax at 78% 100%, rgba(255,95,210,.22), transparent 62%),
+    radial-gradient(30vmax 30vmax at 8% 92%, rgba(94,240,208,.16), transparent 62%);
+  filter: blur(30px) saturate(130%); animation: auDrift 28s ease-in-out infinite alternate; }
+:root[data-skin="aurora"] body::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(170,180,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(170,180,255,.045) 1px, transparent 1px);
+  background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 78%); mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 78%); }
+@keyframes auDrift { 0% { transform: translate3d(0,0,0) rotate(0deg) scale(1); } 50% { transform: translate3d(2vmax,-1.5vmax,0) rotate(6deg) scale(1.06); } 100% { transform: translate3d(-2vmax,2vmax,0) rotate(-5deg) scale(1.02); } }
+
+/* sidebar */
+:root[data-skin="aurora"] .sidebar { background: linear-gradient(180deg, rgba(14,16,34,.72), rgba(8,9,22,.72)); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); border-right: 1px solid rgba(150,160,255,.14); }
+:root[data-skin="aurora"] .brand-icon { filter: drop-shadow(0 0 14px rgba(141,125,255,.55)); }
+:root[data-skin="aurora"] .brand-name { font-weight: 700; letter-spacing: -.03em; background: linear-gradient(90deg, #fff, #cfc8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="aurora"] .brand-name .bn-flow { background: var(--au-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="aurora"] .brand-sub, :root[data-skin="aurora"] .nav-label { color: #6f76a0; }
+:root[data-skin="aurora"] .nav button { border-radius: 14px; color: #a3aad0; position: relative; transition: background .25s, color .25s, box-shadow .25s, transform .2s; }
+:root[data-skin="aurora"] .nav button:hover { background: rgba(141,125,255,.10); color: #fff; transform: translateX(2px); }
+:root[data-skin="aurora"] .nav button.active { color: #fff; font-weight: 600; background: linear-gradient(135deg, rgba(124,92,255,.38), rgba(47,184,255,.20)); box-shadow: inset 0 0 0 1px rgba(170,160,255,.38), 0 0 28px -4px rgba(124,92,255,.55); }
+:root[data-skin="aurora"] .nav button.active::before { display: block; left: -14px; background: var(--au-grad); box-shadow: 0 0 12px rgba(47,184,255,.9); width: 3px; }
+:root[data-skin="aurora"] .nav button.active .nav-icon { color: #7fe3ff; filter: drop-shadow(0 0 6px rgba(80,200,255,.7)); }
+:root[data-skin="aurora"] .nav-count { background: linear-gradient(135deg, #ff5d8f, #ff8a5c); color: #fff; box-shadow: 0 0 14px rgba(255,93,143,.5); }
+:root[data-skin="aurora"] .plan-card { background: linear-gradient(150deg, rgba(124,92,255,.20), rgba(47,184,255,.10)); border: 1px solid rgba(160,150,255,.28); border-radius: 18px; color: #c4c9ea; }
+:root[data-skin="aurora"] .plan-card strong { color: #fff; }
+:root[data-skin="aurora"] .pill.green { background: rgba(77,225,193,.14); color: #6ff0d4; border: 1px solid rgba(77,225,193,.35); }
+
+/* header + glass */
+:root[data-skin="aurora"] .topbar { background: rgba(6,7,16,.55); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid rgba(150,160,255,.12); }
+:root[data-skin="aurora"] .theme-toggle, :root[data-skin="aurora"] .icon-btn, :root[data-skin="aurora"] .topbar .search, :root[data-skin="aurora"] .global-search { background: rgba(255,255,255,.05); border-color: rgba(160,170,255,.2); border-radius: 999px; }
+:root[data-skin="aurora"] .panel, :root[data-skin="aurora"] .metric { --mx: 50%; --my: -30%;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(141,125,255,.16), transparent 62%), linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.018));
+  border: 1px solid rgba(160,170,255,.16); border-radius: var(--r-lg);
+  backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 24px 60px -34px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07); transition: border-color .3s, transform .3s; }
+:root[data-skin="aurora"] .panel:hover, :root[data-skin="aurora"] .metric:hover { border-color: rgba(170,160,255,.34); }
+:root[data-skin="aurora"] .metric-number { font-weight: 600; letter-spacing: -.04em; background: linear-gradient(180deg, #ffffff 30%, #b9b3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="aurora"] .page-heading h1 { font-weight: 700; letter-spacing: -.04em; background: linear-gradient(90deg, #ffffff 10%, #b6aeff 60%, #6fdcff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="aurora"] .eyebrow { color: #62d9ff; text-shadow: 0 0 16px rgba(60,200,255,.5); }
+:root[data-skin="aurora"] .mi { background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(47,184,255,.22)); color: #bfeaff; border: 1px solid rgba(170,170,255,.3); border-radius: 12px; }
+:root[data-skin="aurora"] .btn { border-radius: 999px; background: rgba(255,255,255,.05); border-color: rgba(160,170,255,.22); color: var(--text); }
+:root[data-skin="aurora"] .btn:hover { background: rgba(141,125,255,.16); border-color: rgba(170,160,255,.45); }
+:root[data-skin="aurora"] .btn-primary { background: var(--au-grad) !important; color: #05061a !important; border: 0 !important; font-weight: 700; box-shadow: 0 10px 30px -8px rgba(80,120,255,.65), inset 0 1px 0 rgba(255,255,255,.4); }
+:root[data-skin="aurora"] .btn-primary:hover { filter: brightness(1.1) saturate(1.1); transform: translateY(-1px); }
+:root[data-skin="aurora"] .avatar { background: var(--au-grad); color: #05061a; box-shadow: 0 0 18px rgba(80,160,255,.5); }
+:root[data-skin="aurora"] input, :root[data-skin="aurora"] textarea, :root[data-skin="aurora"] select { background: rgba(255,255,255,.04); border-color: rgba(160,170,255,.2); color: var(--text); }
+:root[data-skin="aurora"] input:focus, :root[data-skin="aurora"] textarea:focus, :root[data-skin="aurora"] select:focus { border-color: #8d7dff; box-shadow: 0 0 0 4px rgba(141,125,255,.2), 0 0 24px -6px rgba(141,125,255,.6); outline: none; }
+:root[data-skin="aurora"] .ofx-seg button.active, :root[data-skin="aurora"] #an-range button.active { background: var(--au-grad); color: #05061a; box-shadow: 0 6px 18px -6px rgba(80,140,255,.7); }
+:root[data-skin="aurora"] .ofx-bar { box-shadow: 0 0 22px rgba(141,125,255,.5); }
+:root[data-skin="aurora"] .ofx-cb-fill { box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); }
+:root[data-skin="aurora"] .of-banner, :root[data-skin="aurora"] .notes-banner { background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(47,184,255,.10)); border: 1px solid rgba(160,160,255,.28); border-radius: 16px; }
+:root[data-skin="aurora"] .toast:not(.is-error) { background: rgba(16,18,40,.92); border: 1px solid rgba(170,160,255,.4); color: #fff; box-shadow: 0 0 30px -6px rgba(124,92,255,.6); backdrop-filter: blur(14px); }
+:root[data-skin="aurora"] ::selection { background: rgba(141,125,255,.5); }
+:root[data-skin="aurora"] * { scrollbar-color: rgba(141,125,255,.35) transparent; }
+
+/* assistant: spinning aurora ring */
+:root[data-skin="aurora"] .of-ai-widget .of-ai-launcher { background: radial-gradient(120% 120% at 25% 15%, #9b8cff 0%, #5a46e6 45%, #1d2a8c 100%); box-shadow: 0 0 40px -4px rgba(124,92,255,.8), inset 0 1px 0 rgba(255,255,255,.4); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-launcher::after { inset: -4px; border: 0; border-radius: 26px; opacity: 1; animation: auSpin 5s linear infinite; background: conic-gradient(from 0deg, #7c5cff, #2fb8ff, #5ef0d0, #ff5fd2, #7c5cff); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); border-radius: 50%; }
+@keyframes auSpin { to { transform: rotate(360deg); } }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-panel { background: rgba(10,12,28,.88); backdrop-filter: blur(26px) saturate(150%); border: 1px solid rgba(170,160,255,.28); box-shadow: 0 0 60px -12px rgba(124,92,255,.5), 0 40px 90px -24px rgba(0,0,0,.9); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-header { background: linear-gradient(120deg, #6b4dff 0%, #3a6cff 55%, #19b6ff 100%); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-body { background: transparent; }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, #fff, #b9b0ff 60%, #6fdcff); -webkit-background-clip: text; background-clip: text; }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-suggestion { background: rgba(255,255,255,.04); border-color: rgba(160,170,255,.2); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-suggestion:hover { border-color: rgba(120,200,255,.55); box-shadow: 0 0 30px -10px rgba(80,160,255,.7); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-send, :root[data-skin="aurora"] .of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: var(--au-grad); color: #05061a; }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-message.assistant .of-ai-message-bubble { background: rgba(255,255,255,.06); border-color: rgba(160,170,255,.2); }
+:root[data-skin="aurora"] .of-ai-widget .of-ai-composer { background: transparent; }
+:root[data-skin="aurora"] .ofm-pal-box { background: rgba(10,12,28,.92); backdrop-filter: blur(24px); border: 1px solid rgba(170,160,255,.3); box-shadow: 0 0 70px -14px rgba(124,92,255,.55); }
+:root[data-skin="aurora"] .ofm-pal-box li.on { background: linear-gradient(90deg, rgba(124,92,255,.28), rgba(47,184,255,.12)); box-shadow: inset 3px 0 0 #6fdcff; }
+:root[data-skin="aurora"] #of-splash { background: radial-gradient(60vmax 60vmax at 50% 0%, #2a1d6e, #05060d 70%); color: #fff; }
+:root[data-skin="aurora"] .auth-logo, :root[data-skin="aurora"] #of-splash .of-splash-logo { filter: drop-shadow(0 0 18px rgba(141,125,255,.7)); }
+@media (prefers-reduced-motion: reduce) { :root[data-skin="aurora"] body::before, :root[data-skin="aurora"] .of-ai-widget .of-ai-launcher::after { animation: none; } }
+@media (max-width: 760px) {
+  :root[data-skin="aurora"] body::before { filter: blur(22px); }
+  :root[data-skin="aurora"] .sidebar { background: rgba(10,12,28,.9) !important; border: 1px solid rgba(170,160,255,.3); box-shadow: 0 0 40px -8px rgba(124,92,255,.5) !important; }
+  :root[data-skin="aurora"] .panel, :root[data-skin="aurora"] .metric { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(160deg, rgba(24,26,56,.85), rgba(14,16,36,.85)); }
+}
+:root[data-skin="aurora"] .main, :root[data-skin="aurora"] .content, :root[data-skin="aurora"] main, :root[data-skin="aurora"] .view { background: transparent !important; }
+:root[data-skin="aurora"] body::before { inset: -6vmax; background:
+    radial-gradient(46vmax 36vmax at 22% 14%, rgba(124,92,255,.55), transparent 66%),
+    radial-gradient(42vmax 34vmax at 80% 12%, rgba(47,184,255,.40), transparent 66%),
+    radial-gradient(46vmax 36vmax at 72% 92%, rgba(255,95,210,.32), transparent 66%),
+    radial-gradient(38vmax 32vmax at 18% 88%, rgba(94,240,208,.24), transparent 66%); }
+@media (max-width: 760px) { :root[data-skin="aurora"] .nav button.active::before { display: none !important; } }
+
+/* Aurora's own logo: a glowing orb ring with a flowing wave and a spark */
+:root[data-skin="aurora"] { --of-logo-aurora: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22r%22 x1=%228%22 y1=%2256%22 x2=%2256%22 y2=%228%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff5fd2%22/%3E%3Cstop offset=%22.35%22 stop-color=%22%238d7dff%22/%3E%3Cstop offset=%22.7%22 stop-color=%22%2335b8ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%235ef0d0%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22w%22 x1=%2212%22 y1=%2240%22 x2=%2252%22 y2=%2226%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235ef0d0%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23ffffff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b9afff%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22g%22 cx=%2250%25%22 cy=%2250%25%22 r=%2250%25%22%3E%3Cstop offset=%220%22 stop-color=%22%238d7dff%22 stop-opacity=%22.38%22/%3E%3Cstop offset=%221%22 stop-color=%22%238d7dff%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%2232%22 cy=%2233%22 r=%2226%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M50.500 20.500A21 21 0 1 0 52 36%22 stroke=%22url(%23r)%22 stroke-width=%227.500%22/%3E%3Cpath d=%22M15 38C22 25 30 47 39 33S50 29 54 24%22 stroke=%22url(%23w)%22 stroke-width=%224.200%22/%3E%3Cpath d=%22M50 6c.7 5.200 2.800 7.300 8 8-5.200.7-7.300 2.800-8 8-.7-5.200-2.800-7.300-8-8 5.200-.7 7.300-2.800 8-8z%22 fill=%22%23fff%22/%3E%3C/svg%3E"); --of-logo-side: var(--of-logo-aurora); --of-logo-top: var(--of-logo-aurora); }
+:root[data-skin="aurora"] .brand-icon { filter: drop-shadow(0 0 12px rgba(120,130,255,.65)); }
 </style>
 <script id="of-r18-js">
 /* r18: theme picker (Light / Dark / Forest) */
@@ -25501,7 +25613,8 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     { id: "dark", name: "Dark", sub: "Easy on the eyes", s: ["#12151c", "#7b9cff", "#2c3242", "#3a4156"] },
     { id: "forest", name: "Forest", sub: "Calm green, soft edges", s: ["#0b2016", "#7fd9a2", "#e5eadf", "#a6efbd"] },
     { id: "mint", name: "Mint", sub: "Airy, clean and minimal", s: ["#0e1b0b", "#a1efb0", "#f0f1ef", "#a1efb0"] },
-    { id: "mono", name: "Mono", sub: "Black and white, smooth", s: ["#0a0a0a", "#ffffff", "#e6e6e6", "#8c8c8c"] }
+    { id: "mono", name: "Mono", sub: "Black and white, smooth", s: ["#0a0a0a", "#ffffff", "#e6e6e6", "#8c8c8c"] },
+    { id: "aurora", name: "Aurora", sub: "Glass, glow and a living sky", s: ["#7c5cff", "#2fb8ff", "#5ef0d0", "#ff5fd2"] }
   ];
   function init() {
     var t = document.getElementById("theme-toggle");
@@ -25515,16 +25628,16 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
       close();
       menu = document.createElement("div"); menu.className = "ofth-menu"; menu.setAttribute("role", "menu");
       var h = document.createElement("h6"); h.textContent = "Appearance"; menu.appendChild(h);
-      var cur = d.getAttribute("data-theme") || "light";
+      var cur = d.getAttribute("data-skin") || d.getAttribute("data-theme") || "light";
       THEMES.forEach(function (th) {
         var b = document.createElement("button"); b.type = "button"; b.className = "ofth-opt" + (th.id === cur ? " on" : ""); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(th.id === cur));
         var sw = document.createElement("span"); sw.className = "ofth-sw";
-        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
+        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : th.id === "aurora" ? "linear-gradient(135deg,#0a0b1c,#1d1650 55%,#0a2a4a)" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
         sw.innerHTML = "<i></i><i></i>";
         var txt = document.createElement("span"); txt.innerHTML = "<span></span><small></small>"; txt.firstChild.textContent = th.name; txt.lastChild.textContent = th.sub;
         var ck = document.createElement("span"); ck.className = "ofth-check"; ck.textContent = "✓";
         b.append(sw, txt, ck);
-        b.addEventListener("click", function () { if (window.ofSetTheme) window.ofSetTheme(th.id); else { d.setAttribute("data-theme", th.id); try { localStorage.setItem("orderflow-theme", th.id); } catch (_) {} } close(); });
+        b.addEventListener("click", function () { if (window.ofSetTheme) window.ofSetTheme(th.id); else { d.setAttribute("data-theme", th.id === "aurora" ? "dark" : th.id); try { localStorage.setItem("orderflow-theme", th.id); } catch (_) {} } close(); });
         menu.appendChild(b);
       });
       wrap.appendChild(menu); t.setAttribute("aria-expanded", "true");
@@ -25533,6 +25646,19 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     document.addEventListener("mousedown", function (e) { if (menu && !wrap.contains(e.target)) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
   }
+  /* aurora: cursor-following glow on cards */
+  var raf = 0, lastT = null;
+  document.addEventListener("pointermove", function (e) {
+    if (d.getAttribute("data-skin") !== "aurora" || raf) return;
+    var x = e.clientX, y = e.clientY, tg = e.target;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      var c = tg && tg.closest ? tg.closest(".panel, .metric") : null;
+      if (!c) return;
+      var r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (x - r.left) + "px"); c.style.setProperty("--my", (y - r.top) + "px");
+    });
+  }, { passive: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
@@ -25964,7 +26090,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
   $("#lp-theme").addEventListener("click", function () {
     var t = document.getElementById("theme-toggle");
-    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono"], n = o[(o.indexOf(d.dataset.theme) + 1) % 5]; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono", "aurora"], n = o[(o.indexOf(d.dataset.skin || d.dataset.theme) + 1) % 6]; d.dataset.theme = n === "aurora" ? "dark" : n; if (n === "aurora") d.dataset.skin = "aurora"; else delete d.dataset.skin; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
   });
 
   /* ---- nav shadow + scroll reveal + card spotlight ---- */
