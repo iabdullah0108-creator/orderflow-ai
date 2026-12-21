@@ -22356,9 +22356,9 @@ window.ofChooseWhatsAppMode = function () {
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = (tag, attrs = {}) => { const e = document.createElementNS(svgNS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
   const DAY = 864e5;
-  const S = { range: 30, trend: "orders", orders: [], convs: [], appr: { pending: 0, in_review: 0, approved: 0, rejected: 0 }, apprItems: [], sub: null, conns: [], at: 0, busy: null, failed: false, ready: false };
-  const CHANNEL_COLORS = { gmail: "#ea4335", whatsapp: "#25d366", instagram: "#c13584", outlook: "#0078d4", other: "#8d95a9" };
-  const CHANNEL_NAMES = { gmail: "Gmail", whatsapp: "WhatsApp", instagram: "Instagram", outlook: "Outlook", other: "Other" };
+  const S = { range: 30, trend: "orders", orders: [], convs: [], appr: { pending: 0, in_review: 0, approved: 0, rejected: 0 }, apprItems: [], sub: null, conns: [], chStats: null, at: 0, busy: null, failed: false, ready: false };
+  const CHANNEL_COLORS = { gmail: "#ea4335", whatsapp: "#25d366", instagram: "#c13584", outlook: "#0078d4", website: "#0ea5a4", other: "#8d95a9" };
+  const CHANNEL_NAMES = { gmail: "Gmail", whatsapp: "WhatsApp", instagram: "Instagram", outlook: "Outlook", website: "Website", other: "Other" };
 
   async function api(path) {
     const { data } = await window.supabaseClient.auth.getSession();
@@ -22416,15 +22416,17 @@ window.ofChooseWhatsAppMode = function () {
       return all;
     })();
     const statuses = ["pending", "in_review", "approved", "rejected"];
-    const [o, c, sub, conns, ...ap] = await Promise.allSettled([
+    const [o, c, sub, conns, chs, ...ap] = await Promise.allSettled([
       orders,
       api("/api/inbox/conversations?limit=100"),
       api("/api/subscription"),
       api("/api/integrations/connections"),
+      api("/api/inbox/channel-stats"),
       ...statuses.map(s => api(`/api/approvals?status=${s}&limit=100`))
     ]);
     if (o.status === "fulfilled") S.orders = o.value;
     if (c.status === "fulfilled") S.convs = c.value.conversations || [];
+    S.chStats = chs.status === "fulfilled" && chs.value && Array.isArray(chs.value.channels) ? chs.value : null;
     S.sub = sub.status === "fulfilled" ? sub.value : null;
     S.conns = conns.status === "fulfilled" ? conns.value.connections || [] : [];
     S.apprItems = [];
@@ -22520,6 +22522,44 @@ window.ofChooseWhatsAppMode = function () {
     const legend = el("ul", "ofx-legend");
     entries.forEach(e => { const li = el("li"); const dot = el("i"); dot.style.background = e.color; li.append(dot, el("span", "", e.label), el("b", "", String(e.value)), el("em", "", Math.round(e.value / total * 100) + "%")); legend.append(li); });
     box.append(chart, legend); host.append(box);
+  }
+
+  function channelBreakdown(host, rows) {
+    host.replaceChildren();
+    const total = rows.reduce((a, r) => a + r.value, 0);
+    if (!total) { host.append(el("div", "ofx-empty", "No conversations yet. Connect a channel to get started.")); return; }
+    const pctOf = v => Math.round(v / total * 1000) / 10;
+    const fmtPct = v => pctOf(v).toFixed(1) + "%";
+    const wrap = el("div", "ofx-cb");
+    const s = svg("svg", { viewBox: "0 0 42 42", class: "ofx-donut ofx-cb-ring", role: "img", "aria-label": "Conversations by channel" });
+    s.append(svg("circle", { cx: 21, cy: 21, r: 15.9155, class: "ofx-donut-track", fill: "none", "stroke-width": 4.6 }));
+    const segs = [];
+    let acc = 0;
+    rows.forEach((r, i) => {
+      const pct = r.value / total * 100;
+      const len = rows.length > 1 ? Math.max(pct - 0.9, 0.2) : 100;
+      const c = svg("circle", { cx: 21, cy: 21, r: 15.9155, fill: "none", stroke: CHANNEL_COLORS[r.key] || CHANNEL_COLORS.other, "stroke-width": 4.6, "stroke-dasharray": `${len} ${100 - len}`, "stroke-dashoffset": 25 - acc, "stroke-linecap": "butt", class: "ofx-cb-seg" });
+      c.dataset.i = i; s.append(c); segs.push(c); acc += pct;
+    });
+    const center = el("div", "ofx-donut-center");
+    const cNum = el("strong", "", total.toLocaleString()), cLbl = el("span", "", "total conversations");
+    center.append(cNum, cLbl);
+    const chart = el("div", "ofx-donut-box ofx-cb-box"); chart.append(s, center);
+    const list = el("ul", "ofx-cb-list");
+    const rowEls = [];
+    const reset = () => { cNum.textContent = total.toLocaleString(); cLbl.textContent = "total conversations"; segs.forEach(x => x.classList.remove("dim", "hot")); rowEls.forEach(x => x.classList.remove("hot")); };
+    rows.forEach((r, i) => {
+      const color = CHANNEL_COLORS[r.key] || CHANNEL_COLORS.other, name = CHANNEL_NAMES[r.key] || "Other";
+      const li = el("li"); li.style.setProperty("--c", color); li.tabIndex = 0;
+      const head = el("div", "ofx-cb-head");
+      const dot = el("i"); head.append(dot, el("span", "ofx-cb-name", name), el("b", "", r.value.toLocaleString()), el("em", "", fmtPct(r.value)));
+      const bar = el("div", "ofx-cb-bar"); const fill = el("div", "ofx-cb-fill"); fill.style.width = Math.max(pctOf(r.value), 1.5) + "%"; bar.append(fill);
+      li.append(head, bar); list.append(li); rowEls.push(li);
+      const on = () => { reset(); segs.forEach((x, j) => x.classList.add(j === i ? "hot" : "dim")); li.classList.add("hot"); cNum.textContent = fmtPct(r.value); cLbl.textContent = name; };
+      li.addEventListener("mouseenter", on); li.addEventListener("focus", on); li.addEventListener("mouseleave", reset); li.addEventListener("blur", reset);
+      segs[i].addEventListener("mouseenter", on); segs[i].addEventListener("mouseleave", reset);
+    });
+    wrap.append(chart, list); host.append(wrap);
   }
 
   function meter(label, used, limit, unlimited, hint) {
@@ -22629,7 +22669,9 @@ window.ofChooseWhatsAppMode = function () {
     $("an-trend-title").textContent = cfg[0];
     bars($("an-trend"), d, cfg[1], cfg[2], cfg[3]);
 
-    donut($("an-channels"), Object.keys(d.channels).sort((a, b) => d.channels[b] - d.channels[a]).map(key => ({ label: CHANNEL_NAMES[key], value: d.channels[key], color: CHANNEL_COLORS[key] })), "conversations");
+    channelBreakdown($("an-channels"), S.chStats
+      ? S.chStats.channels.map(r => ({ key: r.channel, value: r.count }))
+      : Object.keys(d.channels).sort((a, b) => d.channels[b] - d.channels[a]).map(key => ({ key, value: d.channels[key] })));
 
     // order status
     const st = $("an-status"); st.replaceChildren();
@@ -24903,6 +24945,32 @@ html.ofr-note-off .demo-note { display: none !important; }
 .toast.is-error { background: #3b1218 !important; color: #ffe4e6 !important; border: 1px solid rgba(248,113,113,.5); box-shadow: 0 18px 40px -12px rgba(220,38,38,.45); }
 .toast.is-error::before { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 9px; border-radius: 50%; background: #f87171; color: #3b1218; font-weight: 800; font-size: 12px; vertical-align: 1px; }
 @media (max-width: 760px) { .toast { left: 14px !important; right: 14px !important; bottom: 100px !important; max-width: none !important; text-align: left; } }
+
+/* r18: conversations by channel */
+.ofx-cb { display: grid; grid-template-columns: 180px 1fr; gap: 26px; align-items: center; padding: 6px 2px 2px; }
+.ofx-cb-box { width: 180px; height: 180px; filter: drop-shadow(0 10px 18px rgba(60,70,160,.12)); }
+.ofx-cb-ring { transform: rotate(0deg); }
+.ofx-cb-seg { transition: stroke-width .2s, opacity .2s; cursor: pointer; }
+.ofx-cb-seg.hot { stroke-width: 5.6; }
+.ofx-cb-seg.dim { opacity: .28; }
+.ofx-cb-box .ofx-donut-center strong { font-size: 30px; font-variant-numeric: tabular-nums; }
+.ofx-cb-box .ofx-donut-center span { font-size: 11.5px; letter-spacing: .02em; max-width: 90px; margin: 4px auto 0; line-height: 1.25; }
+.ofx-cb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.ofx-cb-list li { padding: 9px 12px 10px; border-radius: 14px; border: 1px solid transparent; transition: background .15s, border-color .15s, transform .15s; outline: none; }
+.ofx-cb-list li:hover, .ofx-cb-list li.hot, .ofx-cb-list li:focus-visible { background: color-mix(in srgb, var(--c) 8%, var(--surface)); border-color: color-mix(in srgb, var(--c) 30%, var(--border)); transform: translateX(2px); }
+.ofx-cb-head { display: grid; grid-template-columns: 12px 1fr auto 58px; gap: 10px; align-items: center; font-size: 13.5px; }
+.ofx-cb-head i { width: 12px; height: 12px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+.ofx-cb-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofx-cb-head b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ofx-cb-head em { font-style: normal; text-align: right; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ofx-cb-bar { height: 6px; border-radius: 99px; background: var(--surface2); margin: 8px 0 0 22px; overflow: hidden; }
+.ofx-cb-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); transform-origin: left; animation: ofxCbGrow .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ofxCbGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 560px) { .ofx-cb { grid-template-columns: 1fr; justify-items: center; } .ofx-cb-list { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ofx-cb-fill { animation: none; } }
+.ofx-cb { grid-template-columns: 1fr !important; justify-items: center; gap: 20px; }
+.ofx-cb-list { width: 100%; }
+.ofx-cb-box { width: 172px; height: 172px; }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
