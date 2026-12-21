@@ -36,7 +36,7 @@ html.of-boot #of-splash { display: flex; }
 <script>
 (function () {
   var d = document.documentElement;
-  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light" || t === "forest" || t === "mint") d.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono") d.dataset.theme = t; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
   window.ofAuthReady = function (showAuth) {
@@ -15426,7 +15426,7 @@ const response = await fetch("/api/orders", {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const dark = theme === "dark";
-  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint" };
+  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono" };
   $("theme-icon").textContent = dark ? "☀" : "☾";
   $("theme-label").textContent = (THEME_NAMES[theme] || "Light") + " theme";
   $("theme-toggle").setAttribute("aria-pressed",String(dark));
@@ -15436,12 +15436,12 @@ function setTheme(theme) {
 let initialTheme = "light";
 try {
   const savedTheme = localStorage.getItem("orderflow-theme");
-  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint") initialTheme = savedTheme;
+  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono") initialTheme = savedTheme;
 } catch (_) {}
 setTheme(initialTheme);
 
 $("theme-toggle").addEventListener("click",() => {
-  const order = ["light", "dark", "forest", "mint"], cur = document.documentElement.dataset.theme;
+  const order = ["light", "dark", "forest", "mint", "mono"], cur = document.documentElement.dataset.theme;
   setTheme(order[(order.indexOf(cur) + 1) % order.length]);
 });
 window.ofSetTheme = setTheme;
@@ -18713,7 +18713,6 @@ dialog.style.boxShadow = "0 24px 80px rgba(0, 0, 0, 0.45)";
 dialog.style.backdropFilter = "none";
 dialog.style.webkitBackdropFilter = "none";
 
-    dialog.style.setProperty("color-scheme", "light dark");
 
 
     
@@ -24983,6 +24982,15 @@ html.ofr-note-off .demo-note { display: none !important; }
 .ofx-cb { grid-template-columns: 1fr !important; justify-items: center; gap: 20px; }
 .ofx-cb-list { width: 100%; }
 .ofx-cb-box { width: 172px; height: 172px; }
+
+/* r18: Complete / Cancel order confirmation buttons: one consistent colour per action, both themes */
+html #of-order-dialog .btn.of-confirm-complete { background: linear-gradient(180deg, #22b35e, #16a34a) !important; border-color: #15803d !important; color: #fff !important; box-shadow: 0 8px 18px -10px rgba(22,163,74,.8) !important; font-weight: 700; }
+html #of-order-dialog .btn.of-confirm-complete:hover { background: linear-gradient(180deg, #2cc56c, #1ab351) !important; border-color: #15803d !important; color: #fff !important; }
+html[data-theme="dark"] #of-order-dialog .btn.of-confirm-complete { background: linear-gradient(180deg, #5eead4 -40%, #4ade80 60%) !important; border-color: #86efac !important; color: #052e16 !important; box-shadow: 0 8px 20px -10px rgba(74,222,128,.7) !important; }
+html[data-theme="dark"] #of-order-dialog .btn.of-confirm-complete:hover { background: linear-gradient(180deg, #7ef0dc -40%, #6ee7a0 60%) !important; color: #052e16 !important; }
+html #of-order-dialog .btn.btn-danger { background: linear-gradient(180deg, #ef5b5b, #dc2f2f) !important; border-color: #b91c1c !important; color: #fff !important; font-weight: 700; box-shadow: 0 8px 18px -10px rgba(220,47,47,.8) !important; }
+html[data-theme="dark"] #of-order-dialog .btn.btn-danger { background: linear-gradient(180deg, #ff9b9b, #ff7a7a) !important; border-color: #ffb4b4 !important; color: #3b0a0a !important; }
+html #of-order-dialog .btn:disabled { opacity: .65; }
 </style>
 <script id="of-r16-js">
 /* Round 16: refined navigation helpers */
@@ -25398,6 +25406,71 @@ html.ofr-note-off .demo-note { display: none !important; }
 :root[data-theme="mint"] .of-ai-widget .of-ai-suggestion:nth-child(4) .of-ai-sug-ico { background: linear-gradient(135deg, #3aa39a, #1d6f6a); }
 :root[data-theme="mint"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, var(--forest-ink), #1d7a4c); -webkit-background-clip: text; background-clip: text; }
 
+
+/* ===== Mono theme (5th): black and white, clean, smooth ===== */
+:root[data-theme="mono"] {
+  --of-mono-logo: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f7f1df%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23d8cba4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a89a70%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235fbf9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c4f2df%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E");
+  color-scheme: light;
+  --bg: #f4f4f4; --surface: #ffffff; --surface2: #f3f3f3; --panel: #ffffff;
+  --text: #0a0a0a; --muted: #6f6f6f; --border: #e6e6e6;
+  --accent: #0a0a0a; --accent-ink: #000000; --accent-soft: #efefef; --on-accent: #ffffff;
+  --green: #1f7a4a; --green-soft: #e8f3ec;
+  --orange: #9a6a1c; --orange-soft: #f6efe1;
+  --red: #b83b3b; --red-soft: #f8e9e9;
+  --badge: #0a0a0a;
+  --ok: #2b2b2b; --ok-ink: #1f6f44; --ok-soft: #e8f3ec; --ok-line: #c6e0d0;
+  --violet: #8c8c8c; --amber: #b5b5b5; --rose: #5a5a5a;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -18px rgba(0,0,0,.18);
+  --shadow-lg: 0 34px 80px -26px rgba(0,0,0,.4);
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px;
+  --forest-ink: #0a0a0a; --mint: #ffffff; --mint-2: #e9e9e9;
+}
+:root[data-theme="mono"] body { font-family: "Inter", "SF Pro Display", ui-sans-serif, system-ui, sans-serif; letter-spacing: -.005em; }
+:root[data-theme="mono"] .app { background: var(--bg); }
+:root[data-theme="mono"] .sidebar { background: #0a0a0a; border-right: 0; color: #fff; }
+:root[data-theme="mono"] .brand { gap: 11px; }
+:root[data-theme="mono"] .brand-icon { background: var(--of-mono-logo) center / contain no-repeat; width: 44px; height: 44px; border-radius: 0; box-shadow: none; }
+:root[data-theme="mono"] .brand-icon .ico, :root[data-theme="mono"] .auth-logo .ico { display: none; }
+:root[data-theme="mono"] .brand-name { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -.03em; }
+:root[data-theme="mono"] .brand-name .bn-flow { color: #9a9a9a; }
+:root[data-theme="mono"] .brand-sub { color: #7d7d7d; }
+:root[data-theme="mono"] .nav-label { color: #6a6a6a; }
+:root[data-theme="mono"] .nav button { color: #b4b4b4; border-radius: 14px; transition: background .2s, color .2s, transform .2s; }
+:root[data-theme="mono"] .nav button:hover { background: #181818; color: #fff; }
+:root[data-theme="mono"] .nav button.active { background: #fff; color: #0a0a0a; font-weight: 600; box-shadow: 0 10px 24px -12px rgba(255,255,255,.35); }
+:root[data-theme="mono"] .nav button.active::before { display: none; }
+:root[data-theme="mono"] .nav-count { background: #2a2a2a; color: #fff; border-radius: 99px; padding: 1px 7px; margin-left: auto; }
+:root[data-theme="mono"] .nav button.active .nav-count { background: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] .plan-card { background: #151515; border: 1px solid #262626; color: #bdbdbd; border-radius: 18px; }
+:root[data-theme="mono"] .plan-card strong { color: #fff; }
+:root[data-theme="mono"] .pill.green { background: #fff; color: #0a0a0a; }
+:root[data-theme="mono"] .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom: 1px solid var(--border); }
+:root[data-theme="mono"] .theme-toggle, :root[data-theme="mono"] .icon-btn { border-radius: 999px; }
+:root[data-theme="mono"] .panel, :root[data-theme="mono"] .metric { background: #fff; border: 1px solid #ebebeb; border-radius: var(--r-lg); }
+:root[data-theme="mono"] .metric-number { font-weight: 600; letter-spacing: -.04em; }
+:root[data-theme="mono"] .mi { background: #0a0a0a; color: #fff; border-radius: 12px; }
+:root[data-theme="mono"] .btn { border-radius: 999px; }
+:root[data-theme="mono"] .btn-primary { background: #0a0a0a; border-color: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] .btn-primary:hover { background: #262626; border-color: #262626; color: #fff; }
+:root[data-theme="mono"] .avatar { background: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] .ofx-seg button.active, :root[data-theme="mono"] #an-range button.active { background: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] .toast:not(.is-error) { background: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] .of-banner, :root[data-theme="mono"] .notes-banner { background: #fff; border: 1px solid var(--border); border-radius: 16px; }
+:root[data-theme="mono"] .ofx-bar, :root[data-theme="mono"] .ofx-fill { filter: grayscale(1); }
+:root[data-theme="mono"] #of-splash { background: #0a0a0a; color: #fff; }
+:root[data-theme="mono"] #of-splash .of-splash-logo { background: var(--of-mono-logo) center / contain no-repeat !important; }
+:root[data-theme="mono"] #of-splash .of-splash-logo svg { display: none; }
+:root[data-theme="mono"] .auth-logo { background: #0a0a0a var(--of-mono-logo) center / 72% no-repeat !important; border-radius: 18px !important; }
+:root[data-theme="mono"] .of-ai-widget .of-ai-launcher { background: radial-gradient(120% 120% at 20% 10%, #3a3a3a 0%, #151515 60%, #000 100%); box-shadow: 0 12px 30px -6px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); }
+:root[data-theme="mono"] .of-ai-widget .of-ai-launcher::after { border-color: rgba(0,0,0,.35); }
+:root[data-theme="mono"] .of-ai-widget .of-ai-header { background: radial-gradient(130% 160% at 0% 0%, #3a3a3a 0%, #161616 60%, #000 100%); }
+:root[data-theme="mono"] .of-ai-widget .of-ai-send, :root[data-theme="mono"] .of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: linear-gradient(135deg, #2b2b2b, #000); }
+:root[data-theme="mono"] .of-ai-widget .of-ai-suggestion .of-ai-sug-ico { background: #0a0a0a !important; color: #fff !important; }
+:root[data-theme="mono"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, #000, #555); -webkit-background-clip: text; background-clip: text; }
+:root[data-theme="mono"] .of-ai-widget .of-ai-message.assistant .of-ai-message-bubble { background: #f4f4f4; border-color: #e6e6e6; }
+:root[data-theme="mono"] * { scroll-behavior: smooth; }
+:root[data-theme="mono"] .view.active { animation-duration: .5s; }
+:root[data-theme="mono"] #of-order-dialog .btn.of-confirm-complete { background: #0a0a0a !important; border-color: #0a0a0a !important; color: #fff !important; box-shadow: none !important; }
 </style>
 <script id="of-r18-js">
 /* r18: theme picker (Light / Dark / Forest) */
@@ -25408,7 +25481,8 @@ html.ofr-note-off .demo-note { display: none !important; }
     { id: "light", name: "Light", sub: "Clean and bright", s: ["#ffffff", "#2b59e8", "#e3e6ec", "#cfd5e0"] },
     { id: "dark", name: "Dark", sub: "Easy on the eyes", s: ["#12151c", "#7b9cff", "#2c3242", "#3a4156"] },
     { id: "forest", name: "Forest", sub: "Calm green, soft edges", s: ["#0b2016", "#7fd9a2", "#e5eadf", "#a6efbd"] },
-    { id: "mint", name: "Mint", sub: "Airy, clean and minimal", s: ["#0e1b0b", "#a1efb0", "#f0f1ef", "#a1efb0"] }
+    { id: "mint", name: "Mint", sub: "Airy, clean and minimal", s: ["#0e1b0b", "#a1efb0", "#f0f1ef", "#a1efb0"] },
+    { id: "mono", name: "Mono", sub: "Black and white, smooth", s: ["#0a0a0a", "#ffffff", "#e6e6e6", "#8c8c8c"] }
   ];
   function init() {
     var t = document.getElementById("theme-toggle");
@@ -25426,7 +25500,7 @@ html.ofr-note-off .demo-note { display: none !important; }
       THEMES.forEach(function (th) {
         var b = document.createElement("button"); b.type = "button"; b.className = "ofth-opt" + (th.id === cur ? " on" : ""); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(th.id === cur));
         var sw = document.createElement("span"); sw.className = "ofth-sw";
-        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
+        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
         sw.innerHTML = "<i></i><i></i>";
         var txt = document.createElement("span"); txt.innerHTML = "<span></span><small></small>"; txt.firstChild.textContent = th.name; txt.lastChild.textContent = th.sub;
         var ck = document.createElement("span"); ck.className = "ofth-check"; ck.textContent = "✓";
@@ -25871,7 +25945,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
   $("#lp-theme").addEventListener("click", function () {
     var t = document.getElementById("theme-toggle");
-    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint"], n = o[(o.indexOf(d.dataset.theme) + 1) % 4]; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono"], n = o[(o.indexOf(d.dataset.theme) + 1) % 5]; d.dataset.theme = n; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
   });
 
   /* ---- nav shadow + scroll reveal + card spotlight ---- */
