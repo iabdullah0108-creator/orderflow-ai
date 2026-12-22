@@ -25977,6 +25977,11 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 @media (max-width: 760px) { .topbar { height: 58px; padding: 0 12px; } .topbar .breadcrumb strong { font-size: 16px; } .profile-dropdown.ofh-menu { position: fixed; right: 10px; left: 10px; top: 64px; width: auto; } .ofh-theme-row { gap: 4px; } .ofh-sw { width: 38px; height: 38px; } }
 :root[data-skin="aurora"] .avatar.ofh-profile { color: #eef1ff; } :root[data-skin="aurora"] .ofh-who small { color: #a7aed6; }
 @media (max-width: 760px) { #ofh-kbd { display: none; } }
+/* Mono / Mint: the header pill is dark, so its avatar circle gets a contrasting fill */
+:root[data-theme="mono"] .avatar.ofh-profile .ofh-av { background: #ffffff; color: #0b0b0b; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+:root[data-theme="mono"] .avatar.ofh-profile .ofh-av::after { border-color: #0b0b0b; }
+:root[data-theme="mint"] .avatar.ofh-profile .ofh-av { background: linear-gradient(140deg, #b9f5d6, #6fe0a8); color: #0e1511; box-shadow: 0 0 0 2px rgba(126,230,180,.3); }
+:root[data-theme="mint"] .avatar.ofh-profile .ofh-av::after { border-color: #0e1511; }
 
 /* ===== Round 21: living sparkle on every logo (colour follows the theme) ===== */
 :root { --of-star: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M8 0C8.6 4.6 11.4 7.4 16 8 11.4 8.6 8.6 11.4 8 16 7.4 11.4 4.6 8.6 0 8 4.6 7.4 7.4 4.6 8 0Z%27/%3E%3C/svg%3E"); --of-spark: linear-gradient(135deg, #8fe0ff, #1fa0ff); --of-spark-glow: rgba(31,160,255,.85); }
