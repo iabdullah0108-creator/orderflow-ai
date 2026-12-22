@@ -5179,7 +5179,7 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     else profUpdate.full_name = n;
   }
 
-  const wantsWorkspaceChange = ["name", "country", "business_type", "phone"].some(k => body[k] !== undefined);
+  const wantsWorkspaceChange = ["name", "country", "business_type", "phone", "currency"].some(k => body[k] !== undefined);
   if (wantsWorkspaceChange && !isOwner) {
     return res.status(403).json({ success: false, error: "Only the workspace owner can change business details." });
   }
@@ -5193,6 +5193,12 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     const c = String(body.country || "").trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(c)) fieldErrors.country = "Choose a valid country.";
     else wsUpdate.country = c;
+  }
+  if (body.currency !== undefined) {
+    // Applies to NEW orders and invoices only; existing records keep their own currency.
+    const cur = normaliseCurrencyValue(body.currency);
+    if (!ACCOUNT_CURRENCIES.includes(cur)) fieldErrors.currency = "Choose a supported currency.";
+    else wsUpdate.currency = cur;
   }
   if (body.business_type !== undefined) {
     const t = String(body.business_type || "").trim();
