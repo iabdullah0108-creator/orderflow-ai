@@ -11872,7 +11872,7 @@ async function showOrderEdit(order) {
   const currencyLabel = make("label", "", "Currency");
   const currencySelect = make("select");
 
-  ["PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"].forEach(currency => {
+  ["PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD", "INR", "SAR", "BDT", "SGD", "MYR", "CNY", "NGN", "ZAR", "NZD"].forEach(currency => {
     const option = make("option", "", currency);
     option.value = currency;
     currencySelect.append(option);
@@ -16190,6 +16190,29 @@ const { error } =
     });
   }
 
+  // Currency and business type use the same styled dropdown as the country.
+  if (window.Choices) {
+    [
+      ["auth-currency", true, "Search currencies..."],
+      ["auth-business-type", false, ""]
+    ].forEach(([id, search, ph]) => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.ofChoices) return;
+      el.dataset.ofChoices = "1";
+      try {
+        new Choices(el, {
+          searchEnabled: search,
+          searchPlaceholderValue: ph,
+          itemSelectText: "",
+          shouldSort: false,
+          allowHTML: false,
+          position: "bottom",
+          placeholder: true
+        });
+      } catch (e) { console.warn("Dropdown styling skipped:", e && e.message); }
+    });
+  }
+
   // Switch between sign-in and sign-up.
   authModeToggle.addEventListener("click", () => {
     isSignup = !isSignup;
@@ -16275,6 +16298,15 @@ const { error } =
         const phone = phoneWidget
           ? phoneWidget.getNumber()
           : phoneInput.value.trim();
+
+        if (
+          typeof window.ofPhoneLooksReal === "function" &&
+          !window.ofPhoneLooksReal(phone)
+        ) {
+          throw new Error(
+            "That phone number doesn't look real. Please enter your actual number."
+          );
+        }
 
         const { data, error } = await supabaseClient.auth.signUp({
           email,
@@ -22000,7 +22032,7 @@ button.btn-approve:hover:not(:disabled) { background: color-mix(in srgb, var(--o
 
 /* Business country: one clean rounded field */
 /* The page forces the native select visible; keep it in the DOM (so required-validation still works) but invisible */
-#auth-screen #auth-business-field .auth-field .choices select#auth-country.choices__input {
+#auth-screen #auth-business-field .auth-field .choices select.choices__input {
   opacity: 0 !important; pointer-events: none !important; position: absolute !important;
   inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important;
   padding: 0 !important; border: 0 !important; background: transparent !important;
@@ -25684,6 +25716,420 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     });
   }, { passive: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<style id="of-r19-css">
+/* Round 19: Account details panel */
+.ofac { padding: 0 !important; overflow: visible; margin-bottom: 18px; }
+.ofac-head { display: flex; align-items: center; gap: 18px; padding: 24px 26px; border-radius: 14px 14px 0 0; position: relative;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)) 0%, var(--surface) 62%); border-bottom: 1px solid var(--border); }
+.ofac-avatar { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-weight: 800; font-size: 22px; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(140deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 32%, transparent); }
+.ofac-head-t { min-width: 0; flex: 1; }
+.ofac-head-t h2 { margin: 0; font-size: 22px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofac-sub { margin: 3px 0 10px; color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofac-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ofac-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text);
+  background: var(--surface2); border: 1px solid var(--border); }
+.ofac-pill .fi { width: 16px; height: 12px; border-radius: 2px; background-size: cover; }
+.ofac-pill.is-role { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.ofac-since { text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.ofac-since strong { color: var(--text); font-size: 14px; }
+.ofac-note { display: flex; align-items: center; gap: 10px; margin: 16px 26px 0; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); }
+.ofac-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; padding: 22px 26px 26px; }
+.ofac-grid { align-items: start; }
+.ofac-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.ofac-card { min-width: 0; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.ofac-card h3 { margin: 0 0 16px; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.ofac-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 16px; }
+.ofac-fields.is-one { grid-template-columns: minmax(0, 1fr); }
+.ofac-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.ofac-label { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.ofac-lock { display: inline-flex; color: var(--muted); }
+.ofac-input, .ofac-ro, .ofac-dd-btn, .ofac-cur { width: 100%; box-sizing: border-box; min-height: 46px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: 15px; transition: border-color .15s, box-shadow .15s, background .15s; }
+.ofac-input { padding: 0 14px; }
+.ofac-input::placeholder { color: var(--muted); }
+.ofac-input:hover:not(:disabled), .ofac-dd-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.ofac-input:focus, .ofac-dd-btn:focus-visible, .ofac-dd.is-open .ofac-dd-btn, .ofac .iti input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); background: var(--surface); }
+.ofac-input:disabled, .ofac-dd.is-disabled .ofac-dd-btn { opacity: .72; cursor: not-allowed; }
+.ofac-ro { display: flex; align-items: center; padding: 0 14px; color: var(--muted); background: transparent; border-style: dashed; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofac-ro.is-mono, .is-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
+.ofac-help { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.ofac-err { color: var(--red); font-size: 12.5px; font-weight: 600; }
+.ofac-field.has-error .ofac-input, .ofac-field.has-error .ofac-dd-btn, .ofac-field.has-error .iti input { border-color: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 18%, transparent); }
+.ofac-phone, .ofac-cur-field { grid-column: auto; }
+.ofac-cur { display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 8px; background: transparent; border-style: dashed; }
+.ofac-cur-sym { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 15px; background: var(--accent-soft); color: var(--accent); }
+.ofac-cur-t { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.ofac-cur-t strong { font-size: 15px; } .ofac-cur-t span { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofac-cur-lock { color: var(--muted); display: inline-flex; }
+.ofac-field:has(.ofac-cur) { grid-column: 1 / -1; }
+.ofac-rows { display: flex; flex-direction: column; }
+.ofac-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ofac-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ofac-row span { color: var(--muted); flex: 1; } .ofac-row strong { font-weight: 600; text-align: right; }
+.ofac-copy { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.ofac-copy:hover { color: var(--accent); border-color: var(--accent); }
+.ofac-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; margin: 0 26px 22px; padding: 12px 14px 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: 0 14px 34px rgba(0,0,0,.18); animation: ofacUp .2s ease-out both; }
+.ofac-bar[hidden] { display: none; }
+.ofac-bar-msg { flex: 1; font-size: 14px; font-weight: 600; }
+@keyframes ofacUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* dropdown */
+.ofac-dd { position: relative; }
+.ofac-dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px 0 14px; cursor: pointer; text-align: left; }
+.ofac-dd-label { min-width: 0; flex: 1; overflow: hidden; } .ofac-dd-label.is-placeholder { color: var(--muted); }
+.ofac-dd-chev { display: inline-flex; color: var(--muted); transition: transform .15s; } .ofac-dd.is-open .ofac-dd-chev { transform: rotate(180deg); }
+.ofac-dd-opt { display: flex; align-items: center; gap: 10px; min-width: 0; } .ofac-dd-opt em { font-style: normal; color: var(--muted); font-size: 12.5px; margin-left: auto; }
+.ofac-dd-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofac-dd .fi { flex: 0 0 18px; width: 18px; height: 13px; border-radius: 2px; background-size: cover; }
+.ofac-dd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 18px 44px rgba(0,0,0,.22); overflow: hidden; animation: ofacUp .14s ease-out both; }
+.ofac-dd-menu[hidden] { display: none; }
+.ofac-dd-search { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.ofac-dd-search input:focus { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+.ofac-dd-search input { flex: 1; padding: 0 !important; height: 24px; min-height: 0 !important; border: 0 !important; box-shadow: none !important; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.ofac-dd-list { max-height: 248px; overflow: auto; padding: 6px; overscroll-behavior: contain; }
+.ofac-dd-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 9px; cursor: pointer; font-size: 14px; }
+.ofac-dd-item.is-hi, .ofac-dd-item:hover { background: var(--surface2); } .ofac-dd-item.is-sel { color: var(--accent); font-weight: 600; }
+.ofac-dd-check { display: inline-flex; } .ofac-dd-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 13.5px; }
+/* phone widget */
+.ofac .iti { width: 100%; display: block; }
+.ofac .iti input { width: 100%; box-sizing: border-box; min-height: 46px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: 15px; }
+.ofac .iti__selected-country, .ofac .iti__selected-country-primary { border-radius: 12px 0 0 12px; }
+.ofac .iti__selected-dial-code { color: var(--text); }
+.ofac .iti__arrow { border-top-color: var(--muted); } .ofac .iti__arrow--up { border-bottom-color: var(--muted); }
+.ofac .iti__dropdown-content { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,.22); overflow: hidden; z-index: 70; }
+.ofac .iti__search-input { background: var(--surface2); color: var(--text); border: 0; border-bottom: 1px solid var(--border); padding: 11px 14px; font-size: 14px; }
+.ofac .iti__country { padding: 9px 12px; } .ofac .iti__country.iti__highlight, .ofac .iti__country:hover { background: var(--surface2); }
+.ofac .iti__dial-code { color: var(--muted); }
+.ofac .iti__selected-country:hover, .ofac .iti__selected-country:focus-visible { background: transparent; }
+.ofac .iti--disabled .iti__selected-country, .ofac input:disabled { opacity: .72; }
+/* states */
+.ofac-skel { display: grid; gap: 14px; padding: 26px; } .ofac-skel i { display: block; height: 70px; border-radius: 14px; background: linear-gradient(90deg, var(--surface2), color-mix(in srgb, var(--surface2) 55%, var(--surface)), var(--surface2)); background-size: 200% 100%; animation: ofacSh 1.2s linear infinite; } .ofac-skel i:first-child { height: 92px; }
+@keyframes ofacSh { to { background-position: -200% 0; } }
+.ofac-loaderr { display: flex; align-items: center; gap: 14px; padding: 22px 26px; flex-wrap: wrap; } .ofac-loaderr span { color: var(--muted); flex: 1; }
+@media (max-width: 980px) { .ofac-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .ofac-head { flex-wrap: wrap; padding: 18px; gap: 14px; } .ofac-since { text-align: left; flex-direction: row; gap: 8px; align-items: baseline; width: 100%; }
+  .ofac-avatar { width: 52px; height: 52px; border-radius: 16px; font-size: 18px; } .ofac-head-t h2 { font-size: 19px; }
+  .ofac-grid { padding: 14px; gap: 14px; } .ofac-card { padding: 16px; } .ofac-fields { grid-template-columns: minmax(0, 1fr); }
+  .ofac-note { margin: 14px 14px 0; } .ofac-bar { margin: 0 12px 14px; flex-wrap: wrap; } .ofac-bar-msg { flex-basis: 100%; }
+  .ofac-bar .btn { flex: 1; }
+}
+/* theme touches */
+:root[data-theme="mono"] .ofac-head { background: var(--surface); } :root[data-theme="mono"] .ofac-avatar { background: #0b0b0b; box-shadow: 0 8px 20px rgba(0,0,0,.2); color: #fff; }
+:root[data-theme="mono"] .ofac-pill.is-role { background: #0b0b0b; color: #fff; }
+:root[data-theme="mint"] .ofac-avatar { background: #0e1511; color: #7ee6b4; box-shadow: none; } :root[data-theme="mint"] .ofac-head { background: var(--surface); }
+:root[data-theme="mint"] .ofac-card { background: var(--bg); border-color: transparent; } :root[data-theme="mint"] .ofac-pill.is-role { background: #0e1511; color: #7ee6b4; }
+:root[data-theme="forest"] .ofac-avatar { background: linear-gradient(140deg, #1f4d36, #0e2a1d); color: #cfeadb; }
+:root[data-theme="forest"] .ofac-card { background: var(--bg); }
+:root[data-skin="aurora"] .ofac-head { background: linear-gradient(135deg, rgba(139,92,246,.22), rgba(56,189,248,.08) 70%); }
+:root[data-skin="aurora"] .ofac-card, :root[data-skin="aurora"] .ofac-dd-menu, :root[data-skin="aurora"] .ofac-bar { background: rgba(255,255,255,.04); backdrop-filter: blur(14px); }
+:root[data-skin="aurora"] .ofac-dd-menu { background: rgba(18,20,38,.96); }
+:root[data-theme="dark"] .ofac-dd-menu, :root[data-theme="dark"] .ofac .iti__dropdown-content { box-shadow: 0 18px 44px rgba(0,0,0,.5); }
+/* Create-account dropdowns (currency / business type) share the country look */
+#auth-screen .choices__list--dropdown .choices__item--choice { padding: 10px 14px; font-size: 14.5px; }
+#auth-screen .choices__list--dropdown .choices__item--choice.is-highlighted { background-color: #29243f !important; color: #fff !important; }
+#auth-screen .choices__list--dropdown .choices__item--choice.is-selected { color: #b7acff; }
+#auth-screen .choices__list--dropdown .choices__list { max-height: 240px; }
+#auth-screen .choices__list--dropdown { z-index: 30; }
+#auth-screen .choices__list--dropdown .choices__item--choice[data-value=""], #auth-screen .choices__list--dropdown .choices__placeholder { display: none !important; }
+</style>
+<script id="of-r19-js">
+/* Round 19: Account details panel (Settings) + shared phone checks */
+(function () {
+  "use strict";
+
+  // ---------- helpers ----------
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function toast(m) { try { if (typeof notify === "function") notify(m); } catch (_) {} }
+  async function api(path, opts) {
+    var sess = await window.supabaseClient.auth.getSession();
+    var t = sess && sess.data && sess.data.session && sess.data.session.access_token;
+    if (!t) throw new Error("Please sign in again.");
+    var o = opts || {};
+    var r = await fetch(path, { method: o.method || "GET", headers: Object.assign({ Authorization: "Bearer " + t }, o.body ? { "Content-Type": "application/json" } : {}), body: o.body ? JSON.stringify(o.body) : undefined });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || "Request failed"); e.fieldErrors = d.fieldErrors; throw e; }
+    return d;
+  }
+
+  // Looks-real check shared by sign-up and Settings (length/format per country is checked by the phone widget and again on the server).
+  window.ofPhoneLooksReal = function (e164) {
+    var digits = String(e164 || "").replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) return false;
+    var tail = digits.length > 10 ? digits.slice(digits.length - 10) : digits;
+    if (/^(\d)\1+$/.test(tail) || /(\d)\1{5,}/.test(digits)) return false;
+    var run = 1, dir = 0;
+    for (var i = 1; i < digits.length; i++) {
+      var d = Number(digits[i]) - Number(digits[i - 1]);
+      if (d === 1 || d === -1) { if (dir === 0 || dir === d) { run++; dir = d; } else { run = 2; dir = d; } } else { run = 1; dir = 0; }
+      if (run >= 9) return false;
+    }
+    return true;
+  };
+
+  var ICON = {
+    lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+  };
+
+  function pretty(v) { v = String(v || "").replace(/_/g, " ").trim(); return v ? v.charAt(0).toUpperCase() + v.slice(1) : ""; }
+  function countryName(iso) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(iso).toUpperCase()) || iso; } catch (_) { return iso; } }
+  function currencyName(c) { try { return new Intl.DisplayNames(["en"], { type: "currency" }).of(c) || c; } catch (_) { return c; } }
+  function currencySymbol(c) { try { var p = new Intl.NumberFormat("en", { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find(function (x) { return x.type === "currency"; }); return p ? p.value : c; } catch (_) { return c; } }
+  function fmtDate(s) { if (!s) return "—"; var d = new Date(s); return isNaN(d) ? "—" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
+  function initials(n) { var p = String(n || "").trim().split(/\s+/).filter(Boolean); return ((p[0] || "?")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
+
+  // ---------- themed dropdown ----------
+  function dropdown(cfg) {
+    var wrap = el("div", "ofac-dd");
+    var btn = el("button", "ofac-dd-btn"); btn.type = "button"; btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    var label = el("span", "ofac-dd-label"); var chev = el("span", "ofac-dd-chev"); chev.innerHTML = ICON.chev;
+    btn.append(label, chev);
+    var menu = el("div", "ofac-dd-menu"); menu.hidden = true; menu.setAttribute("role", "listbox");
+    var sInput = null, list = el("div", "ofac-dd-list");
+    if (cfg.search) {
+      var sw = el("div", "ofac-dd-search"); var si = el("span"); si.innerHTML = ICON.search; sInput = el("input"); sInput.type = "text"; sInput.placeholder = cfg.searchPlaceholder || "Search…"; sInput.setAttribute("aria-label", "Search"); sInput.autocomplete = "off";
+      sw.append(si, sInput); menu.append(sw);
+    }
+    menu.append(list); wrap.append(btn, menu);
+    var value = cfg.value || "", opts = cfg.options || [], hi = -1, visible = [];
+
+    function optLabel(o) { var f = el("span", "ofac-dd-opt"); if (o.flag) { var fl = el("span", "fi fi-" + String(o.flag).toLowerCase()); fl.setAttribute("aria-hidden", "true"); f.append(fl); } f.append(el("span", "ofac-dd-txt", o.label)); if (o.hint) f.append(el("em", "", o.hint)); return f; }
+    function paintBtn() {
+      var o = opts.find(function (x) { return x.value === value; });
+      label.textContent = ""; label.classList.toggle("is-placeholder", !o);
+      if (o) label.append(optLabel(o)); else label.textContent = cfg.placeholder || "Select";
+    }
+    function render(q) {
+      q = String(q || "").toLowerCase().trim(); list.textContent = ""; visible = [];
+      opts.forEach(function (o) { if (!q || (o.label + " " + (o.hint || "") + " " + o.value).toLowerCase().indexOf(q) !== -1) visible.push(o); });
+      if (!visible.length) list.append(el("div", "ofac-dd-empty", "No matches"));
+      visible.forEach(function (o, i) {
+        var it = el("div", "ofac-dd-item" + (o.value === value ? " is-sel" : "")); it.setAttribute("role", "option"); it.setAttribute("aria-selected", o.value === value ? "true" : "false"); it.dataset.i = i;
+        it.append(optLabel(o)); if (o.value === value) { var c = el("span", "ofac-dd-check"); c.innerHTML = ICON.check; it.append(c); }
+        it.addEventListener("mousedown", function (e) { e.preventDefault(); pick(o.value); });
+        list.append(it);
+      });
+      hi = Math.max(0, visible.findIndex(function (o) { return o.value === value; })); markHi(true);
+    }
+    function markHi(scroll) { Array.prototype.forEach.call(list.children, function (c, i) { c.classList.toggle("is-hi", i === hi); if (i === hi && scroll && c.scrollIntoView) c.scrollIntoView({ block: "nearest" }); }); }
+    function open() { if (btn.disabled) return; closeAll(wrap); menu.hidden = false; wrap.classList.add("is-open"); btn.setAttribute("aria-expanded", "true"); if (sInput) sInput.value = ""; render(""); if (sInput) setTimeout(function () { sInput.focus(); }, 0); }
+    function close() { menu.hidden = true; wrap.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); }
+    function pick(v) { var ch = v !== value; value = v; paintBtn(); close(); btn.focus(); if (ch && cfg.onChange) cfg.onChange(v); }
+    wrap._close = close;
+    btn.addEventListener("click", function () { menu.hidden ? open() : close(); });
+    function onKey(e) {
+      if (menu.hidden) { if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } return; }
+      if (e.key === "Escape") { e.preventDefault(); close(); btn.focus(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(visible.length - 1, hi + 1); markHi(true); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(0, hi - 1); markHi(true); }
+      else if (e.key === "Enter") { e.preventDefault(); if (visible[hi]) pick(visible[hi].value); }
+      else if (e.key === "Tab") close();
+    }
+    btn.addEventListener("keydown", onKey); if (sInput) { sInput.addEventListener("keydown", onKey); sInput.addEventListener("input", function () { render(sInput.value); }); }
+    paintBtn();
+    return { el: wrap, get: function () { return value; }, set: function (v) { value = v || ""; paintBtn(); }, setOptions: function (o) { opts = o; paintBtn(); }, disable: function (d) { btn.disabled = !!d; wrap.classList.toggle("is-disabled", !!d); } };
+  }
+  function closeAll(except) { document.querySelectorAll(".ofac-dd.is-open").forEach(function (d) { if (d !== except && d._close) d._close(); }); }
+  document.addEventListener("mousedown", function (e) { if (!e.target.closest || !e.target.closest(".ofac-dd")) closeAll(null); });
+
+  // ---------- panel ----------
+  var S = { data: null, loaded: false, loading: false, dirty: {}, widgets: {}, phoneWidget: null, saving: false, root: null };
+
+  function field(labelText, control, opt) {
+    opt = opt || {};
+    var f = el("div", "ofac-field" + (opt.cls ? " " + opt.cls : ""));
+    var l = el("label", "ofac-label"); l.textContent = labelText;
+    if (opt.locked) { var lk = el("span", "ofac-lock"); lk.innerHTML = ICON.lock; lk.title = opt.lockTitle || "Read only"; l.append(lk); }
+    f.append(l, control);
+    if (opt.help) f.append(el("small", "ofac-help", opt.help));
+    var err = el("small", "ofac-err"); err.hidden = true; err.setAttribute("role", "alert"); f.append(err);
+    f._err = err; return f;
+  }
+  function setErr(f, msg) { if (!f || !f._err) return; f._err.hidden = !msg; f._err.textContent = msg || ""; f.classList.toggle("has-error", !!msg); }
+  function roText(text, mono) { var d = el("div", "ofac-ro" + (mono ? " is-mono" : ""), text || "—"); return d; }
+
+  function build(data) {
+    var root = S.root; root.textContent = ""; S.dirty = {}; S.widgets = {};
+    var ws = data.workspace, u = data.user, canEdit = !!data.can_edit;
+
+    // Header
+    var head = el("div", "ofac-head");
+    var av = el("div", "ofac-avatar", initials(ws.name)); av.setAttribute("aria-hidden", "true");
+    var ht = el("div", "ofac-head-t");
+    var h2 = el("h2", "", ws.name || "Your workspace"); h2.id = "ofac-title";
+    var sub = el("p", "ofac-sub", u.email || "");
+    var pills = el("div", "ofac-pills");
+    var role = el("span", "ofac-pill is-role", pretty(data.role || "member")); pills.append(role);
+    if (ws.country) { var cp = el("span", "ofac-pill"); var fl = el("span", "fi fi-" + ws.country.toLowerCase()); cp.append(fl, document.createTextNode(" " + countryName(ws.country))); pills.append(cp); }
+    var cur = el("span", "ofac-pill", ws.currency); pills.append(cur);
+    ht.append(h2, sub, pills); head.append(av, ht);
+    var since = el("div", "ofac-since"); since.append(el("span", "", "Workspace created"), el("strong", "", fmtDate(ws.created_at)));
+    head.append(since);
+    root.append(head);
+
+    if (!canEdit) { var note = el("div", "ofac-note"); note.innerHTML = ICON.lock; note.append(el("span", "", "Only the workspace owner can change business details. You can still update your own name.")); root.append(note); }
+
+    var grid = el("div", "ofac-grid");
+
+    // Business card
+    var biz = el("section", "ofac-card"); biz.append(el("h3", "", "Business"));
+    var bizGrid = el("div", "ofac-fields");
+    var nameIn = el("input", "ofac-input"); nameIn.type = "text"; nameIn.maxLength = 80; nameIn.value = ws.name; nameIn.autocomplete = "organization"; nameIn.disabled = !canEdit;
+    var fName = field("Business name", nameIn);
+    nameIn.addEventListener("input", function () { mark("name", nameIn.value.trim() !== ws.name); setErr(fName, ""); });
+
+    var typeOpts = [{ value: "", label: "Not specified" }].concat((data.options.business_types || []).map(function (v) { return { value: v, label: pretty(v) }; }));
+    var ddType = dropdown({ options: typeOpts, value: ws.business_type || "", placeholder: "Choose business type", onChange: function (v) { mark("business_type", v !== (ws.business_type || "")); } });
+    ddType.disable(!canEdit); S.widgets.type = ddType;
+    var fType = field("Business type", ddType.el);
+
+    var cData = (window.intlTelInput && window.intlTelInput.getCountryData) ? window.intlTelInput.getCountryData() : [];
+    var cOpts = cData.map(function (c) { return { value: c.iso2.toUpperCase(), label: c.name, flag: c.iso2 }; }).sort(function (a, b) { return a.label.localeCompare(b.label); });
+    if (ws.country && !cOpts.some(function (o) { return o.value === ws.country; })) cOpts.push({ value: ws.country, label: countryName(ws.country), flag: ws.country });
+    var ddCountry = dropdown({ options: cOpts, value: ws.country, search: true, searchPlaceholder: "Search countries…", placeholder: "Select country", onChange: function (v) { mark("country", v !== ws.country); } });
+    ddCountry.disable(!canEdit); S.widgets.country = ddCountry;
+    var fCountry = field("Business country", ddCountry.el);
+
+    var phIn = el("input", "ofac-input"); phIn.type = "tel"; phIn.autocomplete = "tel"; phIn.disabled = !canEdit; phIn.setAttribute("inputmode", "tel");
+    var fPhone = field("Business phone", phIn, { cls: "ofac-phone", help: "Used for your account. Includes country code and is checked for the selected country." });
+
+    // currency (read only)
+    var curBox = el("div", "ofac-cur");
+    var sym = el("span", "ofac-cur-sym", currencySymbol(ws.currency));
+    var ct = el("div", "ofac-cur-t"); ct.append(el("strong", "", ws.currency), el("span", "", currencyName(ws.currency)));
+    var lk = el("span", "ofac-cur-lock"); lk.innerHTML = ICON.lock;
+    curBox.append(sym, ct, lk);
+    var fCur = field("Business currency", curBox, { locked: true, lockTitle: "Fixed for this workspace", help: "Used for orders, invoices and analytics. It is fixed so existing figures never change meaning." });
+
+    bizGrid.append(fName, fType, fCountry, fPhone, fCur); biz.append(bizGrid);
+
+    // Profile + workspace
+    var side = el("div", "ofac-side");
+    var me = el("section", "ofac-card"); me.append(el("h3", "", "Your profile"));
+    var meFields = el("div", "ofac-fields is-one");
+    var fnIn = el("input", "ofac-input"); fnIn.type = "text"; fnIn.maxLength = 80; fnIn.value = u.full_name || ""; fnIn.autocomplete = "name";
+    var fFull = field("Full name", fnIn);
+    fnIn.addEventListener("input", function () { mark("full_name", fnIn.value.trim() !== (u.full_name || "")); setErr(fFull, ""); });
+    var fMail = field("Email", roText(u.email), { locked: true, lockTitle: "Sign-in email" });
+    var fRole = field("Role", roText(pretty(data.role)), { locked: true });
+    meFields.append(fFull, fMail, fRole); me.append(meFields);
+
+    var info = el("section", "ofac-card"); info.append(el("h3", "", "Workspace"));
+    var rows = el("div", "ofac-rows");
+    function row(k, v, copy) { var r = el("div", "ofac-row"); r.append(el("span", "", k)); var val = el("strong", copy ? "is-mono" : "", v); r.append(val);
+      if (copy) { var b = el("button", "ofac-copy"); b.type = "button"; b.title = "Copy"; b.setAttribute("aria-label", "Copy " + k); b.innerHTML = ICON.copy; b.addEventListener("click", function () { try { navigator.clipboard.writeText(v); toast(k + " copied."); } catch (_) {} }); r.append(b); } return r; }
+    rows.append(row("Team members", String(data.members || 1)), row("Created", fmtDate(ws.created_at)), row("Last updated", fmtDate(ws.updated_at || ws.created_at)), row("Workspace ID", ws.id.slice(0, 8) + "…" + ws.id.slice(-4), true));
+    rows.lastChild.querySelector("strong").title = ws.id; rows.lastChild.querySelector(".ofac-copy").onclick = function () { try { navigator.clipboard.writeText(ws.id); toast("Workspace ID copied."); } catch (_) {} };
+    info.append(rows);
+    side.append(me, info);
+    grid.append(biz, side); root.append(grid);
+
+    // Save bar
+    var bar = el("div", "ofac-bar"); bar.hidden = true;
+    var msg = el("span", "ofac-bar-msg", "You have unsaved changes");
+    var disc = el("button", "btn ofac-discard", "Discard"); disc.type = "button";
+    var save = el("button", "btn primary ofac-save", "Save changes"); save.type = "button";
+    bar.append(msg, disc, save); root.append(bar);
+
+    function mark(k, isDirty) { if (isDirty) S.dirty[k] = true; else delete S.dirty[k]; bar.hidden = !Object.keys(S.dirty).length; }
+    S.mark = mark;
+    disc.addEventListener("click", function () { build(S.data); });
+
+    // phone widget
+    var pw = null, utilsReady = false;
+    if (window.intlTelInput) {
+      try {
+        pw = window.intlTelInput(phIn, { initialCountry: (ws.phone ? undefined : (ws.country || "us").toLowerCase()), separateDialCode: true, nationalMode: true, countrySearch: true, loadUtils: function () { return import("https://cdn.jsdelivr.net/npm/intl-tel-input@25/build/js/utils.js"); } });
+        S.phoneWidget = pw;
+        if (pw.promise) pw.promise.then(function () { utilsReady = true; }).catch(function () {});
+        if (ws.phone) pw.setNumber(ws.phone);
+      } catch (_) { pw = null; }
+    } else { phIn.value = ws.phone || ""; }
+    function currentPhone() {
+      if (!pw) return phIn.value.trim();
+      var n = pw.getNumber() || "";
+      if (n) return n;
+      // Formatting data unavailable (offline CDN): build the number from the chosen country code.
+      var raw = phIn.value.replace(/\D/g, ""), cd = pw.getSelectedCountryData && pw.getSelectedCountryData();
+      if (!raw || !cd || !cd.dialCode) return "";
+      return "+" + cd.dialCode + raw.replace(/^0+/, "");
+    }
+    function checkPhone(show) {
+      var val = currentPhone(); var raw = phIn.value.trim();
+      if (!raw) { if (show) setErr(fPhone, "Enter a phone number."); return !raw ? false : true; }
+      var bad = "";
+      if (pw && utilsReady && !pw.isValidNumber()) { var cd = pw.getSelectedCountryData() || {}; bad = "Enter a valid " + (cd.name || "") + " phone number."; }
+      else if (!window.ofPhoneLooksReal(val || raw)) bad = "That phone number doesn't look real.";
+      else if (!/^\+\d{8,15}$/.test(val || "")) bad = "Enter the number with its country code.";
+      if (show) setErr(fPhone, bad); return !bad;
+    }
+    phIn.addEventListener("input", function () { setErr(fPhone, ""); mark("phone", currentPhone() !== (ws.phone || "")); });
+    phIn.addEventListener("countrychange", function () { setErr(fPhone, ""); mark("phone", currentPhone() !== (ws.phone || "")); });
+    phIn.addEventListener("blur", function () { if (phIn.value.trim()) checkPhone(true); });
+
+    save.addEventListener("click", async function () {
+      if (S.saving) return;
+      var body = {}, bad = false;
+      if (S.dirty.full_name) { var n = fnIn.value.trim(); if (n.length < 2) { setErr(fFull, "Enter your full name."); bad = true; } else body.full_name = n; }
+      if (canEdit) {
+        if (S.dirty.name) { var bn = nameIn.value.trim(); if (bn.length < 2) { setErr(fName, "Business name must be at least 2 characters."); bad = true; } else body.name = bn; }
+        if (S.dirty.business_type) body.business_type = ddType.get();
+        if (S.dirty.country) { if (!ddCountry.get()) { setErr(fCountry, "Choose a country."); bad = true; } else body.country = ddCountry.get(); }
+        if (S.dirty.phone) { if (!checkPhone(true)) bad = true; else body.phone = currentPhone(); }
+      }
+      if (bad) { var first = root.querySelector(".has-error input"); if (first) first.focus(); return; }
+      if (!Object.keys(body).length) { bar.hidden = true; return; }
+      S.saving = true; save.disabled = true; disc.disabled = true; save.textContent = "Saving…";
+      try {
+        await api("/api/account", { method: "PUT", body: body });
+        toast("Account details saved.");
+        S.loaded = false; await load(true);
+        try { var pe = document.getElementById("profile-email"); void pe; } catch (_) {}
+      } catch (e) {
+        var fe = e.fieldErrors || {};
+        if (fe.name) setErr(fName, fe.name); if (fe.phone) setErr(fPhone, fe.phone); if (fe.country) setErr(fCountry, fe.country); if (fe.full_name) setErr(fFull, fe.full_name);
+        toast(e.message || "Could not save your changes.");
+      }
+      S.saving = false; save.disabled = false; disc.disabled = false; save.textContent = "Save changes";
+    });
+  }
+
+  function skeleton() {
+    S.root.textContent = "";
+    var s = el("div", "ofac-skel"); s.append(el("i"), el("i"), el("i")); S.root.append(s);
+  }
+
+  async function load(force) {
+    if (!S.root || S.loading || (S.loaded && !force)) return;
+    S.loading = true; if (!S.data) skeleton();
+    try {
+      var d = await api("/api/account");
+      S.data = d; S.loaded = true; build(d);
+    } catch (e) {
+      S.root.textContent = "";
+      var er = el("div", "ofac-loaderr"); er.append(el("strong", "", "Couldn't load account details"), el("span", "", e.message || "Please try again."));
+      var rb = el("button", "btn", "Try again"); rb.type = "button"; rb.addEventListener("click", function () { S.loaded = false; load(true); }); er.append(rb); S.root.append(er);
+    }
+    S.loading = false;
+  }
+
+  function mount() {
+    var v = document.getElementById("view-settings"); if (!v || document.getElementById("of-account-panel")) return;
+    var heading = v.querySelector(".page-heading"); if (!heading) return;
+    var p = el("div", "panel ofac"); p.id = "of-account-panel"; p.setAttribute("aria-labelledby", "ofac-title");
+    S.root = p; heading.after(p);
+    if (v.classList.contains("active")) load();
+    if (window.MutationObserver) new MutationObserver(function () { if (v.classList.contains("active")) load(); }).observe(v, { attributes: true, attributeFilter: ["class"] });
+    // Sign-out / account switch: forget cached data.
+    try { window.supabaseClient.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT" || ev === "USER_UPDATED") { S.data = null; S.loaded = false; } }); } catch (_) {}
+  }
+  mount();
+  window.ofAccountReload = function () { S.loaded = false; return load(true); };
 })();
 </script>
 <style id="orderflow-landing">
