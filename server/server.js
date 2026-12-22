@@ -1289,6 +1289,9 @@ async function loadUserWorkspace(userId) {
     return { workspace: null, error: "workspace_lookup_failed" };
   }
 
+  workspaceData.currency =
+    String(workspaceData.currency || "").replace(/['"\s]/g, "").toUpperCase() || "USD";
+
   return {
     workspace: {
       ...workspaceData,
@@ -2960,7 +2963,8 @@ if (isConversationOrder) {
     
 
 const supportedCurrencies = [
-  "PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"
+  "PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD", "INR", "SAR",
+  "BDT", "SGD", "MYR", "CNY", "NGN", "ZAR", "NZD"
 ];
 
 const orderCurrency =
@@ -3171,7 +3175,8 @@ app.put("/api/orders/:id", authenticateUser, async (req, res) => {
 } = req.body || {};
 
 const supportedCurrencies = [
-  "PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"
+  "PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD", "INR", "SAR",
+  "BDT", "SGD", "MYR", "CNY", "NGN", "ZAR", "NZD"
 ];
 
 const orderCurrency =
@@ -5007,6 +5012,227 @@ async function requireWorkspace(req, res) {
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Account details (workspace + profile)
+// ---------------------------------------------------------------------------
+const ACCOUNT_CURRENCIES = [
+  "USD", "GBP", "EUR", "PKR", "INR", "CAD", "AUD", "AED", "SAR",
+  "BDT", "SGD", "MYR", "CNY", "NGN", "ZAR", "NZD"
+];
+const ACCOUNT_BUSINESS_TYPES = ["online_store", "retail", "wholesale", "services", "other"];
+
+// Calling code + allowed national-number lengths for common countries.
+// Countries not listed fall back to generic E.164 rules (7-14 national digits).
+const PHONE_RULES = {
+  US: ["1", 10, 10], CA: ["1", 10, 10], GB: ["44", 9, 10], IE: ["353", 7, 9],
+  PK: ["92", 9, 10], IN: ["91", 10, 10], BD: ["880", 8, 10], LK: ["94", 9, 9],
+  NP: ["977", 8, 10], AE: ["971", 8, 9], SA: ["966", 8, 9], QA: ["974", 7, 8],
+  KW: ["965", 8, 8], BH: ["973", 8, 8], OM: ["968", 8, 8], TR: ["90", 10, 10],
+  EG: ["20", 9, 10], NG: ["234", 8, 10], ZA: ["27", 9, 9], KE: ["254", 9, 9],
+  GH: ["233", 9, 9], AU: ["61", 9, 9], NZ: ["64", 8, 10], SG: ["65", 8, 8],
+  MY: ["60", 8, 10], ID: ["62", 8, 12], PH: ["63", 9, 10], TH: ["66", 8, 9],
+  VN: ["84", 9, 10], CN: ["86", 10, 11], JP: ["81", 9, 10], KR: ["82", 8, 10],
+  HK: ["852", 8, 8], DE: ["49", 7, 12], FR: ["33", 9, 9], ES: ["34", 9, 9],
+  IT: ["39", 6, 11], NL: ["31", 9, 9], BE: ["32", 8, 9], PT: ["351", 9, 9],
+  CH: ["41", 9, 9], AT: ["43", 7, 13], SE: ["46", 7, 10], NO: ["47", 8, 8],
+  DK: ["45", 8, 8], FI: ["358", 5, 11], PL: ["48", 9, 9], RU: ["7", 10, 10],
+  UA: ["380", 9, 9], BR: ["55", 10, 11], MX: ["52", 10, 10], AR: ["54", 10, 11],
+  CO: ["57", 8, 10], CL: ["56", 9, 9], PE: ["51", 8, 9]
+};
+
+function validateAccountPhone(raw, countryIso) {
+  const input = String(raw == null ? "" : raw).trim();
+  if (!input) return { ok: false, error: "Enter a phone number." };
+  if (input.length > 24) return { ok: false, error: "Phone number is too long." };
+  if (!/^\+?[0-9\s().-]+$/.test(input)) {
+    return { ok: false, error: "Phone number can only contain digits, spaces and + ( ) - ." };
+  }
+  if (!input.startsWith("+")) {
+    return { ok: false, error: "Include the country code, e.g. +<country code> <number>." };
+  }
+  const digits = input.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) {
+    return { ok: false, error: "Phone number must be 8 to 15 digits including the country code." };
+  }
+  // Match calling code from the rule table.
+  let match = null;
+  for (const [iso, rule] of Object.entries(PHONE_RULES)) {
+    const [code, min, max] = rule;
+    if (digits.startsWith(code)) {
+      const national = digits.length - code.length;
+      if (!match || code.length > match.code.length) match = { iso, code, min, max, national };
+    }
+  }
+  const wanted = countryIso && PHONE_RULES[String(countryIso).toUpperCase()];
+  let national = digits;
+  if (match) {
+    // Prefer the rule that actually fits the length when several share a code (e.g. US/CA, RU).
+    const candidates = Object.entries(PHONE_RULES).filter(([, r]) => digits.startsWith(r[0]));
+    const fitting = candidates.filter(([, r]) => {
+      const n = digits.length - r[0].length;
+      return n >= r[1] && n <= r[2];
+    });
+    if (!fitting.length) {
+      return { ok: false, error: "This number doesn't have a valid length for its country code." };
+    }
+    national = digits.slice(fitting[0][1][0].length);
+    if (wanted && digits.startsWith(wanted[0])) {
+      const n = digits.length - wanted[0].length;
+      if (n < wanted[1] || n > wanted[2]) {
+        return { ok: false, error: "This number doesn't have a valid length for the selected country." };
+      }
+    }
+  } else if (digits.length < 9) {
+    return { ok: false, error: "That doesn't look like a valid international number." };
+  }
+  if (/^0/.test(national) && match && match.code !== "39") {
+    return { ok: false, error: "Remove the leading 0 from the local number." };
+  }
+  // Fantasy numbers: one repeated digit, long runs, simple sequences.
+  if (/^(\d)\1+$/.test(national) || /(\d)\1{5,}/.test(national)) {
+    return { ok: false, error: "That phone number doesn't look real." };
+  }
+  let run = 1, dir = 0;
+  for (let i = 1; i < national.length; i++) {
+    const diff = Number(national[i]) - Number(national[i - 1]);
+    if ((diff === 1 || diff === -1) && (dir === 0 || dir === diff)) { run++; dir = diff; }
+    else { run = (diff === 1 || diff === -1) ? 2 : 1; dir = (diff === 1 || diff === -1) ? diff : 0; }
+    if (run >= 9) return { ok: false, error: "That phone number doesn't look real." };
+  }
+  return { ok: true, value: "+" + digits };
+}
+
+function normaliseCurrencyValue(value) {
+  const c = String(value == null ? "" : value).replace(/['"\s]/g, "").toUpperCase();
+  return /^[A-Z]{3}$/.test(c) ? c : "";
+}
+
+function cleanAccountText(value, max) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+app.get("/api/account", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  try {
+    const [wsRes, profRes, memRes] = await Promise.all([
+      supabase.from("workspaces")
+        .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id")
+        .eq("id", workspace.id).single(),
+      supabase.from("user_profiles").select("full_name, phone, created_at").eq("id", req.user.id).maybeSingle(),
+      supabase.from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", workspace.id)
+    ]);
+    if (wsRes.error || !wsRes.data) throw (wsRes.error || new Error("Workspace not found."));
+    const ws = wsRes.data;
+    const currency = normaliseCurrencyValue(ws.currency) || "USD";
+    if (ws.currency !== currency) {
+      // Repair legacy values such as the quoted column default.
+      await supabase.from("workspaces").update({ currency }).eq("id", ws.id);
+      WORKSPACE_CACHE.delete(req.user.id);
+    }
+    const prof = (profRes && profRes.data) || {};
+    return res.json({
+      success: true,
+      role: workspace.role || "member",
+      can_edit: workspace.role === "owner",
+      workspace: {
+        id: ws.id,
+        name: ws.name || "",
+        country: String(ws.country || "").toUpperCase(),
+        currency,
+        business_type: ws.business_type || "",
+        phone: ws.phone || "",
+        created_at: ws.created_at,
+        updated_at: ws.updated_at
+      },
+      user: {
+        email: req.user.email || "",
+        full_name: prof.full_name || "",
+        created_at: prof.created_at || req.user.created_at || null
+      },
+      members: memRes && memRes.count || 1,
+      options: { currencies: ACCOUNT_CURRENCIES, business_types: ACCOUNT_BUSINESS_TYPES }
+    });
+  } catch (error) {
+    console.error("Account load failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not load account details." });
+  }
+});
+
+app.put("/api/account", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  const body = req.body || {};
+  const isOwner = workspace.role === "owner";
+  const wsUpdate = {};
+  const profUpdate = {};
+  const fieldErrors = {};
+
+  if (body.full_name !== undefined) {
+    const n = cleanAccountText(body.full_name, 80);
+    if (n.length < 2) fieldErrors.full_name = "Enter your full name.";
+    else profUpdate.full_name = n;
+  }
+
+  const wantsWorkspaceChange = ["name", "country", "business_type", "phone"].some(k => body[k] !== undefined);
+  if (wantsWorkspaceChange && !isOwner) {
+    return res.status(403).json({ success: false, error: "Only the workspace owner can change business details." });
+  }
+
+  if (body.name !== undefined) {
+    const n = cleanAccountText(body.name, 80);
+    if (n.length < 2) fieldErrors.name = "Business name must be at least 2 characters.";
+    else wsUpdate.name = n;
+  }
+  if (body.country !== undefined) {
+    const c = String(body.country || "").trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(c)) fieldErrors.country = "Choose a valid country.";
+    else wsUpdate.country = c;
+  }
+  if (body.business_type !== undefined) {
+    const t = String(body.business_type || "").trim();
+    if (t && !ACCOUNT_BUSINESS_TYPES.includes(t)) fieldErrors.business_type = "Choose a valid business type.";
+    else wsUpdate.business_type = t || null;
+  }
+  if (body.phone !== undefined) {
+    const countryForPhone = wsUpdate.country || null;
+    const p = validateAccountPhone(body.phone, null);
+    if (!p.ok) fieldErrors.phone = p.error; else wsUpdate.phone = p.value;
+    void countryForPhone;
+  }
+
+  if (Object.keys(fieldErrors).length) {
+    return res.status(400).json({ success: false, error: Object.values(fieldErrors)[0], fieldErrors });
+  }
+  if (!Object.keys(wsUpdate).length && !Object.keys(profUpdate).length) {
+    return res.status(400).json({ success: false, error: "Nothing to update." });
+  }
+
+  try {
+    const now = new Date().toISOString();
+    if (Object.keys(wsUpdate).length) {
+      const { error } = await supabase.from("workspaces")
+        .update({ ...wsUpdate, updated_at: now }).eq("id", workspace.id);
+      if (error) throw error;
+    }
+    if (Object.keys(profUpdate).length || wsUpdate.phone) {
+      const row = { id: req.user.id, ...profUpdate, updated_at: now };
+      if (wsUpdate.phone) row.phone = wsUpdate.phone;
+      const { error } = await supabase.from("user_profiles").upsert(row, { onConflict: "id" });
+      if (error) throw error;
+    }
+    WORKSPACE_CACHE.delete(req.user.id);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Account update failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not save your changes. Please try again." });
+  }
+});
 
 // GET provider connection status for the signed-in workspace.
 app.get("/api/integrations/connections", authenticateUser, async (req, res) => {
