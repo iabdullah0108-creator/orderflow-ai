@@ -12250,6 +12250,11 @@ async function changeOrderStatus(order, newStatus) {
 
       closeOrderDialog();
       await Promise.all([renderOrders(), renderInvoices()]);
+      try {
+        const cu = result.customer_update && result.customer_update.mode;
+        if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
+        else if (cu === "auto") notify("Order updated. The customer is being notified.");
+      } catch (_) {}
     } catch (error) {
       console.error("Could not update order status:", error);
       confirmButton.disabled = false;
@@ -25246,7 +25251,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     var row = p.querySelector(".ofa-row:not(.ofo-row)");
     if (!row) {
       row = document.createElement("div"); row.className = "ofa-row";
-      row.innerHTML = '<div class="ofa-text"><strong>Auto-reply FAQs</strong><span>Automatically answer simple, low-risk questions that your Business Knowledge answers word for word. Orders, refunds, complaints and anything unclear always wait for you.</span><ul><li>Needs 90%+ AI confidence and a matching line in Business Knowledge</li><li>Paused while a thread needs review or has an open approval case</li><li>Max 3 automatic messages per 10 minutes, never the same reply twice in a row</li></ul></div><button type="button" class="ofa-switch" role="switch" aria-checked="false" aria-label="Auto-reply FAQs"><i></i></button>';
+      row.innerHTML = '<div class="ofa-text"><strong>Auto-reply FAQs</strong><span>Automatically answer simple, low-risk questions that your Business Knowledge clearly answers. Customers can word the question any way they like, in any language. Orders, refunds, complaints and anything unclear always wait for you.</span><ul><li>Needs 90%+ AI confidence and an answer that comes straight from your Business Knowledge</li><li>Paused while a thread needs review or has an open approval case</li><li>Max 3 automatic messages per 10 minutes, never the same reply twice in a row</li></ul></div><button type="button" class="ofa-switch" role="switch" aria-checked="false" aria-label="Auto-reply FAQs"><i></i></button>';
       var anchor = modeRow ? modeRow.nextSibling : null;
       if (modeRow && modeRow.parentNode) modeRow.parentNode.insertBefore(row, anchor); else p.appendChild(row);
       row.querySelector(".ofa-switch").addEventListener("click", toggle);
@@ -25262,7 +25267,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     syncNote();
   }
 
-  var CONFIRM_FAQ = { title: "Turn on Auto-reply FAQs?", text: "OrderFlow AI will send replies by itself, but only for simple, low-risk questions that your Business Knowledge answers word for word.", bullets: ["Orders, refunds, complaints and unclear messages still wait for your approval", "Needs 90%+ AI confidence before anything is sent", "You can switch it off at any time"] };
+  var CONFIRM_FAQ = { title: "Turn on Auto-reply FAQs?", text: "OrderFlow AI will send replies by itself, but only for simple, low-risk questions that your Business Knowledge clearly answers, however the customer words them.", bullets: ["Orders, refunds, complaints and unclear messages still wait for your approval", "Needs 90%+ AI confidence before anything is sent", "You can switch it off at any time"] };
   var CONFIRM_ORDER = { title: "Turn on automatic order capture?", text: "When a customer wants to order, OrderFlow AI will ask for any missing details, send them a summary to confirm, then create the order and invoice and message the invoice back.", bullets: ["Nothing is placed until the customer clearly confirms the summary, in any wording or language", "Prices and products must match your Business Knowledge. Anything else goes to you", "Refunds, cancellations and complaints always wait for you", "Uses AI tasks and counts toward your monthly order limit"] };
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -26026,6 +26031,56 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-skin="aurora"] .ofac-avatar, :root[data-skin="aurora"] .ofh-av-lg { background: conic-gradient(from 210deg, #7c5cff, #2fb8ff, #5ef0d0, #ff7ad9, #7c5cff); box-shadow: 0 0 28px rgba(110,120,255,.6); color: #05061a; }
 :root[data-skin="aurora"] .ofac-head { background: radial-gradient(120% 160% at 0% 0%, rgba(124,92,255,.3), transparent 60%), radial-gradient(100% 140% at 100% 0%, rgba(47,184,255,.2), transparent 60%); }
 @media (prefers-reduced-motion: reduce) { :root[data-skin="aurora"] .app::before, :root[data-skin="aurora"] .nav button.active, :root[data-skin="aurora"] body .brand-icon::before { animation: none; } }
+/* Round 22: order-update setting, theme-aware buttons, mobile fixes */
+.ofu-row { align-items: center; }
+.ofu-desc { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); color: var(--muted); font-size: 13px; line-height: 1.45; }
+.ofu-seg { display: inline-flex; flex: 0 0 auto; padding: 4px; gap: 2px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); }
+.ofu-opt { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
+.ofu-opt:hover:not(:disabled):not(.on) { color: var(--text); }
+.ofu-opt.on { background: var(--accent); color: var(--on-accent, #fff); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent); }
+.ofu-opt:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 560px) { .ofu-seg { align-self: stretch; } .ofu-opt { flex: 1; padding: 9px 6px; } }
+:root[data-theme="mono"] .ofu-opt.on { background: #0b0b0b; color: #fff; box-shadow: none; }
+:root[data-theme="mint"] .ofu-opt.on { background: #0e1511; color: #7ee6b4; box-shadow: none; }
+:root[data-theme="forest"] .ofu-opt.on { background: #14503a; color: #fff; }
+
+/* Approval and action buttons: rounded everywhere except Light and Dark */
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-skin="aurora"]) button.btn-approve,
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-skin="aurora"]) .of-approve { border-radius: 999px !important; }
+
+/* Forest and Mint: neutral secondary buttons, a clearly different solid Approve */
+:root:is([data-theme="forest"],[data-theme="mint"]) .btn-soft { background: var(--surface) !important; border: 1px solid var(--border) !important; color: var(--text) !important; }
+:root:is([data-theme="forest"],[data-theme="mint"]) .btn-soft:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 45%, var(--border)) !important; background: var(--surface2) !important; }
+:root[data-theme="forest"] button.btn-approve, :root[data-theme="forest"] .of-approve { background: #1f9d62 !important; color: #fff !important; border: 1px solid #1f9d62 !important; box-shadow: 0 6px 16px -8px rgba(31,157,98,.8) !important; }
+:root[data-theme="forest"] button.btn-approve:hover:not(:disabled), :root[data-theme="forest"] .of-approve:hover:not(:disabled) { background: #178a54 !important; border-color: #178a54 !important; color: #fff !important; }
+:root[data-theme="mint"] .btn-primary { background: #0e1511 !important; border-color: #0e1511 !important; color: #7ee6b4 !important; }
+:root[data-theme="mint"] .btn-primary:hover:not(:disabled) { background: #1b2b22 !important; border-color: #1b2b22 !important; color: #a1efb0 !important; }
+:root[data-theme="mint"] button.btn-approve, :root[data-theme="mint"] .of-approve { background: #22c47a !important; color: #052414 !important; border: 1px solid #22c47a !important; box-shadow: 0 6px 16px -8px rgba(34,196,122,.8) !important; }
+:root[data-theme="mint"] button.btn-approve:hover:not(:disabled), :root[data-theme="mint"] .of-approve:hover:not(:disabled) { background: #19b36c !important; border-color: #19b36c !important; color: #052414 !important; }
+
+/* Profile menu: theme name chip */
+.ofh-theme-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); animation: ofhPop .28s ease-out both; }
+.ofh-theme-chip i { width: 20px; height: 20px; border-radius: 50%; background: var(--sw-bg); border: 2px solid var(--sw-fg); box-shadow: 0 0 0 1px var(--border); }
+@keyframes ofhPop { from { opacity: 0; transform: translateY(3px) scale(.94); } to { opacity: 1; transform: none; } }
+.ofh-theme-d { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--muted); margin-top: -2px; }
+.ofh-theme-n { text-align: right; }
+
+/* Mono: the Manage / Hide settings chip must read as a button */
+:root[data-theme="mono"] .of-m-chip.manage { background: #0b0b0b; color: #fff !important; border: 1px solid #0b0b0b; font-weight: 700; box-shadow: 0 6px 14px -8px rgba(0,0,0,.6); }
+:root[data-theme="mono"] #view-inbox.of-ch-open .of-m-chip.manage { background: #fff; color: #0b0b0b !important; border-color: #0b0b0b; box-shadow: none; }
+
+@media (max-width: 760px) {
+  /* Aurora: the details sheet must sit above its backdrop (the app wrapper made its own stacking layer) */
+  :root[data-skin="aurora"] .app { z-index: auto; }
+  /* a little more scroll room so the AI assistant button never hides the last lines */
+  .main { padding-bottom: 168px !important; }
+  /* AI provider header: icon + title on one line, status below */
+  .ai-provider-hero { display: grid !important; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; }
+  .ai-provider-heading { min-width: 0; }
+  .ai-provider-heading h2 { font-size: 19px; line-height: 1.2; word-break: normal; overflow-wrap: anywhere; }
+  .ai-provider-heading p { font-size: 13.5px; margin: 4px 0 0; }
+  .ai-provider-status { grid-column: 1 / -1; justify-self: start; }
+}
 </style>
 <script id="of-r19-js">
 /* Round 19: Account details panel (Settings) + shared phone checks */
@@ -26363,6 +26418,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     ["light", "Light", "#ffffff", "#2b59e8"], ["dark", "Dark", "#161a24", "#7b9cff"], ["forest", "Forest", "#0f2c1e", "#7fd9a2"],
     ["mint", "Mint", "#f3f5f2", "#a1efb0"], ["mono", "Mono", "#0a0a0a", "#ffffff"], ["aurora", "Aurora", "linear-gradient(135deg,#7c5cff,#2fb8ff 55%,#5ef0d0)", "#ffffff"]
   ];
+  var DESC = { light: "Clean and bright", dark: "Easy on the eyes at night", forest: "Calm, natural greens", mint: "Fresh, minimal and crisp", mono: "Pure black and white", aurora: "Glowing, modern and alive" };
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   function initials(name, email) {
     var p = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -26402,7 +26458,13 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     function markTheme() {
       var cur = d.getAttribute("data-skin") || d.getAttribute("data-theme") || "light";
       Array.prototype.forEach.call(row.children, function (b) { var on = b.dataset.t === cur; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
-      var f = THEMES.filter(function (x) { return x[0] === cur; })[0]; if (f) nm.textContent = f[1];
+      var f = THEMES.filter(function (x) { return x[0] === cur; })[0];
+      if (f) {
+        nm.textContent = ""; var chip = el("span", "ofh-theme-chip"); chip.style.setProperty("--sw-bg", f[2]); chip.style.setProperty("--sw-fg", f[3]);
+        chip.append(el("i"), el("span", "", f[1])); nm.appendChild(chip);
+        var dd = document.getElementById("ofh-theme-d"); if (!dd) { dd = el("span", "ofh-theme-d"); dd.id = "ofh-theme-d"; nm.parentNode.appendChild(dd); }
+        dd.textContent = DESC[cur] || "";
+      }
     }
     markTheme(); new MutationObserver(markTheme).observe(d, { attributes: true, attributeFilter: ["data-theme", "data-skin"] });
 
@@ -26445,6 +26507,86 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     try { window.supabaseClient.auth.getUser().then(function (r) { var em = r && r.data && r.data.user && r.data.user.email; if (em && !window.ofAccountData) { document.getElementById("ofh-av").textContent = initials("", em); document.getElementById("ofh-av-lg").textContent = initials("", em); document.getElementById("ofh-who-n").textContent = em.split("@")[0]; } }); } catch (_) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+
+/* Round 22: "Order updates to customers" setting */
+(function () {
+  "use strict";
+  var MODES = [
+    ["off", "Off", "Customers are not messaged when an order changes."],
+    ["ask", "Ask me first", "When you complete or cancel an order, a message for the customer is drafted in Smart Inbox for you to review and send."],
+    ["auto", "Automatic", "The customer is messaged straight away when you complete or cancel an order. If sending fails, it is saved as a draft instead."]
+  ];
+  var state = { mode: "ask", canEdit: true, loaded: false, busy: false };
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function toast(m) { try { if (typeof notify === "function") notify(m); } catch (_) {} }
+  async function api(path, opts) {
+    var sess = await window.supabaseClient.auth.getSession();
+    var t = sess && sess.data && sess.data.session && sess.data.session.access_token;
+    if (!t) throw new Error("Please sign in again.");
+    var o = opts || {};
+    var r = await fetch(path, { method: o.method || "GET", headers: Object.assign({ Authorization: "Bearer " + t }, o.body ? { "Content-Type": "application/json" } : {}), body: o.body ? JSON.stringify(o.body) : undefined });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || "Request failed");
+    return d;
+  }
+  function confirmAuto() {
+    return new Promise(function (resolve) {
+      var m = document.createElement("div"); m.className = "ofa-modal";
+      m.innerHTML = '<div class="ofa-card" role="dialog" aria-modal="true" aria-labelledby="ofu-t"><div class="ofa-badge">\u2726</div><h3 id="ofu-t">Send order updates automatically?</h3><p>When you complete or cancel an order from a chat, OrderFlow AI will message the customer by itself, in their language, using only the order details and your Business Knowledge.</p><ul><li>It never promises refunds, discounts or delivery dates you have not written down</li><li>Each update is sent once per order</li><li>If a message cannot be sent it is saved as a draft for you</li></ul><div class="ofa-actions"><button type="button" class="ofa-no">Not now</button><button type="button" class="ofa-go">Turn on</button></div></div>';
+      function done(v) { document.removeEventListener("keydown", key, true); m.remove(); resolve(v); }
+      function key(e) { if (e.key === "Escape") { e.preventDefault(); done(false); } }
+      m.addEventListener("mousedown", function (e) { if (e.target === m) done(false); });
+      m.querySelector(".ofa-no").addEventListener("click", function () { done(false); });
+      m.querySelector(".ofa-go").addEventListener("click", function () { done(true); });
+      document.addEventListener("keydown", key, true); document.body.appendChild(m); m.querySelector(".ofa-go").focus();
+    });
+  }
+  function panel() {
+    var v = document.getElementById("view-settings"); if (!v) return null;
+    return Array.prototype.find.call(v.querySelectorAll(".panel"), function (p) { var h = p.querySelector("h2"); return h && /automation mode/i.test(h.textContent); }) || null;
+  }
+  function paint(row) {
+    Array.prototype.forEach.call(row.querySelectorAll(".ofu-opt"), function (b) {
+      var on = b.dataset.m === state.mode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); b.disabled = !state.canEdit || state.busy;
+    });
+    var d = MODES.filter(function (m) { return m[0] === state.mode; })[0];
+    var dd = row.querySelector(".ofu-desc"), dt = d ? d[2] : ""; if (dd.textContent !== dt) dd.textContent = dt;
+    row.classList.toggle("is-busy", state.busy); row.classList.toggle("ro", !state.canEdit);
+  }
+  async function choose(m) {
+    if (state.busy || !state.canEdit || m === state.mode) return;
+    if (m === "auto" && !(await confirmAuto())) return;
+    var prev = state.mode; state.mode = m; state.busy = true; ensure();
+    try {
+      var r = await api("/api/automation-settings", { method: "PUT", body: { order_update_mode: m } });
+      state.mode = r.order_update_mode || m;
+      toast(state.mode === "off" ? "Customers will not be messaged about order changes." : state.mode === "ask" ? "Order updates will be drafted for your approval." : "Order updates will be sent to customers automatically.");
+    } catch (e) { state.mode = prev; toast(e.message || "Could not save the setting."); }
+    state.busy = false; ensure();
+  }
+  function ensure() {
+    var p = panel(); if (!p) return;
+    var anchor = p.querySelector(".ofo-row"); if (!anchor) return;
+    var row = p.querySelector(".ofu-row");
+    if (!row) {
+      row = document.createElement("div"); row.className = "ofa-row ofu-row";
+      row.innerHTML = '<div class="ofa-text"><strong>Order updates to customers</strong><span>Tell customers when their order is completed or cancelled. Messages are written by the AI in the customer\u2019s own language from the order details and your Business Knowledge.</span><div class="ofu-desc"></div></div><div class="ofu-seg" role="radiogroup" aria-label="Order updates to customers">' +
+        MODES.map(function (m) { return '<button type="button" class="ofu-opt" role="radio" data-m="' + m[0] + '">' + esc(m[1]) + '</button>'; }).join("") + '</div>';
+      anchor.parentNode.insertBefore(row, anchor.nextSibling);
+      Array.prototype.forEach.call(row.querySelectorAll(".ofu-opt"), function (b) { b.addEventListener("click", function () { choose(b.dataset.m); }); });
+    }
+    paint(row);
+  }
+  async function load() {
+    try { var r = await api("/api/automation-settings"); state.mode = r.order_update_mode || "ask"; state.canEdit = r.can_edit !== false; state.loaded = true; } catch (_) {}
+    ensure();
+  }
+  var v = document.getElementById("view-settings");
+  if (v && window.MutationObserver) {
+    new MutationObserver(function () { if (v.classList.contains("active")) { ensure(); if (!state.loaded) load(); } }).observe(v, { attributes: true, attributeFilter: ["class"] });
+  }
+  setInterval(function () { if (v && v.classList.contains("active")) ensure(); }, 1500);
 })();
 </script>
 <style id="orderflow-landing">
