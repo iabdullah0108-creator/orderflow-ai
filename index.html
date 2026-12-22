@@ -9639,6 +9639,15 @@ button.btn-approve {
     <option value="AED">AED — UAE Dirham</option>
     <option value="CAD">CAD — Canadian Dollar</option>
     <option value="AUD">AUD — Australian Dollar</option>
+    <option value="INR">INR — Indian Rupee</option>
+    <option value="SAR">SAR — Saudi Riyal</option>
+    <option value="BDT">BDT — Bangladeshi Taka</option>
+    <option value="SGD">SGD — Singapore Dollar</option>
+    <option value="MYR">MYR — Malaysian Ringgit</option>
+    <option value="CNY">CNY — Chinese Yuan</option>
+    <option value="NGN">NGN — Nigerian Naira</option>
+    <option value="ZAR">ZAR — South African Rand</option>
+    <option value="NZD">NZD — New Zealand Dollar</option>
   </select>
 
   <div>
@@ -9798,6 +9807,15 @@ button.btn-approve {
     <option value="AED">AED — UAE Dirham</option>
     <option value="CAD">CAD — Canadian Dollar</option>
     <option value="AUD">AUD — Australian Dollar</option>
+    <option value="INR">INR — Indian Rupee</option>
+    <option value="SAR">SAR — Saudi Riyal</option>
+    <option value="BDT">BDT — Bangladeshi Taka</option>
+    <option value="SGD">SGD — Singapore Dollar</option>
+    <option value="MYR">MYR — Malaysian Ringgit</option>
+    <option value="CNY">CNY — Chinese Yuan</option>
+    <option value="NGN">NGN — Nigerian Naira</option>
+    <option value="ZAR">ZAR — South African Rand</option>
+    <option value="NZD">NZD — New Zealand Dollar</option>
   </select>
 </div>
 
@@ -14374,7 +14392,7 @@ $("draft-btn").addEventListener("click", async () => {
 
 
 
-function renderOrderReviewForm(draft, selectedCurrency = "PKR") {
+function renderOrderReviewForm(draft, selectedCurrency = window.ofWsCurrency || "PKR") {
   const form = $("extracted-order-form");
   form.replaceChildren();
 
@@ -14955,8 +14973,8 @@ $("add-order-btn").addEventListener("click", async () => {
 
 
   $("order-item-list").replaceChildren();
-$("new-order-total").textContent = "PKR 0.00";
-  $("new-order-currency").value = "PKR";
+$("new-order-total").textContent = (window.ofWsCurrency || "PKR") + " 0.00";
+  $("new-order-currency").value = window.ofWsCurrency || "PKR";
 addOrderItemRow();
 
 
@@ -15399,8 +15417,8 @@ const response = await fetch("/api/orders", {
     closeCreateOrderModal();
     $("create-order-form").reset();
     $("order-item-list").replaceChildren();
-    $("new-order-total").textContent = "PKR 0.00";
-     $("new-order-currency").value = "PKR";
+    $("new-order-total").textContent = (window.ofWsCurrency || "PKR") + " 0.00";
+     $("new-order-currency").value = window.ofWsCurrency || "PKR";
 
     await Promise.all([renderOrders(), renderInvoices()]);
 
@@ -22454,12 +22472,13 @@ window.ofChooseWhatsAppMode = function () {
       return all;
     })();
     const statuses = ["pending", "in_review", "approved", "rejected"];
-    const [o, c, sub, conns, chs, ...ap] = await Promise.allSettled([
+    const [o, c, sub, conns, chs, , ...ap] = await Promise.allSettled([
       orders,
       api("/api/inbox/conversations?limit=100"),
       api("/api/subscription"),
       api("/api/integrations/connections"),
       api(`/api/inbox/channel-stats?start=${statStart()}&prev_start=${statPrev()}`),
+      api("/api/account").then(a => { S.wsCurrency = a && a.workspace && a.workspace.currency || S.wsCurrency; }).catch(() => {}),
       ...statuses.map(s => api(`/api/approvals?status=${s}&limit=100`))
     ]);
     if (o.status === "fulfilled") S.orders = o.value;
@@ -22483,19 +22502,23 @@ window.ofChooseWhatsAppMode = function () {
     const bucket = t => t >= start && t < end ? Math.floor((t - start) / (step * DAY)) : -1;
     const orders = S.orders.map(o => ({ o, t: +new Date(o.created_at), total: Number(o.total) || 0, status: normStatus(o.status), cur: o.currency || "PKR" })).filter(x => !isNaN(x.t));
     const cnt = {}; orders.forEach(x => cnt[x.cur] = (cnt[x.cur] || 0) + 1);
-    const cur = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || "PKR";
+    const cur = S.wsCurrency || Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || "PKR";
+    let otherCur = 0;
     const mk = () => Array.from({ length: nb }, (_, i) => ({ i, t: start + i * step * DAY, orders: 0, revenue: 0, convs: 0 }));
     const b = mk();
     const cr = { orders: 0, revenue: 0, pendingRev: 0, completed: 0, value: 0, valueN: 0 }, pr = { orders: 0, revenue: 0 };
     const byStatus = { pending: 0, completed: 0, review: 0, cancelled: 0 };
     orders.forEach(x => {
+      const same = x.cur === cur;
       if (x.t >= start && x.t < end) {
         cr.orders++; byStatus[x.status]++;
-        const i = bucket(x.t); if (i >= 0) { b[i].orders++; if (x.status === "completed") b[i].revenue += x.total; }
-        if (x.status === "completed") { cr.revenue += x.total; cr.completed++; }
-        if (x.status === "pending" || x.status === "review") cr.pendingRev += x.total;
-        if (x.status !== "cancelled") { cr.value += x.total; cr.valueN++; }
-      } else if (x.t >= prevStart && x.t < start) { pr.orders++; if (x.status === "completed") pr.revenue += x.total; }
+        if (!same) otherCur++;
+        const i = bucket(x.t); if (i >= 0) { b[i].orders++; if (same && x.status === "completed") b[i].revenue += x.total; }
+        if (same && x.status === "completed") { cr.revenue += x.total; }
+        if (x.status === "completed") cr.completed++;
+        if (same && (x.status === "pending" || x.status === "review")) cr.pendingRev += x.total;
+        if (x.status !== "cancelled") { if (same) cr.value += x.total; if (same) cr.valueN++; }
+      } else if (x.t >= prevStart && x.t < start) { pr.orders++; if (same && x.status === "completed") pr.revenue += x.total; }
     });
     const convs = S.convs.map(c => ({ c, t: +new Date(c.last_message_at || c.created_at || 0), ch: chanKey(c.channel) }));
     let cConv = 0, pConv = 0;
@@ -22503,7 +22526,7 @@ window.ofChooseWhatsAppMode = function () {
     const channels = {}; convs.forEach(x => channels[x.ch] = (channels[x.ch] || 0) + 1);
     const unread = S.convs.filter(c => Number(c.unread_count || 0) > 0 && c.status !== "resolved").length;
     const resolved = S.convs.filter(c => c.status === "resolved").length;
-    return { nb, step, start, buckets: b, cur, cr, pr, byStatus, cConv, pConv, channels, unread, resolved, totalConv: S.convs.length, aov: cr.valueN ? cr.value / cr.valueN : 0 };
+    return { nb, step, start, buckets: b, cur, otherCur, cr, pr, byStatus, cConv, pConv, channels, unread, resolved, totalConv: S.convs.length, aov: cr.valueN ? cr.value / cr.valueN : 0 };
   }
 
   /* ---------- tiny visuals ---------- */
@@ -22700,7 +22723,7 @@ window.ofChooseWhatsAppMode = function () {
     k.append(
       kpi("Orders", "orders", String(d.cr.orders), delta(d.cr.orders, d.pr.orders, "vs " + L), d.buckets.map(b => b.orders), "var(--accent)"),
       kpi("Revenue", "trend", money(d.cr.revenue, d.cur), delta(d.cr.revenue, d.pr.revenue, "vs " + L), d.buckets.map(b => b.revenue), "var(--ok)"),
-      kpi("Average order value", "invoices", d.aov ? money(d.aov, d.cur) : "—", txt("Excludes cancelled orders"), null),
+      kpi("Average order value", "invoices", d.aov ? money(d.aov, d.cur) : "—", txt(d.otherCur ? `Excludes cancelled · ${d.otherCur} order${d.otherCur === 1 ? "" : "s"} in other currencies not included` : "Excludes cancelled orders"), null),
       kpi("New conversations", "inbox", String(newConv), delta(newConv, prevConv, "vs " + L), d.buckets.map(b => b.convs), "var(--violet)"),
       kpi("Resolved", "checks", resolvedPct + "%", txt(`${resolvedAll} of ${totalConvAll} conversations`), null),
       kpi("AI replies · this period", "sparkles", Number(usage.ai_replies || 0).toLocaleString(), txt(!plan ? "Subscription data unavailable" : unl ? "Unlimited on your plan" : `${Math.max((plan.monthly_ai_replies || 0) - (usage.ai_replies || 0), 0).toLocaleString()} left on your plan`), null)
@@ -25833,6 +25856,14 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 #auth-screen .choices__list--dropdown .choices__list { max-height: 240px; }
 #auth-screen .choices__list--dropdown { z-index: 30; }
 #auth-screen .choices__list--dropdown .choices__item--choice[data-value=""], #auth-screen .choices__list--dropdown .choices__placeholder { display: none !important; }
+
+.ofac-modal { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: 18px; background: rgba(8,10,20,.55); backdrop-filter: blur(3px); }
+.ofac-modal-c { width: min(440px, 100%); padding: 24px; border-radius: 18px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 30px 70px rgba(0,0,0,.4); animation: ofacUp .18s ease-out both; }
+.ofac-modal-c h3 { margin: 0 0 10px; font-size: 18px; } .ofac-modal-c p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ofac-modal-w { padding: 10px 12px; border-radius: 10px; background: var(--orange-soft); color: var(--orange) !important; }
+.ofac-modal-r { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.ofx-note { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); }
+.ofac-modal .btn.primary, .ofac-bar .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); } :root[data-theme="mono"] .ofac-modal .btn.primary, :root[data-theme="mono"] .ofac-bar .btn.primary { background:#0b0b0b; border-color:#0b0b0b; } :root[data-theme="mint"] .ofac-modal .btn.primary, :root[data-theme="mint"] .ofac-bar .btn.primary { background:#0e1511; color:#7ee6b4; border-color:#0e1511; }
 </style>
 <script id="of-r19-js">
 /* Round 19: Account details panel (Settings) + shared phone checks */
@@ -25953,6 +25984,22 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   function setErr(f, msg) { if (!f || !f._err) return; f._err.hidden = !msg; f._err.textContent = msg || ""; f.classList.toggle("has-error", !!msg); }
   function roText(text, mono) { var d = el("div", "ofac-ro" + (mono ? " is-mono" : ""), text || "—"); return d; }
 
+  function confirmCurrency(from, to) {
+    return new Promise(function (resolve) {
+      var m = el("div", "ofac-modal"); m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+      var c = el("div", "ofac-modal-c");
+      c.append(el("h3", "", "Change currency to " + to + "?"));
+      c.append(el("p", "", "New orders and invoices will use " + to + " from now on. Everything created before this keeps " + from + " and is not converted."));
+      c.append(el("p", "ofac-modal-w", "Analytics totals only add up orders in the current currency, so older orders in " + from + " are left out of money totals."));
+      var row = el("div", "ofac-modal-r"); var no = el("button", "btn", "Keep " + from); no.type = "button"; var go = el("button", "btn primary", "Change to " + to); go.type = "button"; row.append(no, go); c.append(row); m.append(c);
+      function done(v) { document.removeEventListener("keydown", key, true); m.remove(); resolve(v); }
+      function key(e) { if (e.key === "Escape") { e.stopPropagation(); done(false); } }
+      no.addEventListener("click", function () { done(false); }); go.addEventListener("click", function () { done(true); });
+      m.addEventListener("mousedown", function (e) { if (e.target === m) done(false); });
+      document.addEventListener("keydown", key, true); document.body.appendChild(m); go.focus();
+    });
+  }
+
   function build(data) {
     var root = S.root; root.textContent = ""; S.dirty = {}; S.widgets = {};
     var ws = data.workspace, u = data.user, canEdit = !!data.can_edit;
@@ -25998,13 +26045,11 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     var phIn = el("input", "ofac-input"); phIn.type = "tel"; phIn.autocomplete = "tel"; phIn.disabled = !canEdit; phIn.setAttribute("inputmode", "tel");
     var fPhone = field("Business phone", phIn, { cls: "ofac-phone", help: "Used for your account. Includes country code and is checked for the selected country." });
 
-    // currency (read only)
-    var curBox = el("div", "ofac-cur");
-    var sym = el("span", "ofac-cur-sym", currencySymbol(ws.currency));
-    var ct = el("div", "ofac-cur-t"); ct.append(el("strong", "", ws.currency), el("span", "", currencyName(ws.currency)));
-    var lk = el("span", "ofac-cur-lock"); lk.innerHTML = ICON.lock;
-    curBox.append(sym, ct, lk);
-    var fCur = field("Business currency", curBox, { locked: true, lockTitle: "Fixed for this workspace", help: "Used for orders, invoices and analytics. It is fixed so existing figures never change meaning." });
+    // currency: owner can change it; existing orders and invoices keep their own currency
+    var curOpts = (data.options.currencies || []).map(function (c) { return { value: c, label: c + " \u2014 " + currencyName(c), hint: currencySymbol(c) }; });
+    var ddCur = dropdown({ options: curOpts, value: ws.currency, search: true, searchPlaceholder: "Search currencies\u2026", placeholder: "Select currency", onChange: function (v) { mark("currency", v !== ws.currency); } });
+    ddCur.disable(!canEdit); S.widgets.currency = ddCur;
+    var fCur = field("Business currency", ddCur.el, { help: "Used for new orders and invoices. Existing records keep the currency they were created in." });
 
     bizGrid.append(fName, fType, fCountry, fPhone, fCur); biz.append(bizGrid);
 
@@ -26079,6 +26124,12 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
       if (canEdit) {
         if (S.dirty.name) { var bn = nameIn.value.trim(); if (bn.length < 2) { setErr(fName, "Business name must be at least 2 characters."); bad = true; } else body.name = bn; }
         if (S.dirty.business_type) body.business_type = ddType.get();
+        if (S.dirty.currency) {
+          var nc = ddCur.get();
+          var okc = await confirmCurrency(ws.currency, nc);
+          if (!okc) { ddCur.set(ws.currency); S.mark("currency", false); delete body.currency; if (!Object.keys(body).length) return; }
+          else body.currency = nc;
+        }
         if (S.dirty.country) { if (!ddCountry.get()) { setErr(fCountry, "Choose a country."); bad = true; } else body.country = ddCountry.get(); }
         if (S.dirty.phone) { if (!checkPhone(true)) bad = true; else body.phone = currentPhone(); }
       }
@@ -26088,7 +26139,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
       try {
         await api("/api/account", { method: "PUT", body: body });
         toast("Account details saved.");
-        S.loaded = false; await load(true);
+        S.loaded = false; await load(true); try { window.ofSetWorkspaceCurrency && window.ofSetWorkspaceCurrency(body.currency); } catch (_) {}
         try { var pe = document.getElementById("profile-email"); void pe; } catch (_) {}
       } catch (e) {
         var fe = e.fieldErrors || {};
@@ -26109,7 +26160,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     S.loading = true; if (!S.data) skeleton();
     try {
       var d = await api("/api/account");
-      S.data = d; S.loaded = true; build(d);
+      S.data = d; S.loaded = true; applyWsCurrency(d.workspace && d.workspace.currency); build(d);
     } catch (e) {
       S.root.textContent = "";
       var er = el("div", "ofac-loaderr"); er.append(el("strong", "", "Couldn't load account details"), el("span", "", e.message || "Please try again."));
@@ -26128,6 +26179,15 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
     // Sign-out / account switch: forget cached data.
     try { window.supabaseClient.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT" || ev === "USER_UPDATED") { S.data = null; S.loaded = false; } }); } catch (_) {}
   }
+  function applyWsCurrency(c) {
+    c = String(c || "").toUpperCase(); if (!/^[A-Z]{3}$/.test(c)) return;
+    window.ofWsCurrency = c;
+    ["order-currency", "new-order-currency"].forEach(function (id) { var s = document.getElementById(id); if (s && Array.prototype.some.call(s.options, function (o) { return o.value === c; })) s.value = c; });
+    var t = document.getElementById("new-order-total"); if (t && /^[A-Z]{3} 0\.00$/.test(t.textContent)) t.textContent = c + " 0.00";
+  }
+  window.ofSetWorkspaceCurrency = applyWsCurrency;
+  async function initCurrency() { try { var d = await api("/api/account"); applyWsCurrency(d.workspace && d.workspace.currency); } catch (_) {} }
+  try { window.supabaseClient.auth.getSession().then(function (r) { if (r && r.data && r.data.session) initCurrency(); }); window.supabaseClient.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_IN") initCurrency(); }); } catch (_) {}
   mount();
   window.ofAccountReload = function () { S.loaded = false; return load(true); };
 })();
