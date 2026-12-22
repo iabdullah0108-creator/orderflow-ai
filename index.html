@@ -25339,20 +25339,20 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="forest"] .app { background: var(--bg); }
 
 /* sidebar */
-@media (min-width: 761px) { :root[data-theme="forest"] .sidebar { background: var(--surface); border-right: 0; margin: 14px 0 14px 14px; height: calc(100vh - 28px); border-radius: 30px; box-shadow: var(--shadow); } }
-:root[data-theme="forest"] .brand { background: radial-gradient(120% 140% at 0% 0%, #17402a 0%, #0b2016 70%); border-radius: 22px; padding: 12px 14px; margin: 0 2px 6px; gap: 12px; position: relative; overflow: hidden; }
-:root[data-theme="forest"] .brand::after { content: ""; position: absolute; right: -24px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(166,239,189,.28), transparent 70%); }
-:root[data-theme="forest"] .brand-name { color: var(--cream); font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
-:root[data-theme="forest"] .brand-name .bn-flow { color: var(--mint-2); }
-:root[data-theme="forest"] .brand-sub { color: rgba(242,234,211,.6); }
-:root[data-theme="forest"] .nav button { border-radius: 16px; padding: 11px 14px; color: #3f5247; font-weight: 500; }
+@media (min-width: 761px) { :root[data-theme="forest"] .sidebar { background: var(--surface); border-right: 1px solid var(--border); } }
+:root[data-theme="forest"] .brand { background: none; border-radius: 0; box-shadow: none; }
+:root[data-theme="forest"] .brand::after { display: none; }
+:root[data-theme="forest"] .brand-name { color: var(--text); }
+:root[data-theme="forest"] .brand-name .bn-flow { color: #2f9d68; }
+:root[data-theme="forest"] .brand-sub { color: var(--muted); }
+:root[data-theme="forest"] .nav button { color: #3f5247; font-weight: 500; }
 :root[data-theme="forest"] .nav button:hover { background: var(--surface2); color: var(--text); }
-:root[data-theme="forest"] .nav button.active { background: var(--forest-ink); color: #fff; font-weight: 600; box-shadow: 0 10px 22px -12px rgba(11,32,22,.7); }
-:root[data-theme="forest"] .nav button.active::before { display: none; }
+:root[data-theme="forest"] .nav button.active { background: #e3f1e8; color: #14503a; font-weight: 600; box-shadow: none; }
+:root[data-theme="forest"] .nav button.active::before { background: #2f9d68; }
 :root[data-theme="forest"] .nav-count { background: var(--mint); color: var(--forest-ink); border-radius: 99px; padding: 1px 7px; margin-left: auto; }
 :root[data-theme="forest"] .nav button.active .nav-count { background: var(--mint); color: var(--forest-ink); }
 :root[data-theme="forest"] .nav-label { color: #8a998f; }
-:root[data-theme="forest"] .plan-card { background: linear-gradient(160deg, #e6f4ea, #f4f7ee); border: 0; border-radius: 22px; }
+:root[data-theme="forest"] .plan-card { background: linear-gradient(160deg, #e6f4ea, #f4f7ee); border: 1px solid var(--border); }
 :root[data-theme="forest"] .pill.green { background: var(--mint); color: var(--forest-ink); }
 
 /* topbar & surfaces */
@@ -25402,8 +25402,8 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ofth-opt.on .ofth-check { display: grid; }
 @media (max-width: 760px) { .ofth-menu { position: fixed; left: 14px; right: 14px; top: 70px; width: auto; } }
 @media (min-width: 761px) {
-  :root[data-theme="forest"] .brand { flex: 0 0 auto; min-height: 74px; padding: 14px 16px; margin: 4px 2px 12px; align-items: center; }
-  :root[data-theme="forest"] .brand-icon { width: 44px; height: 44px; flex: 0 0 44px; filter: drop-shadow(0 0 10px rgba(166,239,189,.35)); }
+  :root[data-theme="forest"] .brand { flex: 0 0 auto; }
+  :root[data-theme="forest"] .brand-icon { flex: 0 0 auto; }
   :root[data-theme="forest"] .brand-name { line-height: 1.15; }
 }
 /* ===== Mint theme (4th theme): clean, airy, near-black pills + mint accents ===== */
@@ -25584,6 +25584,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 /* Light and Dark logos follow their accent colours (blue) */
 :root:not([data-theme="forest"]):not([data-theme="mint"]):not([data-theme="mono"]) { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
 :root[data-theme="dark"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f4f7ff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23b4c7ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%237b9cff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236f93ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f4f7ff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23b4c7ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%237b9cff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236f93ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
+:root[data-theme="forest"] body .brand-icon { background-image: var(--of-logo-top) !important; }
 
 /* ===== Aurora theme (6th): modern AI, glass + living aurora glow (dark base + skin) ===== */
 :root[data-skin="aurora"] {
