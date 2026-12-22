@@ -14221,7 +14221,7 @@ if (channelLogo) {
       }
 
       if (a.status === "pending") {
-        const start = make("button", "btn btn-soft", "Start review");
+        const start = make("button", "btn btn-soft btn-start", "Start review");
         start.type = "button";
         start.addEventListener("click", () => review("in_review", start));
         actions.append(start);
@@ -26051,12 +26051,8 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 /* Forest and Mint: neutral secondary buttons, a clearly different solid Approve */
 :root:is([data-theme="forest"],[data-theme="mint"]) .btn-soft { background: var(--surface) !important; border: 1px solid var(--border) !important; color: var(--text) !important; }
 :root:is([data-theme="forest"],[data-theme="mint"]) .btn-soft:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 45%, var(--border)) !important; background: var(--surface2) !important; }
-:root[data-theme="forest"] button.btn-approve, :root[data-theme="forest"] .of-approve { background: #1f9d62 !important; color: #fff !important; border: 1px solid #1f9d62 !important; box-shadow: 0 6px 16px -8px rgba(31,157,98,.8) !important; }
-:root[data-theme="forest"] button.btn-approve:hover:not(:disabled), :root[data-theme="forest"] .of-approve:hover:not(:disabled) { background: #178a54 !important; border-color: #178a54 !important; color: #fff !important; }
 :root[data-theme="mint"] .btn-primary { background: #0e1511 !important; border-color: #0e1511 !important; color: #7ee6b4 !important; }
 :root[data-theme="mint"] .btn-primary:hover:not(:disabled) { background: #1b2b22 !important; border-color: #1b2b22 !important; color: #a1efb0 !important; }
-:root[data-theme="mint"] button.btn-approve, :root[data-theme="mint"] .of-approve { background: #22c47a !important; color: #052414 !important; border: 1px solid #22c47a !important; box-shadow: 0 6px 16px -8px rgba(34,196,122,.8) !important; }
-:root[data-theme="mint"] button.btn-approve:hover:not(:disabled), :root[data-theme="mint"] .of-approve:hover:not(:disabled) { background: #19b36c !important; border-color: #19b36c !important; color: #052414 !important; }
 
 /* Profile menu: theme name chip */
 .ofh-theme-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); animation: ofhPop .28s ease-out both; }
@@ -26081,6 +26077,17 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   .ai-provider-heading p { font-size: 13.5px; margin: 4px 0 0; }
   .ai-provider-status { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* Start review: themed primary action; Approve stays soft green like Reject stays soft red */
+:root[data-theme="forest"] .approval-actions button.btn-start.btn-soft { background: #14412c !important; border: 1px solid #14412c !important; color: #d9f5e5 !important; }
+:root[data-theme="forest"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background: #1d5a3d !important; border-color: #1d5a3d !important; color: #fff !important; }
+:root[data-theme="mint"] .approval-actions button.btn-start.btn-soft { background: #0e1511 !important; border: 1px solid #0e1511 !important; color: #7ee6b4 !important; }
+:root[data-theme="mint"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background: #1b2b22 !important; border-color: #1b2b22 !important; color: #a1efb0 !important; }
+/* Approve (decision + chat): soft green, hover deepens the tint — never a hard fill */
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"]) button.btn-approve,
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"]) .of-approve { background: color-mix(in srgb, #22c47a 13%, var(--surface)) !important; color: #137a4a !important; border: 1px solid color-mix(in srgb, #22c47a 42%, transparent) !important; box-shadow: none !important; }
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"]) button.btn-approve:hover:not(:disabled),
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"]) .of-approve:hover:not(:disabled) { background: color-mix(in srgb, #22c47a 26%, var(--surface)) !important; color: #0c6a3c !important; border-color: color-mix(in srgb, #22c47a 70%, transparent) !important; box-shadow: 0 6px 16px -10px rgba(34,196,122,.9) !important; transform: none; }
 </style>
 <script id="of-r19-js">
 /* Round 19: Account details panel (Settings) + shared phone checks */
