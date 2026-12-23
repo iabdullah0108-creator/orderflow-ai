@@ -12309,79 +12309,81 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 @media (max-width:1100px) { .top-actions .theme-toggle { width:42px; padding:0; } .top-actions .theme-toggle::after { display:none; } }
 
 #view-subscriptions .of-sub-ic svg, .subscription-info-icon svg, .subscription-usage-symbol svg, .subscription-action-icon svg, .subscription-plan-icon svg, .subscription-orbit-inner span svg { stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-.subscription-hero { position:relative; overflow:hidden; display:grid !important; grid-template-columns:minmax(0,1fr) 260px; gap:24px; padding:32px !important; border-radius:20px !important; border:1px solid var(--border) !important; background:radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%), var(--surface) !important; box-shadow:0 1px 2px rgba(10,15,40,.05), 0 24px 48px -32px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
-.subscription-plan-label { display:inline-flex !important; align-items:center; gap:8px; padding:5px 12px 5px 6px; border-radius:999px; background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); font-size:11px !important; font-weight:800; letter-spacing:.12em; }
-.subscription-plan-icon { width:22px !important; height:22px !important; padding:4px; border-radius:50% !important; background:var(--accent) !important; color:#fff !important; display:inline-grid; place-items:center; box-sizing:border-box; font-size:0 !important; }
-.subscription-plan-icon svg { width:100%; height:100%; }
-.subscription-plan-title h2 { font-size:clamp(30px,4vw,44px) !important; letter-spacing:-.035em; line-height:1.05; }
-.subscription-status { display:inline-flex; align-items:center; gap:6px; border-radius:999px !important; font-weight:700; }
-.subscription-status::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
-.subscription-price strong { font-size:34px !important; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-.subscription-hero .btn { border-radius:12px; }
-.subscription-hero-side { display:grid; place-items:center; align-content:center; gap:14px; }
-.subscription-orbit { position:relative; width:150px !important; height:150px !important; border-radius:50% !important; background:conic-gradient(from 0deg, var(--accent), color-mix(in srgb, var(--accent) 10%, transparent) 60%, var(--accent)) !important; display:grid; place-items:center; padding:0 !important; border:0 !important; box-shadow:none !important; animation:ofSubSpin 14s linear infinite; }
-.subscription-orbit::after { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--surface); }
-.subscription-orbit-inner { position:relative; z-index:1; width:100px !important; height:100px !important; border-radius:50% !important; display:grid; place-items:center; background:color-mix(in srgb, var(--accent) 12%, var(--surface)) !important; color:var(--accent) !important; animation:ofSubSpin 14s linear infinite reverse; box-shadow:none !important; }
-.subscription-orbit-inner span { width:44px; height:44px; display:grid; place-items:center; font-size:0 !important; }
-.subscription-orbit-inner span svg { width:100%; height:100%; stroke-width:1.6; }
-.subscription-side-caption { text-align:center; }
-@keyframes ofSubSpin { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion:reduce) { .subscription-orbit, .subscription-orbit-inner { animation:none; } }
-.subscription-section-heading { align-items:flex-end; }
-.subscription-section-heading h2 { font-size:19px !important; letter-spacing:-.02em; display:flex; align-items:center; gap:10px; }
-.subscription-section-heading h2::before { content:""; width:4px; height:18px; border-radius:4px; background:var(--accent); }
-.subscription-period-badge { display:inline-flex; align-items:center; border-radius:999px !important; background:var(--surface2) !important; border:1px solid var(--border); color:var(--muted); font-weight:600; }
-.subscription-billing-grid { grid-template-columns:repeat(4, minmax(0,1fr)) !important; gap:14px !important; }
-.subscription-info-card { border-radius:16px !important; border:1px solid var(--border) !important; background:var(--surface) !important; padding:18px !important; display:flex; flex-direction:column; gap:4px; transition:transform .2s, border-color .2s, box-shadow .2s; }
-.subscription-info-card:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border)) !important; box-shadow:0 14px 30px -22px color-mix(in srgb, var(--accent) 60%, transparent); }
-.subscription-info-icon { width:40px !important; height:40px !important; border-radius:12px !important; display:grid; place-items:center; font-size:0 !important; margin-bottom:10px; background:color-mix(in srgb, var(--accent) 11%, var(--surface)) !important; color:var(--accent) !important; }
-.subscription-info-icon svg { width:20px; height:20px; }
-.subscription-info-card > span { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
-.subscription-info-card > strong { font-size:18px !important; letter-spacing:-.02em; }
-.subscription-usage-grid { grid-template-columns:repeat(3, minmax(0,1fr)) !important; gap:14px !important; }
-.subscription-usage-card { border-radius:16px !important; border:1px solid var(--border) !important; background:var(--surface) !important; padding:20px !important; transition:transform .2s, box-shadow .2s; }
-.subscription-usage-card:hover { transform:translateY(-2px); box-shadow:0 14px 30px -22px color-mix(in srgb, var(--accent) 60%, transparent); }
-.subscription-usage-top { align-items:center; gap:10px; }
-.subscription-usage-top > span:first-child { font-weight:700; }
-.subscription-usage-symbol { width:34px; height:34px; border-radius:10px; display:grid !important; place-items:center; font-size:0 !important; background:color-mix(in srgb, var(--accent) 11%, var(--surface)); color:var(--accent); }
-.subscription-usage-symbol svg { width:18px; height:18px; }
-.of-su-pct { font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface2); color:var(--muted); font-variant-numeric:tabular-nums; margin-left:auto; font-style:normal; }
-.subscription-progress { height:8px !important; border-radius:999px !important; background:var(--surface2) !important; overflow:hidden; }
-.subscription-progress > div { height:100%; border-radius:999px !important; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #fff)) !important; transition:width .8s cubic-bezier(.2,.8,.2,1); }
-.subscription-usage-card.is-warn .subscription-progress > div { background:linear-gradient(90deg,#f59e0b,#f97316) !important; }
-.subscription-usage-card.is-warn .of-su-pct { background:#fef3c7; color:#92400e; }
-.subscription-usage-card.is-full .subscription-progress > div { background:linear-gradient(90deg,#ef4444,#f43f5e) !important; }
-.subscription-usage-card.is-full .of-su-pct { background:#fee2e2; color:#991b1b; }
-.subscription-history-panel { border-radius:16px !important; overflow:hidden; }
+
+.sx-grid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; align-items:start; margin-top:4px; }
+.sx-main { display:grid; gap:16px; min-width:0; }
+.sx-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 1px 2px rgba(10,15,40,.04); padding:22px; min-width:0; }
+.sx-ic { flex:none; width:36px; height:36px; border-radius:10px; display:inline-grid; place-items:center; background:var(--surface2); color:var(--text); }
+.sx-ic svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.sx-ic-lg { width:44px; height:44px; border-radius:12px; background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); }
+.sx-ic-lg svg { width:22px; height:22px; }
+.sx-plan-top { display:flex; align-items:center; gap:14px; }
+.sx-plan-t { flex:1; min-width:0; }
+.sx-kicker { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.sx-plan-name { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:2px; }
+.sx-plan-name h2 { margin:0; font-size:26px; line-height:1.15; letter-spacing:-.025em; font-weight:650; }
+.sx-price { text-align:right; white-space:nowrap; }
+.sx-price strong { display:block; font-size:26px; letter-spacing:-.025em; font-variant-numeric:tabular-nums; line-height:1.15; }
+.sx-price span { font-size:12.5px; color:var(--muted); }
+.sx-desc { margin:16px 0 0; color:var(--muted); font-size:14px; line-height:1.55; }
+.sx-plan-foot { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); display:flex; gap:10px; }
+.sx-card-h { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px; }
+.sx-card-h h3 { margin:0; font-size:16px; letter-spacing:-.01em; font-weight:650; }
+.sx-card-h p { margin:3px 0 0; font-size:13px; color:var(--muted); }
+.subscription-period-badge { display:inline-flex; align-items:center; border-radius:999px !important; background:var(--surface2) !important; border:1px solid var(--border); color:var(--muted); font-weight:600; font-size:12px; padding:4px 10px; white-space:nowrap; }
+.sx-urow { padding:16px 0; border-top:1px solid var(--border); }
+.sx-urow:first-of-type { margin-top:10px; }
+.sx-urow-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.sx-urow-l { flex:1; font-weight:600; font-size:14px; }
+.sx-urow-top strong { font-size:15px; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+.sx-urow-top strong small { color:var(--muted); font-weight:500; font-size:13px; }
+.sx-bar { height:6px !important; border-radius:999px !important; background:var(--surface2) !important; overflow:hidden; }
+.sx-bar > div { height:100%; border-radius:999px !important; background:var(--accent) !important; transition:width .8s cubic-bezier(.2,.8,.2,1); }
+.sx-urow-bot { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12.5px; color:var(--muted); }
+.of-su-pct { font-style:normal; font-weight:600; font-variant-numeric:tabular-nums; }
+.sx-urow.is-warn .sx-bar > div { background:#f59e0b !important; } .sx-urow.is-warn .of-su-pct { color:#b45309; }
+.sx-urow.is-full .sx-bar > div { background:#ef4444 !important; } .sx-urow.is-full .of-su-pct { color:#b91c1c; }
+.sx-brow { display:flex; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border); }
+.sx-bill .sx-card-h + .sx-brow { margin-top:10px; }
+.sx-brow-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.sx-brow-t > span { font-size:14px; font-weight:600; }
+.sx-brow-t small { font-size:12.5px; color:var(--muted); line-height:1.35; }
+.sx-brow > strong { font-size:14px; text-align:right; max-width:46%; overflow-wrap:anywhere; letter-spacing:-.01em; }
+.subscription-status { display:inline-flex; align-items:center; gap:6px; border-radius:999px !important; font-weight:600; font-size:12px; padding:3px 10px; }
+.subscription-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.subscription-history-panel { border-radius:14px !important; overflow:hidden; }
 .subscription-history-table th { font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
 .subscription-text-btn { border-radius:999px; padding:7px 12px; font-weight:700; color:var(--accent); background:color-mix(in srgb, var(--accent) 9%, transparent); border:0; cursor:pointer; }
+.subscription-section-heading h2 { font-size:18px !important; letter-spacing:-.02em; }
 .subscription-action-icon { display:grid !important; place-items:center; font-size:0 !important; }
-.subscription-action-icon svg { width:20px; height:20px; }
+.subscription-action-icon svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .subscription-action-arrow { font-size:0 !important; display:grid; place-items:center; }
-.subscription-action-arrow svg { width:18px; height:18px; stroke-width:2; transition:transform .2s; }
-.subscription-action-item:hover .subscription-action-arrow svg { transform:translateX(3px); }
-:root[data-theme="mono"] .subscription-hero { background:linear-gradient(180deg,#fff,#f2f2f2) !important; box-shadow:0 1px 2px rgba(0,0,0,.05) !important; border-top:4px solid #0a0a0a !important; }
-:root[data-theme="mono"] .subscription-plan-label, :root[data-theme="mono"] .subscription-info-icon, :root[data-theme="mono"] .subscription-usage-symbol { background:#ececec !important; color:#0a0a0a !important; }
-:root[data-theme="mono"] .subscription-plan-icon, :root[data-theme="mono"] .subscription-section-heading h2::before { background:#0a0a0a !important; }
-:root[data-theme="mono"] .subscription-orbit { background:conic-gradient(#0a0a0a, #d4d4d4 60%, #0a0a0a) !important; }
-:root[data-theme="mono"] .subscription-orbit-inner { color:#0a0a0a !important; background:#ececec !important; }
-:root[data-theme="mono"] .subscription-progress > div { background:#0a0a0a !important; }
-:root[data-theme="mono"] .subscription-info-card, :root[data-theme="mono"] .subscription-usage-card { border-radius:20px !important; }
-:root[data-theme="mint"] .subscription-hero { background:radial-gradient(120% 140% at 100% 0%, rgba(126,230,180,.28), transparent 55%), var(--surface) !important; }
-:root[data-theme="mint"] .subscription-plan-icon, :root[data-theme="mint"] .subscription-section-heading h2::before { background:#0e1511 !important; color:#7ee6b4 !important; }
-:root[data-theme="mint"] .subscription-progress > div { background:linear-gradient(90deg,#0e1511,#2f7a56) !important; }
-:root[data-theme="rose"] .subscription-hero { box-shadow:0 1px 2px rgb(0 0 0/.05) !important; border-radius:12px !important; }
-:root[data-theme="rose"] .subscription-info-card, :root[data-theme="rose"] .subscription-usage-card, :root[data-theme="rose"] .subscription-history-panel { border-radius:12px !important; }
-:root[data-skin="aurora"] .subscription-hero { background:radial-gradient(90% 120% at 100% 0%, rgba(124,92,255,.35), transparent 60%), radial-gradient(70% 100% at 0% 100%, rgba(47,184,255,.18), transparent 60%), rgba(255,255,255,.04) !important; backdrop-filter:blur(14px); }
-:root[data-skin="aurora"] .subscription-orbit { background:conic-gradient(#7c5cff,#2fb8ff,#5ef0d0,#ff5fd2,#7c5cff) !important; }
-:root[data-skin="aurora"] .subscription-orbit::after { background:#12142b; }
-:root[data-skin="aurora"] .subscription-info-card, :root[data-skin="aurora"] .subscription-usage-card { background:rgba(255,255,255,.04) !important; backdrop-filter:blur(10px); }
-:root[data-skin="aurora"] .subscription-progress > div { background:linear-gradient(90deg,#7c5cff,#2fb8ff) !important; }
-:root[data-skin="aurora"] .subscription-section-heading h2::before { background:linear-gradient(#7c5cff,#2fb8ff); }
-@media (max-width:1100px) { .subscription-billing-grid, .subscription-usage-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
-@media (max-width:760px) { .subscription-hero { grid-template-columns:1fr !important; padding:22px !important; } .subscription-hero-side { grid-row:1; display:flex; justify-content:flex-start; gap:14px; } .subscription-orbit { width:64px !important; height:64px !important; } .subscription-orbit::after { inset:4px; } .subscription-orbit-inner { width:48px !important; height:48px !important; } .subscription-orbit-inner span { width:22px; height:22px; } .subscription-side-caption { text-align:left; } .subscription-billing-grid, .subscription-usage-grid { grid-template-columns:1fr !important; } }
-.subscription-hero::before { display:none !important; }
-.subscription-orbit { animation:ofSubSpin 14s linear infinite !important; }
+.subscription-action-arrow svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+:root[data-theme="mono"] .sx-card { border-radius:20px; } :root[data-theme="mono"] .sx-ic-lg { background:#0a0a0a; color:#fff; } :root[data-theme="mono"] .sx-bar > div { background:#0a0a0a !important; } :root[data-theme="mono"] .sx-card, :root[data-theme="mono"] .subscription-history-panel { border-radius:20px !important; }
+:root[data-theme="mint"] .sx-ic-lg { background:#0e1511; color:#7ee6b4; } :root[data-theme="mint"] .sx-bar > div { background:#0e1511 !important; }
+:root[data-theme="rose"] .sx-card, :root[data-theme="rose"] .subscription-history-panel { border-radius:12px !important; }
+:root[data-skin="aurora"] .sx-card { background:rgba(255,255,255,.04); backdrop-filter:blur(12px); }
+:root[data-skin="aurora"] .sx-bar > div { background:linear-gradient(90deg,#7c5cff,#2fb8ff) !important; }
+:root[data-skin="aurora"] .sx-ic-lg { background:linear-gradient(135deg,#7c5cff,#2fb8ff); color:#fff; }
+@media (max-width:1100px) { .sx-grid { grid-template-columns:1fr; } }
+@media (max-width:560px) { .sx-card { padding:18px; } .sx-plan-top { flex-wrap:wrap; } .sx-price { text-align:left; flex-basis:100%; display:flex; align-items:baseline; gap:6px; } .sx-card-h { flex-direction:column; gap:10px; } .sx-brow > strong { max-width:50%; } .sx-plan-foot .btn { width:100%; justify-content:center; } }
+
+/* Rose = Mono buttons */
+:root[data-theme="rose"] .of-approve { background:#efefef !important; color:#000 !important; border:1px solid #999 !important; font-weight:700 !important; border-radius:999px !important; }
+:root[data-theme="rose"] .of-approve:hover:not(:disabled) { background:#cacaca !important; }
+:root[data-theme="rose"] .ai-provider-actions button:not(.ai-provider-primary):not(.ai-provider-danger) { background:#efefef !important; color:#000 !important; border-color:#999 !important; }
+:root[data-theme="rose"] .ai-provider-actions button:not(.ai-provider-primary):not(.ai-provider-danger):hover:not(:disabled) { background:#cacaca !important; border-color:#6d6d6d !important; }
+:root[data-theme="rose"] .approval-actions button.btn-start.btn-soft { background:#efefef !important; color:#0a0a0a !important; border:1px solid rgba(10,10,10,.28) !important; font-weight:600 !important; border-radius:999px !important; }
+:root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background:#cacaca !important; border-color:rgba(10,10,10,.5) !important; transform:translateY(-1px); }
+:root[data-theme="rose"] .of-order-action { background:#efefef !important; border:1px solid #e6e6e6 !important; border-radius:9px !important; }
+:root[data-theme="rose"] .of-order-action.edit { color:#0a0a0a !important; }
+:root[data-theme="rose"] .of-order-action.complete { color:#21834a !important; }
+:root[data-theme="rose"] .of-order-action.cancel { color:#d43c4c !important; }
+:root[data-theme="rose"] .of-order-action:hover { background:#e2e2e2 !important; border-color:#cfcfcf !important; }
+:root[data-theme="rose"] #add-order-btn.btn-primary { background:#0a0a0a !important; border-color:#0a0a0a !important; color:#fff !important; border-radius:999px !important; font-weight:600 !important; box-shadow:0 1px 0 rgba(255,255,255,.18) inset, 0 6px 14px -8px rgba(0,0,0,.5) !important; }
+:root[data-theme="rose"] #add-order-btn.btn-primary:hover:not(:disabled) { background:#262626 !important; border-color:#262626 !important; transform:translateY(-1px); }
+:root[data-theme="rose"] .ai-provider-actions .ai-provider-primary { background:#0a0a0a !important; border-color:#0a0a0a !important; color:#fff !important; }
+:root[data-theme="rose"] .ai-provider-actions .ai-provider-primary:hover:not(:disabled) { background:#262626 !important; }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -13865,148 +13867,55 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
     </button>
   </div>
 
-  <!-- CURRENT PLAN -->
-  <div class="subscription-hero">
-
-    <div class="subscription-hero-main">
-      <div class="subscription-plan-label">
-        <span class="subscription-plan-icon">✧</span>
-        CURRENT PLAN
-      </div>
-
-      <div class="subscription-plan-title">
-        <h2 id="subscription-plan-name">Free</h2>
-        <span class="subscription-status active" id="subscription-status">
-          Active
-        </span>
-      </div>
-
-      <div class="subscription-price">
-        <strong id="subscription-price">$0.00</strong>
-        <span>/ month</span>
-      </div>
-
-      <p class="subscription-description" id="subscription-plan-description">
-        Your current OrderFlow AI subscription.
-      </p>
-
-      <button class="btn btn-primary" id="subscription-change-plan-btn">
-        Explore plans <span>→</span>
-      </button>
-    </div>
-
-    <div class="subscription-hero-side">
-      <div class="subscription-orbit">
-        <div class="subscription-orbit-inner">
-          <span>✧</span>
+  <!-- PLAN + USAGE + BILLING -->
+  <div class="sx-grid">
+    <div class="sx-main">
+      <div class="sx-card sx-plan">
+        <div class="sx-plan-top">
+          <span class="sx-ic sx-ic-lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span>
+          <div class="sx-plan-t">
+            <span class="sx-kicker">Current plan</span>
+            <div class="sx-plan-name"><h2 id="subscription-plan-name">Free</h2>
+              <span class="subscription-status active" id="subscription-status">Active</span></div>
+          </div>
+          <div class="sx-price"><strong id="subscription-price">$0.00</strong><span>/ month</span></div>
+        </div>
+        <p class="sx-desc" id="subscription-plan-description">Your current OrderFlow AI subscription.</p>
+        <div class="sx-plan-foot">
+          <button class="btn btn-primary" id="subscription-change-plan-btn">Explore plans <span>→</span></button>
         </div>
       </div>
-      <div class="subscription-side-caption">
-        <strong>OrderFlow AI</strong>
-        <span>Business operations</span>
+
+      <div class="sx-card sx-usage">
+        <div class="sx-card-h"><div><h3>Plan usage</h3><p>Usage against your monthly allowances.</p></div>
+          <span class="subscription-period-badge" id="usage-period-label">Current billing period</span></div>
+      <div class="sx-urow">
+        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h3"/></svg></span><span class="sx-urow-l">AI messages</span><strong id="usage-messages">0 <small>/ 100</small></strong></div>
+        <div class="sx-bar subscription-progress"><div id="usage-messages-bar" style="width:0%"></div></div>
+        <div class="sx-urow-bot"><span id="usage-messages-caption">100 remaining</span><em class="of-su-pct">0%</em></div>
+      </div>
+      <div class="sx-urow">
+        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sx-urow-l">Orders</span><strong id="usage-orders">0 <small>/ 100</small></strong></div>
+        <div class="sx-bar subscription-progress"><div id="usage-orders-bar" style="width:0%"></div></div>
+        <div class="sx-urow-bot"><span id="usage-orders-caption">100 remaining</span><em class="of-su-pct">0%</em></div>
+      </div>
+      <div class="sx-urow">
+        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="sx-urow-l">Automations</span><strong id="usage-automations">0 <small>/ 1</small></strong></div>
+        <div class="sx-bar subscription-progress"><div id="usage-automations-bar" style="width:0%"></div></div>
+        <div class="sx-urow-bot"><span id="usage-automations-caption">1 remaining</span><em class="of-su-pct">0%</em></div>
+      </div>
       </div>
     </div>
 
-  </div>
-
-  <!-- BILLING INFORMATION -->
-  <div class="subscription-section-heading">
-    <div>
-      <h2>Billing overview</h2>
-      <p>Your current subscription and payment information.</p>
-    </div>
-  </div>
-
-  <div class="subscription-billing-grid">
-
-    <div class="subscription-info-card">
-      <div class="subscription-info-icon">↻</div>
-      <span>Next billing date</span>
-      <strong id="subscription-next-billing">Not scheduled</strong>
-      <small id="subscription-billing-caption">
-        No upcoming payment
-      </small>
-    </div>
-
-    <div class="subscription-info-card">
-      <div class="subscription-info-icon">◷</div>
-      <span>Billing period</span>
-      <strong id="subscription-period">Monthly</strong>
-      <small id="subscription-period-caption">
-        Monthly billing
-      </small>
-    </div>
-
-    <div class="subscription-info-card">
-      <div class="subscription-info-icon">⌛</div>
-      <span>Access expires</span>
-      <strong id="subscription-expiry">No expiration</strong>
-      <small id="subscription-expiry-caption">
-        Your current access status
-      </small>
-    </div>
-
-    <div class="subscription-info-card">
-      <div class="subscription-info-icon">◇</div>
-      <span>Payment method</span>
-      <strong id="subscription-payment-method">Not added</strong>
-      <small id="subscription-payment-caption">
-        No payment method saved
-      </small>
-    </div>
-
-  </div>
-
-  <!-- USAGE -->
-  <div class="subscription-section-heading">
-    <div>
-      <h2>Plan usage</h2>
-      <p>Monitor your usage against your monthly plan allowances.</p>
-    </div>
-
-    <span class="subscription-period-badge" id="usage-period-label">
-      Current billing period
-    </span>
-  </div>
-
-  <div class="subscription-usage-grid">
-
-    <div class="subscription-usage-card">
-      <div class="subscription-usage-top">
-        <span>AI messages</span>
-        <span class="subscription-usage-symbol">✧</span>
+    <aside class="sx-side">
+      <div class="sx-card sx-bill">
+        <div class="sx-card-h"><div><h3>Billing</h3><p>Payments and access.</p></div></div>
+      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><div class="sx-brow-t"><span>Next billing date</span><small id="subscription-billing-caption">No upcoming payment</small></div><strong id="subscription-next-billing">Not scheduled</strong></div>
+      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="sx-brow-t"><span>Billing period</span><small id="subscription-period-caption">Monthly billing</small></div><strong id="subscription-period">Monthly</strong></div>
+      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 0 0 2 4l3 2-3 2a5 5 0 0 0-2 4v3M17 3v3a5 5 0 0 1-2 4l-3 2 3 2a5 5 0 0 1 2 4v3"/></svg></span><div class="sx-brow-t"><span>Access expires</span><small id="subscription-expiry-caption">Your current access status</small></div><strong id="subscription-expiry">No expiration</strong></div>
+      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><div class="sx-brow-t"><span>Payment method</span><small id="subscription-payment-caption">No payment method saved</small></div><strong id="subscription-payment-method">Not added</strong></div>
       </div>
-      <strong id="usage-messages">0 <small>/ 100</small></strong>
-      <div class="subscription-progress">
-        <div id="usage-messages-bar" style="width:0%"></div>
-      </div>
-      <span id="usage-messages-caption">100 remaining</span>
-    </div>
-
-    <div class="subscription-usage-card">
-      <div class="subscription-usage-top">
-        <span>Orders</span>
-        <span class="subscription-usage-symbol">▤</span>
-      </div>
-      <strong id="usage-orders">0 <small>/ 100</small></strong>
-      <div class="subscription-progress">
-        <div id="usage-orders-bar" style="width:0%"></div>
-      </div>
-      <span id="usage-orders-caption">100 remaining</span>
-    </div>
-
-    <div class="subscription-usage-card">
-      <div class="subscription-usage-top">
-        <span>Automations</span>
-        <span class="subscription-usage-symbol">⟳</span>
-      </div>
-      <strong id="usage-automations">0 <small>/ 1</small></strong>
-      <div class="subscription-progress">
-        <div id="usage-automations-bar" style="width:0%"></div>
-      </div>
-      <span id="usage-automations-caption">1 remaining</span>
-    </div>
-
+    </aside>
   </div>
 
   <!-- BILLING HISTORY -->
@@ -27669,10 +27578,9 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       document.querySelectorAll(".subscription-info-icon,.subscription-plan-icon,.subscription-orbit-inner span,.subscription-action-icon,.subscription-action-arrow").forEach(function(e){swap(e);});
       var um={"✧":"msg","▤":"rec","⟳":"zap"};
       document.querySelectorAll(".subscription-usage-symbol").forEach(function(e){swap(e,um);});
-      document.querySelectorAll("#view-subscriptions .subscription-usage-card").forEach(function(c){
-        var bar=c.querySelector(".subscription-progress > div"); if(!bar)return;
-        var top=c.querySelector(".subscription-usage-top"), pct=c.querySelector(".of-su-pct");
-        if(!pct&&top){pct=document.createElement("em");pct.className="of-su-pct";top.insertBefore(pct,c.querySelector(".subscription-usage-symbol"));}
+      document.querySelectorAll("#view-subscriptions .sx-urow").forEach(function(c){
+        var bar=c.querySelector(".sx-bar > div"); if(!bar)return;
+        var pct=c.querySelector(".of-su-pct");
         var w=parseFloat(bar.style.width)||0;
         if(pct)pct.textContent=Math.round(w)+"%";
         c.classList.toggle("is-warn",w>=80&&w<100); c.classList.toggle("is-full",w>=100);
