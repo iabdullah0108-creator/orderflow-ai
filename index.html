@@ -12195,6 +12195,11 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 }
 :root[data-theme="mono"] .profile-dropdown.ofh-menu .is-danger .ofh-ic { color: #d23a3a; background: color-mix(in srgb, #d23a3a 12%, var(--surface)); }
 .profile-dropdown .ofh-sw { width: 36px; height: 36px; }
+/* toast with undo */
+.toast.has-undo { display: flex !important; align-items: center; gap: 14px; padding-right: 10px; }
+.toast .of-toast-undo { flex: none; border: 0; border-radius: 9px; padding: 7px 13px; font: 700 13px/1 inherit; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; transition: background .15s, transform .1s; }
+.toast .of-toast-undo:hover { background: rgba(255,255,255,.28); } .toast .of-toast-undo:active { transform: scale(.95); }
+:root[data-theme="light"] .toast .of-toast-undo, :root[data-theme="forest"] .toast .of-toast-undo, :root[data-theme="mint"] .toast .of-toast-undo, :root[data-theme="mono"] .toast .of-toast-undo { background: rgba(255,255,255,.18); }
 /* ===== Round 26: sign-in / sign-up redesign ===== */
 #auth-screen { --au-aside: linear-gradient(145deg, #1b1f3a 0%, #2a2f66 55%, #4a3fb5 100%); --au-glow: rgba(139,120,255,.55); --au-glow2: rgba(60,200,255,.28); }
 :root[data-theme="light"] #auth-screen { --au-aside: linear-gradient(145deg, #1738b5 0%, #2b59e8 55%, #5b8bff 100%); --au-glow: rgba(120,170,255,.6); --au-glow2: rgba(255,255,255,.25); }
@@ -14683,15 +14688,23 @@ function createChannelLogo(channel) {
 
   
 
-function notify(message) {
+function notify(message, opts) {
   const _d = document.documentElement;
   if ((_d.classList.contains("of-signedout") || _d.classList.contains("of-boot")) && /sign in again|session could not be found|not signed in/i.test(String(message))) return;
   const toast = $("toast");
+  const undo = opts && typeof opts.undo === "function" ? opts.undo : null;
   toast.textContent = message;
+  toast.classList.remove("has-undo");
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "of-toast-undo"; b.textContent = (opts && opts.label) || "Undo";
+    b.addEventListener("click", () => { clearTimeout(toastTimer); toast.classList.remove("show", "has-undo"); try { undo(); } catch (e) { console.warn(e); } });
+    toast.appendChild(b); toast.classList.add("has-undo");
+  }
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toast.classList.toggle("is-error", /could not|couldn.t|failed|error|please add|not configured|too long|invalid|unable|empty/i.test(String(message)));
-  toastTimer = setTimeout(() => toast.classList.remove("show"), Math.min(9000, Math.max(3500, String(message).length * 70)));
+  toastTimer = setTimeout(() => toast.classList.remove("show", "has-undo"), undo ? 7000 : Math.min(9000, Math.max(3500, String(message).length * 70)));
 }
 
 function showView(name) {
@@ -25753,7 +25766,7 @@ window.ofChooseWhatsAppMode = function () {
     if (typeof c.id !== "string") {
       c.resolved = next; if (next) { c.review = false; c.unread = false; resolvedCount++; } else { resolvedCount = Math.max(0, resolvedCount - 1); }
       renderInbox(); renderSelected(); updateCounts();
-      notify(next ? "Conversation resolved." : "Conversation reopened.");
+      notify(next ? "Conversation resolved." : "Conversation reopened.", next ? { undo: function () { selectedId = c.id; renderInbox(); renderSelected(); window.ofToggleResolve(); } } : null);
       return;
     }
 
@@ -25781,7 +25794,7 @@ window.ofChooseWhatsAppMode = function () {
     try { await updateCounts(); } catch (_) {}
     if (ok) {
       if (next) {
-        notify(closed ? "Resolved. The approval case was closed too." : "Conversation resolved.");
+        notify(closed ? "Resolved. The approval case was closed too." : "Conversation resolved.", { undo: function () { var cur = selectedConversation(); if (!cur || cur.id !== c.id) { selectedId = c.id; renderInbox(); renderSelected(); } window.ofToggleResolve(); } });
         if (hadCase) { try { if (document.getElementById("view-approvals") && document.getElementById("view-approvals").classList.contains("active")) renderApprovals(); } catch (_) {} }
       } else notify("Conversation reopened.");
     }
