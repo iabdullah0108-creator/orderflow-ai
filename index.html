@@ -12505,10 +12505,10 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 /* Mono: Manage / Hide settings are black */
 :root[data-theme="mono"] .of-m-chip.manage { background:#0a0a0a !important; color:#fff !important; border-color:#0a0a0a !important; }
 :root[data-theme="mono"] .of-m-chip.manage:hover { background:#262626 !important; }
-/* Rose: chat Approve + Start review hover in rose tones (readable) */
+/* Rose: chat Approve + Start review hover = same as Test connection */
 :root[data-theme="rose"] .of-approve:hover:not(:disabled),
-:root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background:#ffe4e6 !important; color:#9f1239 !important; border-color:#fb7185 !important; box-shadow:0 0 0 3px rgba(225,29,72,.12); }
-:root[data-theme="rose"] .of-approve:active, :root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:active { background:#fecdd3 !important; }
+:root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background:#cacaca !important; color:#000 !important; border-color:#6d6d6d !important; box-shadow:none !important; transform:none; }
+:root[data-theme="rose"] .of-approve:active:not(:disabled), :root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:active:not(:disabled) { background:#bdbdbd !important; }
 /* Subscription sheets on mobile */
 @media (max-width:760px) {
   .subscription-modal::before { position:sticky !important; top:-22px !important; left:auto !important; display:block; width:40px !important; height:4px !important; margin:-20px auto 14px !important; border-radius:4px; background:color-mix(in srgb,var(--muted,#888) 55%,transparent) !important; background-image:none !important; }
