@@ -12310,8 +12310,6 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 
 #view-subscriptions .of-sub-ic svg, .subscription-info-icon svg, .subscription-usage-symbol svg, .subscription-action-icon svg, .subscription-plan-icon svg, .subscription-orbit-inner span svg { stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
-.sx-grid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; align-items:start; margin-top:4px; }
-.sx-main { display:grid; gap:16px; min-width:0; }
 .sx-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 1px 2px rgba(10,15,40,.04); padding:22px; min-width:0; }
 .sx-ic { flex:none; width:36px; height:36px; border-radius:10px; display:inline-grid; place-items:center; background:var(--surface2); color:var(--text); }
 .sx-ic svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -12384,6 +12382,104 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="rose"] #add-order-btn.btn-primary:hover:not(:disabled) { background:#262626 !important; border-color:#262626 !important; transform:translateY(-1px); }
 :root[data-theme="rose"] .ai-provider-actions .ai-provider-primary { background:#0a0a0a !important; border-color:#0a0a0a !important; color:#fff !important; }
 :root[data-theme="rose"] .ai-provider-actions .ai-provider-primary:hover:not(:disabled) { background:#262626 !important; }
+
+/* r27b: restructured subscriptions */
+.sx-plan { padding:0; margin-top:4px; overflow:hidden; }
+.sx-plan-top { padding:24px; align-items:flex-start; }
+.sx-plan-r { display:flex; flex-direction:column; align-items:flex-end; gap:12px; text-align:right; }
+.sx-desc { margin:6px 0 0; }
+.sx-cells { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--border); background:color-mix(in srgb, var(--surface2) 55%, var(--surface)); }
+.sx-cell { padding:18px 24px; display:flex; flex-direction:column; gap:3px; min-width:0; }
+.sx-cell + .sx-cell { border-left:1px solid var(--border); }
+.sx-cell-l { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em; margin-bottom:6px; }
+.sx-cell-l .sx-ic { width:24px; height:24px; border-radius:7px; background:var(--surface); border:1px solid var(--border); } .sx-cell-l .sx-ic svg { width:13px; height:13px; }
+.sx-cell strong { font-size:15.5px; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.sx-cell small { font-size:12.5px; color:var(--muted); line-height:1.4; }
+.sx-sec-h { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin:30px 0 14px; }
+.sx-sec-h h2 { margin:0; font-size:18px; letter-spacing:-.02em; font-weight:650; }
+.sx-sec-h p { margin:3px 0 0; font-size:13.5px; color:var(--muted); }
+.sx-ugrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.sx-ucard { padding:20px; display:flex; flex-direction:column; gap:12px; }
+.sx-ucard-top { display:flex; align-items:center; gap:10px; }
+.sx-ucard-top .sx-urow-l { flex:1; font-size:14px; font-weight:600; }
+.sx-ucard .of-su-pct { font-size:12px; padding:3px 9px; border-radius:999px; background:var(--surface2); color:var(--muted); }
+.sx-big { font-size:32px; line-height:1; letter-spacing:-.035em; font-variant-numeric:tabular-nums; font-weight:650; }
+.sx-big small { font-size:14px; font-weight:500; color:var(--muted); letter-spacing:0; }
+.sx-cap { font-size:12.5px; color:var(--muted); }
+.sx-ucard.sx-urow { padding:20px; border-top:1px solid var(--border); margin:0; }
+.sx-urow.is-warn .of-su-pct { background:#fef3c7; color:#92400e; } .sx-urow.is-full .of-su-pct { background:#fee2e2; color:#991b1b; }
+.sx-plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+.sx-plans .subscription-plan-card { position:relative; display:flex; flex-direction:column; gap:14px; padding:24px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 1px 2px rgba(10,15,40,.04); transition:border-color .2s, box-shadow .2s; }
+.sx-plans .subscription-plan-card:hover { border-color:color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow:0 12px 28px -20px rgba(10,15,40,.35); }
+.sx-plans .subscription-plan-card.current { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.sx-plans .subscription-plan-card h3 { margin:0; font-size:15px; font-weight:650; }
+.sx-plans .plan-current-label { align-self:flex-start; font-size:11px; font-weight:700; letter-spacing:.06em; padding:3px 9px; border-radius:999px; background:var(--accent); color:var(--on-accent,#fff); }
+.sx-plans .plan-price { font-size:32px; font-weight:650; letter-spacing:-.035em; line-height:1; font-variant-numeric:tabular-nums; }
+.sx-plans .plan-price small { font-size:13px; font-weight:500; color:var(--muted); letter-spacing:0; }
+.sx-plans ul { list-style:none; margin:4px 0 6px; padding:14px 0 0; border-top:1px solid var(--border); display:grid; gap:10px; font-size:13.5px; flex:1; }
+.sx-plans li { position:relative; padding-left:24px; color:var(--text); }
+.sx-plans li::before { content:""; position:absolute; left:0; top:2px; width:16px; height:16px; border-radius:50%; background:color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.sx-plans li::after { content:""; position:absolute; left:5px; top:6.5px; width:6px; height:3.5px; border-left:1.8px solid var(--accent); border-bottom:1.8px solid var(--accent); transform:rotate(-45deg); }
+.sx-plans .btn { width:100%; justify-content:center; }
+:root[data-theme="mono"] .sx-plans .plan-current-label { background:#0a0a0a; } :root[data-theme="mono"] .sx-plans .subscription-plan-card.current { border-color:#0a0a0a; box-shadow:0 0 0 3px rgba(0,0,0,.08); }
+:root[data-theme="mono"] .sx-plans li::before { background:#ececec; } :root[data-theme="mono"] .sx-plans li::after { border-color:#0a0a0a; }
+:root[data-theme="mono"] .sx-plans .subscription-plan-card { border-radius:20px; }
+:root[data-skin="aurora"] .sx-cells { background:rgba(255,255,255,.03); }
+@media (max-width:1100px) { .sx-cells { grid-template-columns:repeat(2,minmax(0,1fr)); } .sx-cell:nth-child(3) { border-left:0; } .sx-cell:nth-child(n+3) { border-top:1px solid var(--border); } .sx-ugrid { grid-template-columns:1fr; } }
+@media (max-width:640px) { .sx-plan-top { flex-direction:column; padding:20px; } .sx-plan-r { align-items:stretch; text-align:left; width:100%; } .sx-plan-r .sx-price { display:flex; align-items:baseline; gap:6px; } .sx-plan-r .btn { width:100%; justify-content:center; } .sx-cells { grid-template-columns:1fr; } .sx-cell { border-left:0 !important; padding:14px 20px; } .sx-cell + .sx-cell { border-top:1px solid var(--border); } .sx-sec-h { flex-direction:column; align-items:flex-start; } }
+/* ===== r28: global finesse ===== */
+body { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+::selection { background:color-mix(in srgb, var(--accent) 22%, transparent); }
+.page-heading h1 { font-size:28px; line-height:1.15; letter-spacing:-.03em; font-weight:650; }
+.page-heading .subtitle { color:var(--muted); font-size:14.5px; margin-top:6px; }
+.eyebrow { color:var(--muted) !important; font-size:11.5px !important; letter-spacing:.09em !important; font-weight:600 !important; }
+/* banner: quiet */
+.demo-note { background:var(--surface) !important; border:1px solid var(--border) !important; border-radius:12px !important; box-shadow:none !important; color:var(--muted) !important; font-size:13px; padding:10px 14px !important; }
+.demo-note strong { color:var(--text) !important; }
+/* surfaces */
+.panel, .metrics > * { border-radius:14px; border-color:var(--border); box-shadow:0 1px 2px rgba(16,24,40,.04); }
+.panel:hover, .metrics > *:hover { box-shadow:0 1px 2px rgba(16,24,40,.04); transform:none; }
+.panel h2, .panel h3 { letter-spacing:-.015em; }
+/* primary buttons: flat and confident */
+.btn { transition:background .15s, border-color .15s, box-shadow .15s, transform .08s; }
+.btn-primary { box-shadow:0 1px 2px rgba(16,24,40,.12); background-image:none; }
+.btn-primary:hover:not(:disabled) { box-shadow:0 2px 6px -1px color-mix(in srgb, var(--accent) 40%, transparent); }
+/* sidebar: calm active state */
+.nav button.active { background:var(--surface2); color:var(--text); box-shadow:none; font-weight:600; }
+.nav button.active::before { display:none; }
+.nav button.active svg, .nav button.active .ofr-nav-ic { color:var(--accent); }
+.nav button:hover { background:color-mix(in srgb, var(--surface2) 70%, transparent); }
+/* topbar */
+.topbar { background:color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:saturate(1.4) blur(12px); border-bottom:1px solid var(--border); }
+/* list rows: no colour bars, quiet hover */
+.of-order-row::before { display:none !important; }
+.of-order-row { padding:12px 18px !important; border-radius:12px !important; box-shadow:none !important; }
+.of-order-row:hover { transform:none !important; box-shadow:0 1px 3px rgba(16,24,40,.08) !important; border-color:color-mix(in srgb, var(--text) 22%, var(--border)) !important; }
+.ofr-av, .of-customer-avatar { background:var(--surface2) !important; color:var(--text) !important; box-shadow:none !important; border:1px solid var(--border); border-radius:50% !important; font-weight:650; }
+.of-order-actions .of-order-action { background:var(--surface); }
+/* charts */
+.bar { background:color-mix(in srgb, var(--accent) 30%, var(--surface)) !important; border-radius:6px 6px 0 0 !important; }
+.bar:hover, .bar-col:nth-child(6) .bar { background:var(--accent) !important; }
+/* inputs */
+input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { border-radius:10px; border-color:var(--border); transition:border-color .15s, box-shadow .15s; }
+input:not([type=range]):not([type=checkbox]):not([type=radio]):focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+/* scrollbars */
+* { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--muted) 40%, transparent) transparent; }
+/* dialogs */
+.modal, .of-order-dialog > *, .subscription-modal { border-radius:16px; }
+/* tables */
+table th { font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+/* aurora keeps its glass identity */
+:root[data-skin="aurora"] .nav button.active { background:rgba(124,92,255,.18); color:#fff; }
+:root[data-skin="aurora"] .demo-note { background:rgba(255,255,255,.04) !important; }
+:root[data-skin="aurora"] .ofr-av, :root[data-skin="aurora"] .of-customer-avatar { background:linear-gradient(135deg,#7c5cff,#2fb8ff) !important; color:#fff !important; border:0; }
+:root[data-skin="aurora"] .bar { background:linear-gradient(180deg,#2fb8ff,#7c5cff) !important; }
+.sx-plans .subscription-plan-card.current { background:var(--surface) !important; }
+.sx-plans .plan-current-label { position:absolute; top:22px; right:22px; }
+.sx-plans .subscription-plan-card > * { margin-top:0; margin-bottom:0; }
+.sx-plans .subscription-plan-card ul { margin:4px 0 6px; }
+.sx-plans .subscription-plan-card .btn-secondary[disabled] { background:var(--surface2); color:var(--muted); border-color:var(--border); opacity:1; }
+.demo-note { padding-right:40px !important; }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -13867,56 +13963,56 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
     </button>
   </div>
 
-  <!-- PLAN + USAGE + BILLING -->
-  <div class="sx-grid">
-    <div class="sx-main">
-      <div class="sx-card sx-plan">
-        <div class="sx-plan-top">
-          <span class="sx-ic sx-ic-lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span>
-          <div class="sx-plan-t">
-            <span class="sx-kicker">Current plan</span>
-            <div class="sx-plan-name"><h2 id="subscription-plan-name">Free</h2>
-              <span class="subscription-status active" id="subscription-status">Active</span></div>
-          </div>
-          <div class="sx-price"><strong id="subscription-price">$0.00</strong><span>/ month</span></div>
-        </div>
+  <!-- PLAN -->
+  <div class="sx-card sx-plan">
+    <div class="sx-plan-top">
+      <span class="sx-ic sx-ic-lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span>
+      <div class="sx-plan-t">
+        <span class="sx-kicker">Current plan</span>
+        <div class="sx-plan-name"><h2 id="subscription-plan-name">Free</h2>
+          <span class="subscription-status active" id="subscription-status">Active</span></div>
         <p class="sx-desc" id="subscription-plan-description">Your current OrderFlow AI subscription.</p>
-        <div class="sx-plan-foot">
-          <button class="btn btn-primary" id="subscription-change-plan-btn">Explore plans <span>→</span></button>
-        </div>
       </div>
-
-      <div class="sx-card sx-usage">
-        <div class="sx-card-h"><div><h3>Plan usage</h3><p>Usage against your monthly allowances.</p></div>
-          <span class="subscription-period-badge" id="usage-period-label">Current billing period</span></div>
-      <div class="sx-urow">
-        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h3"/></svg></span><span class="sx-urow-l">AI messages</span><strong id="usage-messages">0 <small>/ 100</small></strong></div>
-        <div class="sx-bar subscription-progress"><div id="usage-messages-bar" style="width:0%"></div></div>
-        <div class="sx-urow-bot"><span id="usage-messages-caption">100 remaining</span><em class="of-su-pct">0%</em></div>
-      </div>
-      <div class="sx-urow">
-        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sx-urow-l">Orders</span><strong id="usage-orders">0 <small>/ 100</small></strong></div>
-        <div class="sx-bar subscription-progress"><div id="usage-orders-bar" style="width:0%"></div></div>
-        <div class="sx-urow-bot"><span id="usage-orders-caption">100 remaining</span><em class="of-su-pct">0%</em></div>
-      </div>
-      <div class="sx-urow">
-        <div class="sx-urow-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="sx-urow-l">Automations</span><strong id="usage-automations">0 <small>/ 1</small></strong></div>
-        <div class="sx-bar subscription-progress"><div id="usage-automations-bar" style="width:0%"></div></div>
-        <div class="sx-urow-bot"><span id="usage-automations-caption">1 remaining</span><em class="of-su-pct">0%</em></div>
-      </div>
+      <div class="sx-plan-r">
+        <div class="sx-price"><strong id="subscription-price">$0.00</strong><span>/ month</span></div>
+        <button class="btn btn-primary" id="subscription-change-plan-btn">Explore plans <span>→</span></button>
       </div>
     </div>
-
-    <aside class="sx-side">
-      <div class="sx-card sx-bill">
-        <div class="sx-card-h"><div><h3>Billing</h3><p>Payments and access.</p></div></div>
-      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><div class="sx-brow-t"><span>Next billing date</span><small id="subscription-billing-caption">No upcoming payment</small></div><strong id="subscription-next-billing">Not scheduled</strong></div>
-      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="sx-brow-t"><span>Billing period</span><small id="subscription-period-caption">Monthly billing</small></div><strong id="subscription-period">Monthly</strong></div>
-      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 0 0 2 4l3 2-3 2a5 5 0 0 0-2 4v3M17 3v3a5 5 0 0 1-2 4l-3 2 3 2a5 5 0 0 1 2 4v3"/></svg></span><div class="sx-brow-t"><span>Access expires</span><small id="subscription-expiry-caption">Your current access status</small></div><strong id="subscription-expiry">No expiration</strong></div>
-      <div class="sx-brow"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><div class="sx-brow-t"><span>Payment method</span><small id="subscription-payment-caption">No payment method saved</small></div><strong id="subscription-payment-method">Not added</strong></div>
-      </div>
-    </aside>
+    <div class="sx-cells">
+        <div class="sx-cell"><span class="sx-cell-l"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>Next billing</span><strong id="subscription-next-billing">Not scheduled</strong><small id="subscription-billing-caption">No upcoming payment</small></div>
+        <div class="sx-cell"><span class="sx-cell-l"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Billing period</span><strong id="subscription-period">Monthly</strong><small id="subscription-period-caption">Monthly billing</small></div>
+        <div class="sx-cell"><span class="sx-cell-l"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 0 0 2 4l3 2-3 2a5 5 0 0 0-2 4v3M17 3v3a5 5 0 0 1-2 4l-3 2 3 2a5 5 0 0 1 2 4v3"/></svg></span>Access expires</span><strong id="subscription-expiry">No expiration</strong><small id="subscription-expiry-caption">Your current access status</small></div>
+        <div class="sx-cell"><span class="sx-cell-l"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg></span>Payment method</span><strong id="subscription-payment-method">Not added</strong><small id="subscription-payment-caption">No payment method saved</small></div>
+    </div>
   </div>
+
+  <!-- USAGE -->
+  <div class="sx-sec-h"><div><h2>Plan usage</h2><p>Usage against your monthly allowances.</p></div>
+    <span class="subscription-period-badge" id="usage-period-label">Current billing period</span></div>
+  <div class="sx-ugrid">
+      <div class="sx-card sx-ucard sx-urow">
+        <div class="sx-ucard-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h3"/></svg></span><span class="sx-urow-l">AI messages</span><em class="of-su-pct">0%</em></div>
+        <strong class="sx-big" id="usage-messages">0 <small>/ 100</small></strong>
+        <div class="sx-bar subscription-progress"><div id="usage-messages-bar" style="width:0%"></div></div>
+        <span class="sx-cap" id="usage-messages-caption">100 remaining</span>
+      </div>
+      <div class="sx-card sx-ucard sx-urow">
+        <div class="sx-ucard-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sx-urow-l">Orders</span><em class="of-su-pct">0%</em></div>
+        <strong class="sx-big" id="usage-orders">0 <small>/ 100</small></strong>
+        <div class="sx-bar subscription-progress"><div id="usage-orders-bar" style="width:0%"></div></div>
+        <span class="sx-cap" id="usage-orders-caption">100 remaining</span>
+      </div>
+      <div class="sx-card sx-ucard sx-urow">
+        <div class="sx-ucard-top"><span class="sx-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="sx-urow-l">Automations</span><em class="of-su-pct">0%</em></div>
+        <strong class="sx-big" id="usage-automations">0 <small>/ 1</small></strong>
+        <div class="sx-bar subscription-progress"><div id="usage-automations-bar" style="width:0%"></div></div>
+        <span class="sx-cap" id="usage-automations-caption">1 remaining</span>
+      </div>
+  </div>
+
+  <!-- PLANS -->
+  <div class="sx-sec-h" id="sx-plans-h" hidden><div><h2>Plans</h2><p>Compare plans and switch any time. All plans are billed monthly.</p></div></div>
+  <div class="sx-plans" id="sx-plans" hidden></div>
 
   <!-- BILLING HISTORY -->
   <div class="subscription-section-heading">
@@ -27588,7 +27684,14 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       });
     }finally{busy=false;}
   }
-  function boot(){ run(); var v=document.getElementById("view-subscriptions"); if(v){var t=0;new MutationObserver(function(){ if(t)return; t=setTimeout(function(){t=0;run();},80); }).observe(v,{childList:true,subtree:true}); } }
+  function mirrorPlans(){
+    var src=document.getElementById("subscription-plan-options"),dst=document.getElementById("sx-plans"),h=document.getElementById("sx-plans-h");
+    if(!src||!dst)return; var cards=src.querySelectorAll(".subscription-plan-card");
+    dst.innerHTML=""; if(!cards.length){dst.hidden=true;if(h)h.hidden=true;return;}
+    cards.forEach(function(c){var cl=c.cloneNode(true);cl.querySelectorAll("[data-select-plan]").forEach(function(btn){btn.addEventListener("click",function(){var o=src.querySelector('[data-select-plan="'+btn.getAttribute("data-select-plan")+'"]');if(o)o.click();});});dst.appendChild(cl);});
+    dst.hidden=false; if(h)h.hidden=false;
+  }
+  function boot(){ var so=document.getElementById("subscription-plan-options"); if(so){var pt=0;new MutationObserver(function(){clearTimeout(pt);pt=setTimeout(mirrorPlans,60);}).observe(so,{childList:true});mirrorPlans();} run(); var v=document.getElementById("view-subscriptions"); if(v){var t=0;new MutationObserver(function(){ if(t)return; t=setTimeout(function(){t=0;run();},80); }).observe(v,{childList:true,subtree:true}); } }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 </script>
