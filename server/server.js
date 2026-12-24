@@ -12809,8 +12809,16 @@ Return ONLY valid JSON in this exact structure:
   "intent_class": "faq | order | complaint | refund | other",
   "can_auto_reply": false,
   "answer_source_quote": "exact sentence copied word for word from BUSINESS KNOWLEDGE that fully answers the question, or empty string",
+  "sensitive": false,
+  "action_required": "refund | compensation | cancellation | none",
+  "makes_commitment": false,
   "safe_to_auto_send": false
 }
+
+SAFETY FLAGS (judge them in the customer's own language; be honest, a wrong "false" is the worse mistake):
+- "sensitive": true when ANY unanswered customer message involves a refund, a damaged, defective, faulty, missing or wrong item, a payment dispute or chargeback, compensation, a legal or safety complaint, or cancelling or changing something already agreed. Otherwise false.
+- "action_required": the money or cancellation action the customer is asking the business to take: "refund", "compensation" or "cancellation"; otherwise "none".
+- "makes_commitment": true when your suggested_reply promises, offers or implies a refund, discount, free item, guarantee, warranty, compensation, replacement, deadline or any other commitment that BUSINESS KNOWLEDGE does not state explicitly. Otherwise false.
 
 AUTO-REPLY GATE (be strict; when in doubt use false):
 Judge intent_class and can_auto_reply on ALL unanswered customer messages together, not only the latest one. If any of them places or changes an order, books or cancels something, asks for a quote or negotiation, complains, or asks for a refund, then intent_class is NOT "faq" and can_auto_reply is false.
@@ -12889,15 +12897,17 @@ Never classify a sensitive request as "draft" or "clarify".
       ? ""
       : String(result.suggested_reply || "").slice(0, 10000);
 
-    // Server-side protection for sensitive customer requests.
+    // Sensitive requests (refunds, damage, disputes, legal, cancellations) are
+    // judged by the AI in the customer's own language. No fixed word list: a
+    // list written in one language silently fails in every other.
+    const safetyIntentClass = String(result.intent_class || "").toLowerCase();
     const sensitiveIntent =
-      /refund|damaged|damage|defective|faulty|broken|missing item|wrong item|incorrect item|payment dispute|chargeback|compensation|legal|safety complaint|cancel(?:lation)?/i
-        .test(
-          intent + " " +
-          String(result.review_reason || "") + " " +
-          String(savedMessage.body_text || "") + " " +
-          unansweredText
-        );
+      result.sensitive === true ||
+      safetyIntentClass === "refund" ||
+      safetyIntentClass === "complaint";
+    // Automatic sending needs the AI to have said so explicitly (fails closed).
+    const safetyFlagsClear =
+      result.sensitive === false && result.makes_commitment === false;
 
     // Human review overrides the AI's decision for sensitive or high-risk cases.
     // An empty reply also cannot become a customer-facing draft.
@@ -12953,9 +12963,7 @@ Never classify a sensitive request as "draft" or "clarify".
       const content = rWords.filter(w => w.length >= 4 && !/\d/.test(w));
       const numsOk = nums.every(n => kWords.has(n));
       const contentHit = content.length ? content.filter(w => kWords.has(w)).length / content.length : 0;
-      // Promises the business never wrote down must never go out automatically.
-      const promiseOk = rWords.filter(w => /^(refund|refunds|refunded|guarantee|guaranteed|warranty|discount|discounts|free|complimentary|compensation|replacement)$/.test(w)).every(w => kWords.has(w));
-      groundedReply = kLoose.length > 0 && numsOk && promiseOk && (
+      groundedReply = kLoose.length > 0 && numsOk && (
         (nums.length >= 1 && content.length >= 3 && contentHit >= 0.7) ||
         (nums.length === 0 && content.length >= 6 && contentHit >= 0.85)
       );
@@ -12970,6 +12978,7 @@ Never classify a sensitive request as "draft" or "clarify".
       risk === "low" &&
       confidence >= autoMinConfidence &&
       !sensitiveIntent &&
+      safetyFlagsClear &&
       suggestedReply.trim().length > 0;
     const safeToAutoSend = aiAutoReplyCandidate;
     let gateFailed = "";
@@ -12978,6 +12987,7 @@ Never classify a sensitive request as "draft" or "clarify".
       if (!modelApproved && !groundedReply) f.push("not_grounded_in_knowledge");
       if (!(intentClass === "faq" || normaliseForMatch(intent) === "faq")) f.push("not_faq:" + (intentClass || intent || "none"));
       if (risk !== "low") f.push("risk_" + risk);
+      if (!safetyFlagsClear) f.push("safety_flags_not_clear");
       if (confidence < autoMinConfidence) f.push("confidence_" + confidence + "_below_" + autoMinConfidence);
       gateFailed = "gate: " + f.join(", ");
       console.log("FAQ auto-reply gate not passed (" + (savedMessage && savedMessage.id) + "):", gateFailed);
@@ -13019,7 +13029,7 @@ Never classify a sensitive request as "draft" or "clarify".
     if (!sensitiveIntent && !["high", "critical"].includes(risk)) {
       try {
         if (await isAutoOrderCaptureEnabled(workspaceId, conversation.channel)) {
-          const looksLikeOrder = intentClass === "order" || /order|purchase|buy|checkout/i.test(intent);
+          const looksLikeOrder = intentClass === "order";
           const outcome = await withConversationLock(String(conversation.id), () =>
             runAutoOrderStep({
               workspaceId,
@@ -13107,16 +13117,10 @@ Never classify a sensitive request as "draft" or "clarify".
         throw new Error("INBOX_REVIEW_FLAG_FAILED");
       }
 
-      const actionText =
-        intent + " " + String(savedMessage.body_text || "");
-
-      const actionRequired = /refund/i.test(actionText)
-        ? "refund"
-        : /compensation/i.test(actionText)
-          ? "compensation"
-          : /cancel(?:lation)?/i.test(actionText)
-            ? "cancellation"
-            : "review_only";
+      const aiAction = String(result.action_required || "").toLowerCase();
+      const actionRequired = ["refund", "compensation", "cancellation"].includes(aiAction)
+        ? aiAction
+        : (safetyIntentClass === "refund" ? "refund" : "review_only");
 
       const { error: caseError } = await supabase
         .from("approval_cases")
