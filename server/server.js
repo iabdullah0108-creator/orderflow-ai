@@ -11714,8 +11714,9 @@ function autoOrderLineText(item, currency) {
     " — " + formatOrderMoney(currency, item.unit_price) + " each = " + formatOrderMoney(currency, line);
 }
 
-function autoOrderTotal(items) {
-  return Math.round(items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0) * 100) / 100;
+function autoOrderTotal(items, delivery) {
+  const extra = Number.isFinite(Number(delivery)) && Number(delivery) > 0 ? Number(delivery) : 0;
+  return Math.round((items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0) + extra) * 100) / 100;
 }
 
 function autoOrderMissing(snapshot) {
@@ -11737,6 +11738,7 @@ const AUTO_ORDER_DEFAULT_LABELS = {
   ask_footer: "Please reply with these details and I'll send you a summary to confirm before anything is placed.",
   check_title: "Please check your order details:",
   items: "Items",
+  delivery: "Delivery",
   total: "Total",
   name: "Name",
   phone: "Phone",
@@ -11781,12 +11783,13 @@ function buildAutoOrderAskMessage(missing, snapshot, firstAsk, L) {
 
 function buildAutoOrderConfirmMessage(snapshot, L) {
   L = L || AUTO_ORDER_DEFAULT_LABELS;
-  const total = autoOrderTotal(snapshot.items);
+  const total = autoOrderTotal(snapshot.items, snapshot.delivery);
   return [
     L.check_title,
     "",
     L.items,
     ...snapshot.items.map(item => autoOrderLineText(item, snapshot.currency)),
+    ...(snapshot.delivery > 0 ? [L.delivery + ": " + formatOrderMoney(snapshot.currency, snapshot.delivery)] : []),
     L.total + ": " + formatOrderMoney(snapshot.currency, total),
     "",
     L.name + ": " + snapshot.name,
@@ -11801,7 +11804,7 @@ function buildAutoOrderConfirmMessage(snapshot, L) {
 function buildAutoOrderInvoiceMessage(snapshot, order, invoice, L) {
   L = L || AUTO_ORDER_DEFAULT_LABELS;
   const currency = (invoice && invoice.currency) || snapshot.currency;
-  const total = invoice && invoice.total_amount != null ? invoice.total_amount : autoOrderTotal(snapshot.items);
+  const total = invoice && invoice.total_amount != null ? invoice.total_amount : autoOrderTotal(snapshot.items, snapshot.delivery);
   const business = invoice && invoice.business_name ? invoice.business_name : "";
   return [
     L.confirmed_title,
@@ -11811,6 +11814,7 @@ function buildAutoOrderInvoiceMessage(snapshot, order, invoice, L) {
     "",
     L.items,
     ...snapshot.items.map(item => autoOrderLineText(item, currency)),
+    ...(snapshot.delivery > 0 ? [L.delivery + ": " + formatOrderMoney(currency, snapshot.delivery)] : []),
     L.total + ": " + formatOrderMoney(currency, total),
     "",
     L.name + ": " + snapshot.name,
@@ -11870,6 +11874,21 @@ function autoOrderItemsAreGrounded(items, groundingText, currency) {
     const hit = nameWords.filter(w => words.has(w)).length;
     if (hit / nameWords.length < 0.5) return { ok: false, reason: "product_not_in_business_info:" + item.product_name };
   }
+  return { ok: true, reason: "" };
+}
+
+// A delivery fee must also be a number the business itself wrote.
+function autoOrderDeliveryIsGrounded(amount, groundingText) {
+  const loose = t => String(t || "").toLowerCase()
+    .replace(/(\d),(?=\d)/g, "$1")
+    .replace(/[^\p{L}\p{N}.]+/gu, " ")
+    .replace(/\.(?=\s|$)/g, "")
+    .trim();
+  const words = new Set(loose(groundingText).split(" ").filter(Boolean));
+  for (const w of Array.from(words)) {
+    if (/^\d+\.\d+$/.test(w)) words.add(String(Number(w)));
+  }
+  if (!words.has(String(Number(amount)))) return { ok: false, reason: "delivery_charge_not_in_business_info:" + amount };
   return { ok: true, reason: "" };
 }
 
@@ -11982,6 +12001,7 @@ function describeAutoOrderHandoff(reason) {
     case "price_not_in_business_info": return "The price the order used for \"" + itemName + "\" does not match your Business Knowledge, so it was not placed automatically. Please check the price.";
     case "name_unclear": return "The AI could not tell which product the customer meant (\"" + itemName + "\"), so it was not placed automatically.";
     case "product_not_in_business_info": return "\"" + itemName + "\" was not found in your Business Knowledge, so the order was not placed automatically. Add it, or place the order yourself.";
+    case "delivery_charge_not_in_business_info": return "The delivery fee for this order (" + detail + ") does not match your Business Knowledge, so it was not placed automatically. Please check the delivery charge.";
     case "prices_changed_since_summary": return "Prices in your Business Knowledge changed after the customer was sent their order summary, so the order was not placed automatically.";
     case "stored_summary_incomplete": return "The saved order summary was incomplete, so the order was not placed automatically.";
     case "large_order": return "This order is larger than the automatic limit, so it needs a person to confirm it.";
@@ -12204,9 +12224,10 @@ Return ONLY valid JSON in exactly this structure:
   "email": null,
   "shipping_address": null,
   "items": [{ "product_name": "name as stated", "quantity": 1, "unit_price": null, "options": null }],
+  "delivery_charge": null,
   "labels": {
     "ask_intro": "", "need_items": "", "need_name": "", "need_phone": "", "need_address": "", "need_email_optional": "", "ask_footer": "",
-    "check_title": "", "items": "", "total": "", "name": "", "phone": "", "email": "", "not_provided": "", "address": "", "confirm_prompt": "",
+    "check_title": "", "items": "", "delivery": "", "total": "", "name": "", "phone": "", "email": "", "not_provided": "", "address": "", "confirm_prompt": "",
     "confirmed_title": "", "order_number": "", "invoice_number": "", "thanks_business": "", "thanks_generic": ""
   }
 }
@@ -12216,10 +12237,11 @@ Definitions:
 - customer_confirmed_summary: true ONLY when the state says a summary is waiting for confirmation AND the customer's newest message(s) after that summary agree to it without changing anything. Judge the MEANING, not particular words: "yes", "ok", "sure", "do it", "go ahead", "confirmed", "done", "theek hai", "ji", a thumbs-up and equivalents in any language or script all count when they clearly answer the summary. A vague, doubtful, conditional or unrelated reply does not.
 - confirmation_confidence: your certainty from 0 to 1 that the customer really confirmed the summary (0 when customer_confirmed_summary is false). Be honest: lower it for ambiguous replies.
 - confirmation_quote: when you set customer_confirmed_summary, copy the customer's own confirming words exactly as they wrote them (a short phrase). Otherwise an empty string.
-- labels: write every label in the language and script the customer is writing in (the language the business uses with them); use English if the customer writes English. Short, natural, polite. They are fixed phrases: never put digits, links, names, prices or product names in them. Meaning of each key: ask_intro = thanks for the order request and say you still need the following details; need_items/need_name/need_phone/need_address/need_email_optional = the detail being asked for; ask_footer = ask them to reply with these details and say a summary will follow for confirmation before anything is placed; check_title = please check your order details; items/total/name/phone/email/address = field headings; not_provided = "not provided"; confirm_prompt = ask them to reply to confirm the order or say what to change, and say nothing is placed until they confirm; confirmed_title = your order is confirmed, thank you; order_number/invoice_number = field headings; thanks_business = "Thank you for ordering from" (the business name is added after it); thanks_generic = thank you for your order.
+- labels: write every label in the language and script the customer is writing in (the language the business uses with them); use English if the customer writes English. Short, natural, polite. They are fixed phrases: never put digits, links, names, prices or product names in them. Meaning of each key: ask_intro = thanks for the order request and say you still need the following details; need_items/need_name/need_phone/need_address/need_email_optional = the detail being asked for; ask_footer = ask them to reply with these details and say a summary will follow for confirmation before anything is placed; check_title = please check your order details; items/delivery/total/name/phone/email/address = field headings (delivery = the delivery fee heading); not_provided = "not provided"; confirm_prompt = ask them to reply to confirm the order or say what to change, and say nothing is placed until they confirm; confirmed_title = your order is confirmed, thank you; order_number/invoice_number = field headings; thanks_business = "Thank you for ordering from" (the business name is added after it); thanks_generic = thank you for your order.
 - customer_changed_details_after_summary: true when, after that summary, the customer changed, added or removed an item, quantity or option, or gave a different name, phone, email or address.
 - customer_cancelled_or_declined: true when the customer says they do not want the order or want to stop.
 - "items" must list the full current order, not only the newest message.
+- delivery_charge: the delivery or shipping fee for THIS order as a plain number, only when the Business Information (or a BUSINESS message) states a fee you can apply with certainty to this order (for example a fixed fee, or a fee that depends on an order amount you can calculate from the items). Use null when the business states no fee, the order is free of charge for delivery, or the fee depends on something that is not known (such as an area the customer has not given). Never guess or invent a fee. The fee is a separate line and is NOT one of the items.
 Do not include explanations, markdown fences or extra properties.
 `;
 
@@ -12296,6 +12318,11 @@ Do not include explanations, markdown fences or extra properties.
       if (!lines.length || autoOrderMissing(snapshot).length) return await handoff("stored_summary_incomplete");
       const grounded = autoOrderItemsAreGrounded(lines, groundingText, currency);
       if (!grounded.ok) return await handoff("prices_changed_since_summary:" + grounded.reason);
+      const storedDelivery = Number(snapshot.delivery) > 0 ? Number(snapshot.delivery) : 0;
+      if (storedDelivery) {
+        const dg = autoOrderDeliveryIsGrounded(storedDelivery, groundingText);
+        if (!dg.ok) return await handoff("prices_changed_since_summary:" + dg.reason);
+      }
 
       let customer;
       try {
@@ -12317,7 +12344,12 @@ Do not include explanations, markdown fences or extra properties.
           quantity: i.quantity,
           unit_price: i.unit_price,
           options: (i.options || "").slice(0, 500)
-        })),
+        })).concat(storedDelivery ? [{
+          product_name: labels.delivery || AUTO_ORDER_DEFAULT_LABELS.delivery,
+          quantity: 1,
+          unit_price: storedDelivery,
+          options: ""
+        }] : []),
         p_shipping_address: snapshot.address,
         p_user_email: await ownerEmailPromise,
         p_currency: snapshot.currency || currency,
@@ -12426,7 +12458,17 @@ Do not include explanations, markdown fences or extra properties.
       if (!grounded.ok) return await handoff(grounded.reason);
     }
 
-    const snapshot = { name, phone, email, address, items, currency };
+    // Delivery fee: used only when the business itself states that exact number.
+    let delivery = null;
+    const rawDelivery = r.delivery_charge === null || r.delivery_charge === undefined || r.delivery_charge === ""
+      ? null : Number(String(r.delivery_charge).replace(/[^0-9.]/g, ""));
+    if (rawDelivery !== null && Number.isFinite(rawDelivery) && rawDelivery > 0 && rawDelivery <= 100000000) {
+      const dg = autoOrderDeliveryIsGrounded(rawDelivery, groundingText);
+      if (!dg.ok) return await handoff(dg.reason);
+      delivery = rawDelivery;
+    }
+
+    const snapshot = { name, phone, email, address, items, currency, delivery };
     const missing = autoOrderMissing(snapshot);
 
     if (missing.length) {
