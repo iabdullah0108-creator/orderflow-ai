@@ -27886,7 +27886,16 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   function refreshVisible() {
     ["view-analytics", "view-knowledge"].forEach(function (id) { var v = document.getElementById(id); if (v && v.classList.contains("active")) load(); });
   }
+  /* Retry customer messages that were saved but never finished (any channel). */
+  var lastRecover = 0;
+  function recover() {
+    if (Date.now() - lastRecover < 120000) return;
+    lastRecover = Date.now();
+    api("/api/inbox/recover", { method: "POST" }).catch(function () {});
+  }
   function boot() {
+    var inbox = document.getElementById("view-inbox");
+    if (inbox) new MutationObserver(function () { if (inbox.classList.contains("active")) recover(); }).observe(inbox, { attributes: true, attributeFilter: ["class"] });
     ["view-analytics", "view-knowledge"].forEach(function (id) {
       var v = document.getElementById(id); if (!v) return;
       new MutationObserver(function () { if (v.classList.contains("active")) load(); }).observe(v, { attributes: true, attributeFilter: ["class"] });
