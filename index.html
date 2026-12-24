@@ -12528,6 +12528,25 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .sx-plans .subscription-plan-card > * { margin-top:0; margin-bottom:0; }
 .sx-plans .subscription-plan-card ul { margin:4px 0 6px; }
 .sx-plans .subscription-plan-card .btn-secondary[disabled] { background:var(--surface2); color:var(--muted); border-color:var(--border); opacity:1; }
+.of-fb-panel { margin-top:16px; }
+.of-fb-note { margin:10px 0 0; color:var(--muted); font-size:13.5px; line-height:1.55; }
+.of-fb-big { display:flex; align-items:baseline; gap:10px; margin-top:6px; flex-wrap:wrap; }
+.of-fb-big strong { font-size:40px; letter-spacing:-.04em; line-height:1; }
+.of-fb-big span { color:var(--muted); font-size:14px; }
+.of-fb-bar { display:flex; height:8px; border-radius:999px; overflow:hidden; background:var(--surface2); margin:14px 0 10px; }
+.of-fb-bar .ok { background:var(--accent); } .of-fb-bar .ed { background:#f59e0b; }
+.of-fb-legend { display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); }
+.of-gaps { margin-top:16px; }
+.of-gap-list { display:grid; gap:12px; margin-top:14px; }
+.of-gap { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:16px 18px; }
+.of-gap-k { font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:8px; }
+.of-gap-k:first-child { margin-top:0; }
+.of-gap-q, .of-gap-a { margin:4px 0 0; font-size:14px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.of-gap-a { padding:10px 12px; border-radius:10px; background:color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.of-gap-d { margin-top:10px; font-size:13px; color:var(--muted); }
+.of-gap-d summary { cursor:pointer; font-weight:600; } .of-gap-d p { white-space:pre-wrap; margin:8px 0 0; }
+.of-gap-actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+@media (max-width:560px) { .of-gap-actions .btn { flex:1; justify-content:center; } }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -27735,6 +27754,145 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   }
   function boot(){ var so=document.getElementById("subscription-plan-options"); if(so){var pt=0;new MutationObserver(function(){clearTimeout(pt);pt=setTimeout(mirrorPlans,60);}).observe(so,{childList:true});mirrorPlans();} run(); var v=document.getElementById("view-subscriptions"); if(v){var t=0;new MutationObserver(function(){ if(t)return; t=setTimeout(function(){t=0;run();},80); }).observe(v,{childList:true,subtree:true}); } }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
+
+/* r30: AI feedback loop - draft quality + corrections become Business Knowledge */
+(function () {
+  "use strict";
+  var drafts = {};
+  var origFetch = window.fetch;
+
+  function token() {
+    try { return window.supabaseClient.auth.getSession().then(function (r) { return r && r.data && r.data.session && r.data.session.access_token; }); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  function api(path, opts) {
+    return token().then(function (t) {
+      if (!t) throw new Error("auth");
+      opts = opts || {}; opts.headers = Object.assign({ "Content-Type": "application/json", Authorization: "Bearer " + t }, opts.headers || {});
+      return origFetch(path, opts).then(function (r) { return r.json(); });
+    });
+  }
+  function toast(m) { try { if (typeof notify === "function") notify(m); } catch (e) {} }
+
+  window.fetch = function (url, opts) {
+    var p = origFetch.apply(this, arguments);
+    try {
+      var u = typeof url === "string" ? url : (url && url.url) || "";
+      if (u.indexOf("/api/draft-reply") > -1 && opts && typeof opts.body === "string") {
+        var b = JSON.parse(opts.body);
+        if (b && b.conversation_id && b.message) {
+          p.then(function (r) {
+            if (!r.ok) return;
+            r.clone().json().then(function (d) { if (d && d.reply) drafts[b.conversation_id] = { q: b.message, a: d.reply }; }).catch(function () {});
+          }).catch(function () {});
+        }
+      } else {
+        var m = /\/api\/inbox\/conversations\/([^/]+)\/reply/.exec(u);
+        if (m && opts && typeof opts.body === "string") {
+          var id = decodeURIComponent(m[1]), rb = JSON.parse(opts.body);
+          p.then(function (r) {
+            if (!r.ok) return;
+            r.clone().json().then(function (d) {
+              var dr = drafts[id];
+              if (d && d.success && d.sent !== false && !d.duplicate && dr && rb && rb.body) {
+                delete drafts[id];
+                api("/api/ai-feedback", { method: "POST", body: JSON.stringify({ conversation_id: id, question: dr.q, draft: dr.a, final: rb.body }) })
+                  .then(function () { refreshVisible(); }).catch(function () {});
+              }
+            }).catch(function () {});
+          }).catch(function () {});
+        }
+      }
+    } catch (e) {}
+    return p;
+  };
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function pct(n, t) { return t ? Math.round((n / t) * 100) : 0; }
+
+  /* ---------- Analytics: draft quality ---------- */
+  function renderQuality(box, s) {
+    box.textContent = "";
+    var head = el("div", "panel-heading"); head.appendChild(el("h2", null, "AI draft quality"));
+    head.appendChild(el("span", "pill purple", "Last 30 days")); box.appendChild(head);
+    if (s.setup_needed) { box.appendChild(el("p", "of-fb-note", "Draft quality tracking needs a one-time database step. Run db_ai_feedback.sql in the Supabase SQL editor, then send a few replies.")); return; }
+    var t = s.totals;
+    if (!t.total) { box.appendChild(el("p", "of-fb-note", "Nothing to measure yet. Once you send AI drafts, this shows how often they go out unchanged and where your team corrects them.")); return; }
+    var u = pct(t.unchanged, t.total), ed = 100 - u;
+    var big = el("div", "of-fb-big"); big.appendChild(el("strong", null, u + "%")); big.appendChild(el("span", null, "of AI drafts were sent without changes")); box.appendChild(big);
+    var bar = el("div", "of-fb-bar"); var a = el("i", "ok"); a.style.width = u + "%"; var b = el("i", "ed"); b.style.width = ed + "%"; bar.appendChild(a); bar.appendChild(b); box.appendChild(bar);
+    var lg = el("div", "of-fb-legend");
+    lg.appendChild(el("span", null, "Sent unchanged · " + t.unchanged)); lg.appendChild(el("span", null, "Edited before sending · " + t.edited)); box.appendChild(lg);
+    box.appendChild(el("p", "of-fb-note", u >= 85 ? "Drafts are reliable. Consider raising the auto-reply confidence." : "Corrections show where the AI lacks information. Review them in Business Knowledge."));
+  }
+
+  /* ---------- Business Knowledge: corrections ---------- */
+  function addToFaq(g, card) {
+    var ed = window.businessKnowledgeEditors && window.businessKnowledgeEditors.faqs;
+    if (!ed) { toast("The knowledge editor is not ready. Reload and try again."); return; }
+    var len = Math.max(0, ed.getLength() - 1);
+    ed.insertText(len, (len ? "\n\n" : "") + "Q: " + g.question.trim() + "\nA: " + g.answer.trim() + "\n", "user");
+    api("/api/ai-feedback/" + encodeURIComponent(g.id) + "/resolve", { method: "POST" }).catch(function () {});
+    card.remove();
+    toast("Added to Frequently Asked Questions. Press Save Business Knowledge to apply it.");
+    var sec = document.getElementById("knowledge-editor-faqs"); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "center" });
+    countLabel();
+  }
+  function dismiss(g, card) {
+    api("/api/ai-feedback/" + encodeURIComponent(g.id) + "/resolve", { method: "POST" }).catch(function () {});
+    card.remove(); countLabel();
+  }
+  function countLabel() {
+    var list = document.querySelector("#of-gaps .of-gap-list"), n = list ? list.children.length : 0;
+    var c = document.querySelector("#of-gaps .of-gap-count"); if (c) c.textContent = n ? n + " to review" : "All caught up";
+    if (list && !n) list.appendChild(el("p", "of-fb-note", "No corrections waiting. When your team rewrites an AI draft in a meaningful way, it will appear here so you can teach the AI."));
+  }
+  function renderGaps(box, s) {
+    box.textContent = "";
+    var head = el("div", "knowledge-header");
+    var h = el("div"); h.appendChild(el("h2", null, "Questions your team corrected")); h.appendChild(el("p", null, "Turn the answers your team wrote into approved knowledge so the AI gets them right next time."));
+    head.appendChild(h); head.appendChild(el("span", "knowledge-count of-gap-count", s.gaps && s.gaps.length ? s.gaps.length + " to review" : "All caught up")); box.appendChild(head);
+    var list = el("div", "of-gap-list"); box.appendChild(list);
+    if (s.setup_needed) { list.appendChild(el("p", "of-fb-note", "This needs a one-time database step. Run db_ai_feedback.sql in the Supabase SQL editor.")); return; }
+    if (!s.gaps || !s.gaps.length) { countLabel(); return; }
+    s.gaps.forEach(function (g) {
+      var card = el("div", "of-gap");
+      card.appendChild(el("div", "of-gap-k", "Customer asked")); card.appendChild(el("p", "of-gap-q", g.question));
+      card.appendChild(el("div", "of-gap-k", "Your team replied")); card.appendChild(el("p", "of-gap-a", g.answer));
+      var d = el("details", "of-gap-d"); d.appendChild(el("summary", null, "See the AI draft")); d.appendChild(el("p", null, g.draft)); card.appendChild(d);
+      var row = el("div", "of-gap-actions");
+      var add = el("button", "btn btn-primary", "Add to FAQs"); add.type = "button"; add.addEventListener("click", function () { addToFaq(g, card); });
+      var no = el("button", "btn btn-soft", "Dismiss"); no.type = "button"; no.addEventListener("click", function () { dismiss(g, card); });
+      row.appendChild(add); row.appendChild(no); card.appendChild(row); list.appendChild(card);
+    });
+  }
+
+  function ensure(viewId, boxId, cls, after) {
+    var v = document.getElementById(viewId); if (!v) return null;
+    var b = document.getElementById(boxId);
+    if (!b) { b = el("div", cls); b.id = boxId; var ref = after ? v.querySelector(after) : null; if (ref && ref.parentNode) ref.parentNode.insertBefore(b, ref.nextSibling); else v.appendChild(b); }
+    return b;
+  }
+  var loading = false;
+  function load() {
+    if (loading) return; loading = true;
+    api("/api/ai-feedback/summary").then(function (s) {
+      if (!s || s.success === false) return;
+      var q = ensure("view-analytics", "of-aiq", "panel of-fb-panel", ".ofx-grid-3"); if (q) renderQuality(q, s);
+      var g = ensure("view-knowledge", "of-gaps", "panel knowledge-workspace of-gaps", ".knowledge-workspace"); if (g) renderGaps(g, s);
+    }).catch(function () {}).then(function () { loading = false; });
+  }
+  function refreshVisible() {
+    ["view-analytics", "view-knowledge"].forEach(function (id) { var v = document.getElementById(id); if (v && v.classList.contains("active")) load(); });
+  }
+  function boot() {
+    ["view-analytics", "view-knowledge"].forEach(function (id) {
+      var v = document.getElementById(id); if (!v) return;
+      new MutationObserver(function () { if (v.classList.contains("active")) load(); }).observe(v, { attributes: true, attributeFilter: ["class"] });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 </script>
 <script id="orderflow-landing-js">
