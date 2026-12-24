@@ -8352,14 +8352,7 @@ app.post(
       }
 
       // Number messages so the AI can follow the order of events.
-      const stripQuotedReply = text =>
-        String(text || "")
-          .split(/\r?\n/)
-          .filter(line => !/^\s*>/.test(line))
-          .join("\n")
-          .replace(/\n?\s*On .{5,120}wrote:\s*$/is, "")
-          .replace(/\n?\s*On .{5,120}wrote:[\s\S]*$/i, "")
-          .trim();
+      const stripQuotedReply = stripQuotedText;
 
       let promptMessages = usableMessages.slice(-40);
       const linkedOrders = await linkedOrdersPromise;
@@ -11888,8 +11881,66 @@ async function saveAutoOrderState(workspaceId, conversationId, currentMeta, next
 }
 
 // A person has to look at it: a normal approval case, with the reason.
+// Language-agnostic removal of quoted reply history from an email body.
+// Uses structure only: lines starting with ">" are quotes, and the attribution
+// line that introduces a quoted block (ends with ":" in every mail client)
+// is dropped with it. No language-specific phrases are matched.
+function stripQuotedText(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const kept = [];
+  for (const line of lines) {
+    if (/^\s*>/.test(line)) {
+      while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
+      // Attribution is often wrapped over two lines; the last one ends with ":".
+      if (kept.length && /[:：]\s*$/.test(kept[kept.length - 1])) {
+        const dropped = kept.pop();
+        if (kept.length && dropped.trim().length < 60 && kept[kept.length - 1].trim() && !/[.!?。！？]\s*$/.test(kept[kept.length - 1])) {
+          kept.pop();
+        }
+      }
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n").trim();
+}
+
+function describeAutoOrderHandoff(reason) {
+  const raw = String(reason || "");
+  const [code, ...restParts] = raw.split(":");
+  const detail = restParts.join(":").trim();
+  const itemName = detail.split("=")[0].trim();
+  switch (code) {
+    case "price_unknown": return "The price of \"" + itemName + "\" is not in your Business Knowledge, so the order was not placed automatically. Add the price, or place the order yourself.";
+    case "price_zero": return "\"" + itemName + "\" has a price of zero in the order, so it was not placed automatically. Please check the price.";
+    case "price_not_in_business_info": return "The price the order used for \"" + itemName + "\" does not match your Business Knowledge, so it was not placed automatically. Please check the price.";
+    case "name_unclear": return "The AI could not tell which product the customer meant (\"" + itemName + "\"), so it was not placed automatically.";
+    case "product_not_in_business_info": return "\"" + itemName + "\" was not found in your Business Knowledge, so the order was not placed automatically. Add it, or place the order yourself.";
+    case "prices_changed_since_summary": return "Prices in your Business Knowledge changed after the customer was sent their order summary, so the order was not placed automatically.";
+    case "stored_summary_incomplete": return "The saved order summary was incomplete, so the order was not placed automatically.";
+    case "large_order": return "This order is larger than the automatic limit, so it needs a person to confirm it.";
+    case "details_still_missing": return "The customer has not given all the details needed (" + detail + ") after several requests, so a person needs to finish this order.";
+    case "too_many_changes": return "The customer kept changing the order, so a person needs to confirm the final version.";
+    default: return "The order could not be placed automatically (" + raw.slice(0, 120) + "). Please review the conversation.";
+  }
+}
+
 async function flagAutoOrderForHuman(workspaceId, conversationId, triggerMessageId, reason, summary) {
   try {
+    // One open case per conversation is enough: do not stack up duplicates.
+    const { data: openCase } = await supabase
+      .from("approval_cases")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("conversation_id", conversationId)
+      .eq("case_type", "auto_order")
+      .eq("status", "pending")
+      .limit(1);
+    if (openCase && openCase.length) {
+      await supabase.from("inbox_messages").update({ requires_review: true })
+        .eq("id", triggerMessageId).eq("workspace_id", workspaceId);
+      return;
+    }
     const { error } = await supabase
       .from("approval_cases")
       .insert({
@@ -11997,12 +12048,10 @@ async function runAutoOrderStep(ctx) {
     const handoff = async reason => {
       console.log("Auto order handed to a person (" + conv.id + "):", reason);
       await saveAutoOrderState(workspaceId, conv.id, meta, { source_message_id: savedMessage.id, state: "handed_off", reason: String(reason).slice(0, 300) });
-      return { handled: false };
+      return { handled: false, handoffReason: String(reason) };
     };
 
-    const stripQuoted = text => String(text || "")
-      .split(/\r?\n/).filter(line => !/^\s*>/.test(line)).join("\n")
-      .replace(/\n?\s*On .{5,120}wrote:[\s\S]*$/i, "").trim();
+    const stripQuoted = stripQuotedText;
 
     const usable = messages.filter(m =>
       String(m.body_text || "").trim() && !m.is_ai_draft &&
@@ -13026,6 +13075,7 @@ Never classify a sensitive request as "draft" or "clarify".
     // messages, and for any message while an order is being collected or
     // confirmed. Sensitive or high-risk messages always go to a person.
     let autoOrderHandled = false;
+    let autoOrderHandoffReason = "";
     if (!sensitiveIntent && !["high", "critical"].includes(risk)) {
       try {
         if (await isAutoOrderCaptureEnabled(workspaceId, conversation.channel)) {
@@ -13041,6 +13091,12 @@ Never classify a sensitive request as "draft" or "clarify".
             })
           );
           autoOrderHandled = !!(outcome && outcome.handled);
+          autoOrderHandoffReason = (outcome && outcome.handoffReason) || "";
+          if (!autoOrderHandled && autoOrderHandoffReason) {
+            await flagAutoOrderForHuman(workspaceId, conversation.id, savedMessage.id,
+              describeAutoOrderHandoff(autoOrderHandoffReason),
+              "Latest message: " + String(savedMessage.body_text || "").slice(0, 300));
+          }
         }
       } catch (autoOrderError) {
         console.error("Auto order capture failed:", autoOrderError.message);
