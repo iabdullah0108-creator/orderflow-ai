@@ -11626,16 +11626,64 @@ async function isAutoOrderCaptureEnabled(workspaceId, channel) {
 // One automatic order step at a time per conversation (a customer can send
 // several messages in a row).
 const conversationLocks = new Map();
+// Cross-instance locks live in the database (see db_locks.sql). If that has
+// not been set up yet, these helpers report "unavailable" and callers fall
+// back to the in-memory locks, which is the old behaviour.
+let dbLocksUnavailable = false;
+const crypto_ = require("crypto");
+
+async function tryDbLock(key, ttlSeconds) {
+  if (dbLocksUnavailable) return { ok: true, token: null, db: false };
+  const token = crypto_.randomUUID();
+  try {
+    const { data, error } = await supabase.rpc("acquire_processing_lock", {
+      p_key: key, p_owner: token, p_ttl_seconds: ttlSeconds
+    });
+    if (error) {
+      if (error.code === "PGRST202" || error.code === "42883" || /acquire_processing_lock/.test(String(error.message))) {
+        dbLocksUnavailable = true;
+        console.warn("Database locks not set up (run db_locks.sql); using in-memory locks only.");
+      } else {
+        console.error("Lock acquire failed:", error.message);
+      }
+      return { ok: true, token: null, db: false };
+    }
+    return { ok: data === true, token, db: true };
+  } catch (e) {
+    console.error("Lock acquire error:", e && e.message);
+    return { ok: true, token: null, db: false };
+  }
+}
+
+async function releaseDbLock(key, lock) {
+  if (!lock || !lock.db || !lock.token) return;
+  try {
+    await supabase.rpc("release_processing_lock", { p_key: key, p_owner: lock.token });
+  } catch (e) {
+    console.error("Lock release error:", e && e.message);
+  }
+}
+
 async function withConversationLock(key, fn) {
   const prev = conversationLocks.get(key) || Promise.resolve();
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const chain = prev.then(() => gate);
   conversationLocks.set(key, chain);
+  let dbLock = null;
+  const dbKey = "conv:" + key;
   try {
     await Promise.race([prev, new Promise(resolve => setTimeout(resolve, 45000))]);
+    // Wait for any other server instance working on this conversation.
+    const deadline = Date.now() + 45000;
+    for (;;) {
+      dbLock = await tryDbLock(dbKey, 90);
+      if (dbLock.ok || Date.now() >= deadline) break;
+      await new Promise(resolve => setTimeout(resolve, 400));
+    }
     return await fn();
   } finally {
+    await releaseDbLock(dbKey, dbLock);
     release();
     if (conversationLocks.get(key) === chain) conversationLocks.delete(key);
   }
@@ -13236,12 +13284,15 @@ Never classify a sensitive request as "draft" or "clarify".
       let autoSent = false;
       const autoLockKey = String(conversation.id);
       let autoLocked = false;
+      let autoDbLock = null;
       if (!existingDraft && aiAutoReplyCandidate) {
         try {
           if (autoReplyInFlight.has(autoLockKey)) {
             autoBlockedReason = "auto_reply_in_progress";
           } else if (!(await isAutoReplyFaqEnabled(workspaceId, conversation.channel))) {
             autoBlockedReason = "auto_reply_off";
+          } else if (!(autoDbLock = await tryDbLock("reply:" + autoLockKey, 60)).ok) {
+            autoBlockedReason = "auto_reply_in_progress";
           } else {
             autoReplyInFlight.add(autoLockKey);
             autoLocked = true;
@@ -13267,6 +13318,7 @@ Never classify a sensitive request as "draft" or "clarify".
           autoBlockedReason = "auto_reply_error";
         } finally {
           if (autoLocked) autoReplyInFlight.delete(autoLockKey);
+          await releaseDbLock("reply:" + autoLockKey, autoDbLock);
         }
       }
 
