@@ -3343,7 +3343,6 @@ async function getOrderUpdateMode(workspaceId, channel) {
       .from("provider_connections")
       .select("metadata")
       .eq("workspace_id", workspaceId)
-      .eq("channel", channel)
       .eq("status", "connected");
     if (error || !data || !data.length) return "off";
     return readOrderUpdateMode(data);
@@ -11489,6 +11488,8 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
 
 // ---------------------------------------------------------------------------
 // FAQ auto-reply
+// Automation switches are workspace-wide: if any connected channel carries the
+// setting, it applies to every channel (including channels connected later).
 // The toggle is stored in the existing provider_connections.metadata JSON
 // (auto_reply_faqs). The default is OFF ("Draft only").
 // ---------------------------------------------------------------------------
@@ -11498,7 +11499,6 @@ async function isAutoReplyFaqEnabled(workspaceId, channel) {
       .from("provider_connections")
       .select("metadata")
       .eq("workspace_id", workspaceId)
-      .eq("channel", channel)
       .eq("status", "connected");
     if (error) return false;
     return (data || []).some(row =>
@@ -11520,16 +11520,25 @@ function readMinConfidence(meta) {
   return Math.min(1, Math.max(AUTO_REPLY_MIN_CONFIDENCE_FLOOR, value));
 }
 
+// Rows that never had the value saved (for example a channel connected later)
+// must not override a level the owner chose: only explicit values count, and
+// the strictest of those wins.
+function effectiveMinConfidence(rows) {
+  const explicit = (rows || [])
+    .filter(r => r && r.metadata && typeof r.metadata === "object" && r.metadata.auto_reply_min_confidence !== undefined)
+    .map(r => readMinConfidence(r.metadata));
+  return explicit.length ? Math.max(...explicit) : AUTO_REPLY_DEFAULT_CONFIDENCE;
+}
+
 async function getAutoReplyMinConfidence(workspaceId, channel) {
   try {
     const { data, error } = await supabase
       .from("provider_connections")
       .select("metadata")
-      .eq("workspace_id", workspaceId)
-      .eq("channel", channel);
+      .eq("workspace_id", workspaceId);
     if (error || !data || !data.length) return AUTO_REPLY_DEFAULT_CONFIDENCE;
-    // If rows ever disagree, the strictest value wins.
-    return Math.max(...data.map(r => readMinConfidence(r && r.metadata)));
+    // If rows ever disagree, the strictest explicit value wins.
+    return effectiveMinConfidence(data);
   } catch {
     return AUTO_REPLY_DEFAULT_CONFIDENCE;
   }
@@ -11624,7 +11633,6 @@ async function isAutoOrderCaptureEnabled(workspaceId, channel) {
       .from("provider_connections")
       .select("metadata")
       .eq("workspace_id", workspaceId)
-      .eq("channel", channel)
       .eq("status", "connected");
     if (error) return false;
     return (data || []).some(row =>
@@ -12406,9 +12414,7 @@ app.get("/api/automation-settings", authenticateUser, async (req, res) => {
       auto_reply_faqs: on,
       auto_order_capture: connected.some(r => r.metadata && r.metadata.auto_order_capture === true),
       order_update_mode: readOrderUpdateMode(connected),
-      auto_reply_min_confidence: Math.round(
-        Math.max(0, ...rows.map(r => readMinConfidence(r.metadata))) * 100
-      ),
+      auto_reply_min_confidence: Math.round(effectiveMinConfidence(rows) * 100),
       reply_mode: on ? "auto_reply_faqs" : "draft_only",
       connected_channels: connected.length,
       can_edit: workspace.role === "owner"
@@ -12480,12 +12486,75 @@ app.put("/api/automation-settings", authenticateUser, async (req, res) => {
       order_update_mode: hasUpdateMode ? req.body.order_update_mode : readOrderUpdateMode(rows),
       auto_reply_min_confidence: newConf !== null
         ? Math.round(newConf * 100)
-        : Math.round(Math.max(...rows.map(r => readMinConfidence(r.metadata))) * 100),
+        : Math.round(effectiveMinConfidence(rows) * 100),
       reply_mode: finalOn ? "auto_reply_faqs" : "draft_only"
     });
   } catch (error) {
     return res.status(503).json({ error: "Could not save automation settings." });
   }
+});
+
+
+// ---------------------------------------------------------------------------
+// Inbound webhooks: acknowledge first, process afterwards.
+// WhatsApp, Instagram and WAHA expect a fast "received". The AI work used to
+// run before that answer, so a slow AI call could make the provider time out
+// and resend, or let a serverless host stop the work half way. The message is
+// always saved first, so nothing is lost if processing is cut short: the
+// recovery sweep below picks it up.
+//  - Long-running server: processing continues after the reply.
+//  - Vercel with @vercel/functions installed: waitUntil keeps it alive.
+//  - Vercel without it: processing finishes before the reply (previous behaviour).
+// ---------------------------------------------------------------------------
+let vercelWaitUntil = null;
+try { vercelWaitUntil = require("@vercel/functions").waitUntil; } catch (_) { vercelWaitUntil = null; }
+
+const inboundRecoveryLastRun = new Map();
+const INBOUND_RECOVERY_MIN_GAP_MS = 60 * 1000;
+
+function queueInboundJob(jobs, workspaceId, payload) {
+  jobs.push({ workspaceId, payload });
+}
+
+async function dispatchInboundJobs(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length) return;
+  const work = async () => {
+    const workspaces = new Set();
+    for (const job of jobs) {
+      workspaces.add(job.workspaceId);
+      try { await processInboundInboxMessage(job.workspaceId, job.payload); } catch (error) {
+        console.error("Inbound processing failed:", error && error.message);
+      }
+    }
+    for (const id of workspaces) await sweepStuckInboundMessages(id);
+  };
+  if (!process.env.VERCEL) { work(); return; }
+  if (typeof vercelWaitUntil === "function") { vercelWaitUntil(work()); return; }
+  await work();
+}
+
+// Retry messages that were saved but never finished (provider cut the request,
+// the server restarted, the AI was down). Safe to run often: processing claims
+// each message atomically, so a message is never handled twice.
+async function sweepStuckInboundMessages(workspaceId) {
+  try {
+    const last = inboundRecoveryLastRun.get(workspaceId) || 0;
+    if (Date.now() - last < INBOUND_RECOVERY_MIN_GAP_MS) return null;
+    inboundRecoveryLastRun.set(workspaceId, Date.now());
+    const result = await recoverPendingInboxMessages(workspaceId);
+    if (result.checked > 0) console.log("Inbound message recovery:", result);
+    return result;
+  } catch (error) {
+    console.error("Inbound recovery failed:", error && error.message);
+    return null;
+  }
+}
+
+app.post("/api/inbox/recover", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  const result = await sweepStuckInboundMessages(workspace.id);
+  return res.json({ success: true, ...(result || { checked: 0, recovered: 0 }) });
 });
 
 async function processInboundInboxMessage(workspaceId, message) {
@@ -12967,6 +13036,44 @@ Never classify a sensitive request as "draft" or "clarify".
         console.error("Auto order capture failed:", autoOrderError.message);
       }
     }
+    // Automatic order capture was switched off while a customer was in the
+    // middle of an order (or had been sent a summary to confirm). Their reply
+    // must not be lost: hand it to a person, once, with the order details.
+    if (!autoOrderHandled) {
+      try {
+        if (!(await isAutoOrderCaptureEnabled(workspaceId, conversation.channel))) {
+          const { data: convMeta } = await supabase
+            .from("inbox_conversations")
+            .select("metadata")
+            .eq("id", conversation.id)
+            .eq("workspace_id", workspaceId)
+            .maybeSingle();
+          const meta = convMeta && convMeta.metadata && typeof convMeta.metadata === "object" && !Array.isArray(convMeta.metadata)
+            ? convMeta.metadata : {};
+          const st = meta.auto_order && typeof meta.auto_order === "object" ? meta.auto_order : null;
+          const stamp = st ? Date.parse(st.updated_at || "") : NaN;
+          const pending = st && (st.state === "collecting" || st.state === "awaiting_confirmation") &&
+            Number.isFinite(stamp) && Date.now() - stamp <= AUTO_ORDER_STATE_TTL_MS;
+          if (pending) {
+            const snap = st.snapshot && Array.isArray(st.snapshot.items) ? st.snapshot : null;
+            const lines = snap ? snap.items.map(i => i.quantity + " x " + i.product_name).join(", ") : "";
+            const waiting = st.state === "awaiting_confirmation"
+              ? "was sent an order summary to confirm"
+              : "was asked for order details";
+            await flagAutoOrderForHuman(workspaceId, conversation.id, savedMessage.id,
+              "Automatic order capture is switched off, but this customer " + waiting +
+                " and has just replied. Nothing was placed. Please review the conversation and place the order yourself.",
+              (lines ? "Order in progress: " + lines + ". " : "") +
+                (snap && snap.name ? "Customer: " + snap.name + (snap.phone ? ", " + snap.phone : "") + ". " : "") +
+                "Latest message: " + String(savedMessage.body_text || "").slice(0, 300));
+            await saveAutoOrderState(workspaceId, conversation.id, meta,
+              { source_message_id: savedMessage.id, state: "handed_off", reason: "automation_turned_off", snapshot: st.snapshot || null });
+          }
+        }
+      } catch (offError) {
+        console.error("Pending auto-order check failed:", offError && offError.message);
+      }
+    }
     if (autoOrderHandled && requiresReview) {
       await supabase
         .from("inbox_messages")
@@ -13244,6 +13351,9 @@ async function recoverPendingInboxMessages(workspaceId) {
   const tenMinutesAgo = new Date(
     Date.now() - 10 * 60 * 1000
   ).toISOString();
+  const ninetySecondsAgo = new Date(
+    Date.now() - 90 * 1000
+  ).toISOString();
 
   const { data: messages, error } = await supabase
     .from("inbox_messages")
@@ -13259,7 +13369,7 @@ async function recoverPendingInboxMessages(workspaceId) {
     .eq("workspace_id", workspaceId)
     .eq("direction", "inbound")
     .or(
-  `ai_processing_status.eq.pending,and(ai_processing_status.eq.processing,ai_processing_started_at.lt.${tenMinutesAgo})`
+  `and(ai_processing_status.eq.pending,created_at.lt.${ninetySecondsAgo}),and(ai_processing_status.eq.processing,ai_processing_started_at.lt.${tenMinutesAgo})`
 )
     .order("created_at", { ascending: true })
     .limit(10);
@@ -13870,6 +13980,7 @@ app.post(
   "/api/integrations/instagram/webhook",
   async (req, res) => {
     try {
+      const inboundJobs = [];
       const appSecret = process.env.META_APP_SECRET;
       const signature = req.get("x-hub-signature-256") || "";
 
@@ -14188,7 +14299,7 @@ const receivedAt =
 
           // Run the existing AI workflow.
           // It creates drafts or approval cases, never sends automatically.
-          await processInboundInboxMessage(workspaceId, {
+          queueInboundJob(inboundJobs, workspaceId, {
             id: savedMessage.id,
             conversationId: conversation.id,
             senderName: instagramCustomerName,
@@ -14201,6 +14312,7 @@ const receivedAt =
         }
       }
 
+      await dispatchInboundJobs(inboundJobs);
       return res.status(200).send("EVENT_RECEIVED");
 
     } catch (error) {
@@ -14278,6 +14390,7 @@ app.post(
   "/api/integrations/whatsapp/webhook",
   async (req, res) => {
     try {
+      const inboundJobs = [];
       const appSecret = process.env.META_APP_SECRET;
       const signature = req.get("x-hub-signature-256") || "";
 
@@ -14579,7 +14692,7 @@ app.post(
 
             // Run the existing OrderFlow AI workflow.
             // This creates drafts or approval cases, never auto-sends.
-            await processInboundInboxMessage(workspaceId, {
+            queueInboundJob(inboundJobs, workspaceId, {
               id: savedMessage.id,
               conversationId: conversation.id,
               senderName: customerName,
@@ -14593,6 +14706,7 @@ app.post(
         }
       }
 
+      await dispatchInboundJobs(inboundJobs);
       return res.status(200).send("EVENT_RECEIVED");
 
     } catch (error) {
@@ -14617,6 +14731,7 @@ app.post(
   "/api/integrations/whatsapp/waha/webhook",
   async (req, res) => {
     try {
+      const inboundJobs = [];
       // Authenticate WAHA using the private custom header.
       const expectedSecret = process.env.WAHA_WEBHOOK_SECRET;
       const suppliedSecret =
@@ -14945,7 +15060,7 @@ app.post(
       }
 
       // Reuse the existing AI classification and human-review workflow.
-      await processInboundInboxMessage(workspaceId, {
+      queueInboundJob(inboundJobs, workspaceId, {
         id: savedMessage.id,
         conversationId: conversation.id,
         senderName: customerName,
@@ -14956,6 +15071,7 @@ app.post(
         threadId: senderId
       });
 
+      await dispatchInboundJobs(inboundJobs);
       return res.status(200).send("EVENT_RECEIVED");
 
     } catch (error) {
