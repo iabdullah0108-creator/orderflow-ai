@@ -3931,6 +3931,133 @@ aiTaskReservationId = null;
   }
 });
 
+// ---------------------------------------------------------------------------
+// AI feedback loop: records whether AI drafts were sent unchanged or corrected,
+// so the owner can see draft quality and turn corrections into Business Knowledge.
+// Language-agnostic: uses token overlap only. Needs db_ai_feedback.sql (optional).
+// ---------------------------------------------------------------------------
+function feedbackTokens(text) {
+  return new Set(
+    String(text || "").toLowerCase().split(/[\s\p{P}\p{S}]+/u).filter(Boolean)
+  );
+}
+
+function feedbackEditRatio(a, b) {
+  const A = feedbackTokens(a);
+  const B = feedbackTokens(b);
+  if (!A.size && !B.size) return 0;
+  let shared = 0;
+  A.forEach((t) => { if (B.has(t)) shared += 1; });
+  const union = A.size + B.size - shared;
+  return union ? Math.round((1 - shared / union) * 100) / 100 : 0;
+}
+
+function feedbackTableMissing(error) {
+  const code = String(error?.code || "");
+  const msg = String(error?.message || "").toLowerCase();
+  return code === "42P01" || code === "PGRST205" || msg.includes("ai_feedback_events");
+}
+
+app.post("/api/ai-feedback", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+
+  const question = inboxText(req.body?.question, 4000);
+  const draft = inboxText(req.body?.draft, 10000);
+  const finalText = inboxText(req.body?.final, 10000);
+  const conversationId = inboxText(req.body?.conversation_id, 80);
+
+  if (!question || !draft || !finalText) {
+    return res.json({ success: true, stored: false });
+  }
+
+  const norm = (v) => String(v).replace(/\s+/g, " ").trim();
+  const unchanged = norm(draft) === norm(finalText);
+  const ratio = unchanged ? 0 : feedbackEditRatio(draft, finalText);
+
+  const { error } = await supabase.from("ai_feedback_events").insert({
+    workspace_id: workspace.id,
+    conversation_id: conversationId || null,
+    kind: unchanged ? "unchanged" : "edited",
+    edit_ratio: ratio,
+    question,
+    draft_text: draft,
+    final_text: finalText,
+    created_by: req.user.id
+  });
+
+  if (error) {
+    if (feedbackTableMissing(error)) {
+      return res.json({ success: true, stored: false, setup_needed: true });
+    }
+    console.error("AI feedback insert failed:", error.message);
+    return res.status(500).json({ success: false, error: "Could not record feedback." });
+  }
+
+  return res.json({ success: true, stored: true });
+});
+
+app.get("/api/ai-feedback/summary", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { data, error } = await supabase
+    .from("ai_feedback_events")
+    .select("id, conversation_id, kind, edit_ratio, question, draft_text, final_text, resolved_at, created_at")
+    .eq("workspace_id", workspace.id)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (error) {
+    if (feedbackTableMissing(error)) {
+      return res.json({ success: true, setup_needed: true, totals: { unchanged: 0, edited: 0, total: 0 }, gaps: [] });
+    }
+    console.error("AI feedback summary failed:", error.message);
+    return res.status(500).json({ success: false, error: "Could not load AI feedback." });
+  }
+
+  const rows = data || [];
+  const unchanged = rows.filter((r) => r.kind === "unchanged").length;
+  const edited = rows.filter((r) => r.kind === "edited").length;
+  const gaps = rows
+    .filter((r) => r.kind === "edited" && Number(r.edit_ratio) >= 0.4 && !r.resolved_at)
+    .slice(0, 20)
+    .map((r) => ({
+      id: r.id,
+      question: r.question,
+      draft: r.draft_text,
+      answer: r.final_text,
+      edit_ratio: r.edit_ratio,
+      created_at: r.created_at
+    }));
+
+  return res.json({
+    success: true,
+    totals: { unchanged, edited, total: unchanged + edited },
+    gaps
+  });
+});
+
+app.post("/api/ai-feedback/:id/resolve", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+
+  const { error } = await supabase
+    .from("ai_feedback_events")
+    .update({ resolved_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("workspace_id", workspace.id);
+
+  if (error) {
+    if (feedbackTableMissing(error)) return res.json({ success: true });
+    console.error("AI feedback resolve failed:", error.message);
+    return res.status(500).json({ success: false, error: "Could not update feedback." });
+  }
+  return res.json({ success: true });
+});
+
 app.post("/api/extract-order", authenticateUser, async (req, res) => {
 
   let aiTaskReservationId = null;
