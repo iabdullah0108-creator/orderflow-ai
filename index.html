@@ -12528,6 +12528,12 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .sx-plans .subscription-plan-card > * { margin-top:0; margin-bottom:0; }
 .sx-plans .subscription-plan-card ul { margin:4px 0 6px; }
 .sx-plans .subscription-plan-card .btn-secondary[disabled] { background:var(--surface2); color:var(--muted); border-color:var(--border); opacity:1; }
+/* AI confidence scale: 85% sits exactly under the middle of the track */
+.ofa-scale { position:relative; display:block; height:16px; margin-top:2px; }
+.ofa-scale > span { position:absolute; top:0; white-space:nowrap; line-height:16px; }
+.ofa-scale > span:nth-child(1) { left:0; }
+.ofa-scale > span:nth-child(2) { left:50%; transform:translateX(-50%); }
+.ofa-scale > span:nth-child(3) { right:0; }
 .of-fb-panel { margin-top:16px; }
 .of-fb-note { margin:10px 0 0; color:var(--muted); font-size:13.5px; line-height:1.55; }
 .of-fb-big { display:flex; align-items:baseline; gap:10px; margin-top:6px; flex-wrap:wrap; }
