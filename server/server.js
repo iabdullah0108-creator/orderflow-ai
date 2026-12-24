@@ -3413,7 +3413,13 @@ async function queueOrderUpdate(workspaceId, orderId, event) {
       .eq("id", orderId)
       .eq("workspace_id", workspaceId)
       .maybeSingle();
-    if (!order || !order.conversation_id) return { mode: "off", reason: "no_conversation" };
+    if (!order) return { mode: "off", reason: "no_conversation" };
+    // No chat is linked to this order, so there is nobody to send an update to.
+    // Say so (only when updates are switched on) instead of staying silent.
+    if (!order.conversation_id) {
+      const wsMode = await getOrderUpdateMode(workspaceId);
+      return { mode: wsMode, reason: "no_conversation", skipped: wsMode === "off" ? null : "no_chat" };
+    }
 
     const { data: conv } = await supabase
       .from("inbox_conversations")
@@ -3421,7 +3427,10 @@ async function queueOrderUpdate(workspaceId, orderId, event) {
       .eq("id", order.conversation_id)
       .eq("workspace_id", workspaceId)
       .maybeSingle();
-    if (!conv) return { mode: "off", reason: "no_conversation" };
+    if (!conv) {
+      const wsMode = await getOrderUpdateMode(workspaceId);
+      return { mode: wsMode, reason: "no_conversation", skipped: wsMode === "off" ? null : "no_chat" };
+    }
 
     const mode = await getOrderUpdateMode(workspaceId, conv.channel);
     if (mode === "off") return { mode };
@@ -3621,7 +3630,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
         invoice: {
           voided_count: result?.voided_invoice_count || 0
         },
-        customer_update: { mode: cancelUpdate.mode }
+        customer_update: { mode: cancelUpdate.mode, skipped: cancelUpdate.skipped || null }
       });
     }
 
@@ -3656,7 +3665,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
     return res.json({
       success: true,
       order: updated,
-      customer_update: { mode: completeUpdate.mode }
+      customer_update: { mode: completeUpdate.mode, skipped: completeUpdate.skipped || null }
     });
 
   } catch (error) {
@@ -13100,7 +13109,7 @@ Never classify a sensitive request as "draft" or "clarify".
     }
 
     const reviewReason = knowledgeEmpty
-      ? "No Business Knowledge is saved yet, so no reply was drafted. Add it in Business Knowledge, then use Generate draft."
+      ? "Your Business Knowledge is empty, so the AI could not draft a reply. Add your business information in Business Knowledge, then use Generate draft."
       : sensitiveIntent
       ? "Sensitive customer request requires human authorization."
       : String(
