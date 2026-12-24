@@ -2565,30 +2565,16 @@ const target = {
   address: normalizeText(cleanAddress)
 };
 
-// Search only within this authenticated user's workspace.
-const { data: customers, error: searchError } = await supabase
-  .from("customers")
-  .select("id, name, phone, email, address, workspace_id")
-  .eq("workspace_id", workspace.id);
-
-if (searchError) {
-  console.error(
-    "Existing customer search failed:",
-    searchError.message
-  );
-
+// Reuse ONLY when name, phone, AND address all match (email is excluded).
+let existingCustomer;
+try {
+  existingCustomer = await findCustomerByIdentity(workspace.id, cleanName, cleanPhone, cleanAddress);
+} catch (searchError) {
+  console.error("Existing customer search failed:", searchError.message);
   return res.status(503).json({
     error: "Could not check for an existing customer."
   });
 }
-
-// Reuse ONLY when name, phone, AND address all match.
-// Email is deliberately excluded from customer identity matching.
-const existingCustomer = (customers || []).find(customer =>
-  normalizeText(customer.name) === target.name &&
-  normalizePhone(customer.phone) === target.phone &&
-  normalizeText(customer.address) === target.address
-);
 
 if (existingCustomer) {
   return res.status(200).json({
@@ -11830,24 +11816,47 @@ function autoOrderItemsAreGrounded(items, groundingText, currency) {
   return { ok: true, reason: "" };
 }
 
-async function findOrCreateOrderCustomer(workspaceId, snapshot) {
-  const normText = v => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
-  const normPhone = v => {
-    let d = String(v || "").replace(/\D/g, "");
-    if (d.startsWith("00")) d = d.slice(2);
-    return d;
-  };
-  const { data: customers, error } = await supabase
+// Customer identity = name + phone + address, all three equal after
+// normalising (case, spaces, phone punctuation). Anything different is a new
+// customer, because people share names and phones. The database holds a
+// generated match_key for this (see db_customer_match.sql) so the lookup is
+// one indexed query instead of reading every customer.
+function customerIdentityKey(name, phone, address) {
+  const t = v => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  return t(name) + "|" + d + "|" + t(address);
+}
+
+async function findCustomerByIdentity(workspaceId, name, phone, address) {
+  const key = customerIdentityKey(name, phone, address);
+  const { data, error } = await supabase
     .from("customers")
-    .select("id, name, phone, email, address")
+    .select("id, name, phone, email, address, workspace_id")
     .eq("workspace_id", workspaceId)
-    .limit(5000);
-  if (error) throw new Error("CUSTOMER_LOOKUP_FAILED");
-  const existing = (customers || []).find(c =>
-    normText(c.name) === normText(snapshot.name) &&
-    normPhone(c.phone) === normPhone(snapshot.phone) &&
-    normText(c.address) === normText(snapshot.address)
-  );
+    .eq("match_key", key)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (!error) return (data && data[0]) || null;
+  if (error.code !== "42703" && !/match_key/.test(String(error.message))) throw new Error("CUSTOMER_LOOKUP_FAILED");
+  // match_key column not created yet: page through customers the old way.
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data: rows, error: pageError } = await supabase
+      .from("customers")
+      .select("id, name, phone, email, address, workspace_id")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (pageError) throw new Error("CUSTOMER_LOOKUP_FAILED");
+    const hit = (rows || []).find(c => customerIdentityKey(c.name, c.phone, c.address) === key);
+    if (hit) return hit;
+    if (!rows || rows.length < PAGE) return null;
+  }
+}
+
+async function findOrCreateOrderCustomer(workspaceId, snapshot) {
+  const existing = await findCustomerByIdentity(workspaceId, snapshot.name, snapshot.phone, snapshot.address);
   if (existing) return existing;
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(snapshot.email || "") ? snapshot.email.toLowerCase() : null;
   const { data, error: insertError } = await supabase
