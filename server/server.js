@@ -4001,6 +4001,10 @@ app.get("/api/ai-feedback/summary", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
   if (!workspace) return;
 
+  if (workspace.role !== "owner") {
+    return res.status(403).json({ success: false, error: "Only the workspace owner can review AI corrections." });
+  }
+
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
   const { data, error } = await supabase
     .from("ai_feedback_events")
@@ -4043,6 +4047,10 @@ app.get("/api/ai-feedback/summary", authenticateUser, async (req, res) => {
 app.post("/api/ai-feedback/:id/resolve", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
   if (!workspace) return;
+
+  if (workspace.role !== "owner") {
+    return res.status(403).json({ success: false, error: "Only the workspace owner can review AI corrections." });
+  }
 
   const { error } = await supabase
     .from("ai_feedback_events")
