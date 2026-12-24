@@ -12553,6 +12553,17 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-gap-d summary { cursor:pointer; font-weight:600; } .of-gap-d p { white-space:pre-wrap; margin:8px 0 0; }
 .of-gap-actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
 @media (max-width:560px) { .of-gap-actions .btn { flex:1; justify-content:center; } }
+.of-kb-banner { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 16px; padding:14px 18px; border:1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); background:color-mix(in srgb, var(--accent) 9%, var(--surface)); border-radius:14px; color:var(--text); }
+.of-kb-banner[hidden] { display:none; }
+.of-kb-banner .of-kb-ico { flex:0 0 auto; width:30px; height:30px; border-radius:999px; display:grid; place-items:center; background:var(--accent); color:var(--on-accent,#fff); font-weight:700; font-size:16px; }
+.of-kb-banner .of-kb-txt { flex:1 1 260px; min-width:0; font-size:14px; line-height:1.5; }
+.of-kb-banner .of-kb-txt strong { display:block; font-size:14.5px; }
+.of-kb-banner .of-kb-txt span { color:var(--muted); }
+.of-kb-banner .btn { flex:0 0 auto; }
+.of-kb-tpl { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 16px; padding:12px 16px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); font-size:13.5px; }
+.of-kb-tpl[hidden] { display:none; }
+.of-kb-tpl span { flex:1 1 220px; }
+@media (max-width:560px) { .of-kb-banner .btn, .of-kb-tpl .btn { width:100%; justify-content:center; } }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -16156,7 +16167,8 @@ async function changeOrderStatus(order, newStatus) {
       await Promise.all([renderOrders(), renderInvoices()]);
       try {
         const cu = result.customer_update && result.customer_update.mode;
-        if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
+        if (result.customer_update && result.customer_update.skipped === "no_chat") notify("Order updated. This order has no customer chat linked to it, so no update could be sent. Please contact the customer yourself.");
+        else if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
         else if (cu === "auto") notify("Order updated. The customer is being notified.");
       } catch (_) {}
     } catch (error) {
@@ -27908,6 +27920,105 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+/* r31: empty Business Knowledge notice (dashboard + Smart Inbox) and starter template */
+(function () {
+  "use strict";
+  var origFetch = window.fetch;
+  var state = { empty: null };
+  var FIELDS = ["about_business", "products_pricing", "delivery_returns", "faqs"];
+
+  function token() {
+    try { return window.supabaseClient.auth.getSession().then(function (r) { return r && r.data && r.data.session && r.data.session.access_token; }); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  function plain(html) {
+    var d = document.createElement("div"); d.innerHTML = String(html || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function isEmpty(k) { return !k || FIELDS.every(function (f) { return !plain(k[f]); }); }
+
+  function goKnowledge() { try { showView("knowledge"); } catch (e) {} }
+
+  function makeBanner() {
+    var d = document.createElement("div");
+    d.className = "of-kb-banner"; d.setAttribute("role", "status"); d.hidden = true;
+    d.innerHTML = '<span class="of-kb-ico" aria-hidden="true">!</span>' +
+      '<div class="of-kb-txt"><strong>Your Business Knowledge is empty</strong><span>The AI cannot draft replies until it knows your business. Add your products, prices and policies.</span></div>' +
+      '<button type="button" class="btn btn-primary">Add your business info</button>';
+    d.querySelector("button").addEventListener("click", goKnowledge);
+    return d;
+  }
+
+  function mount() {
+    ["view-overview", "view-inbox"].forEach(function (id) {
+      var v = document.getElementById(id);
+      if (v && !v.querySelector(":scope > .of-kb-banner")) v.insertBefore(makeBanner(), v.firstChild);
+    });
+    var kv = document.getElementById("view-knowledge");
+    if (kv && !kv.querySelector(".of-kb-tpl")) {
+      var ws = kv.querySelector(".knowledge-workspace");
+      var t = document.createElement("div");
+      t.className = "of-kb-tpl"; t.hidden = true;
+      t.innerHTML = '<span>Not sure where to start? Add empty headings to each section and fill them in.</span><button type="button" class="btn btn-soft">Start from a template</button>';
+      t.querySelector("button").addEventListener("click", applyTemplate);
+      if (ws) kv.insertBefore(t, ws);
+    }
+  }
+
+  function render() {
+    mount();
+    var show = state.empty === true;
+    document.querySelectorAll(".of-kb-banner").forEach(function (b) { b.hidden = !show; });
+    document.querySelectorAll(".of-kb-tpl").forEach(function (b) { b.hidden = !show; });
+  }
+
+  function applyTemplate() {
+    var ed = window.businessKnowledgeEditors; if (!ed) return;
+    var T = {
+      about: "<h3>What we do</h3><p><br></p><h3>Who our customers are</h3><p><br></p><h3>How customers can reach us</h3><p><br></p>",
+      products: "<h3>Products or services</h3><p>Name, price, short description, availability.</p><p><br></p><h3>Options and extras</h3><p><br></p>",
+      delivery: "<h3>Delivery or service area</h3><p><br></p><h3>Charges and timing</h3><p><br></p><h3>Returns and refunds</h3><p><br></p>",
+      faqs: "<p><strong>Q:</strong> </p><p><strong>A:</strong> </p>"
+    };
+    Object.keys(T).forEach(function (k) {
+      var e = ed[k];
+      if (e && !plain(e.root.innerHTML)) { try { e.clipboard.dangerouslyPasteHTML(T[k]); } catch (x) {} }
+    });
+    var first = document.getElementById("knowledge-editor-about");
+    if (first) { try { first.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (x) {} }
+  }
+
+  function check() {
+    return token().then(function (t) {
+      if (!t) return;
+      return origFetch("/api/business-knowledge", { headers: { Authorization: "Bearer " + t } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d) { state.empty = isEmpty(d.knowledge); render(); } });
+    }).catch(function () {});
+  }
+
+  window.fetch = function (url, opts) {
+    var p = origFetch.apply(this, arguments);
+    try {
+      var u = typeof url === "string" ? url : (url && url.url) || "";
+      var method = String((opts && opts.method) || (url && url.method) || "GET").toUpperCase();
+      if (u.indexOf("/api/business-knowledge") > -1 && method === "PUT" && opts && typeof opts.body === "string") {
+        var b = JSON.parse(opts.body);
+        p.then(function (r) { if (r.ok) { state.empty = isEmpty(b); render(); } }).catch(function () {});
+      }
+    } catch (e) {}
+    return p;
+  };
+
+  function start() { render(); check(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(start, 600); });
+  else setTimeout(start, 600);
+  // Re-check when the person returns to a page (e.g. after signing in or switching workspace).
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("[data-view]")) setTimeout(check, 400);
+  });
 })();
 </script>
 <script id="orderflow-landing-js">
