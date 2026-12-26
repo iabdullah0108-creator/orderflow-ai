@@ -16,7 +16,7 @@ html.of-signedout:not(.of-auth-open) #auth-screen { display: none !important; }
 html.of-boot #of-landing { visibility: hidden; }
 html.of-signedout .app { display: none !important; }
 html.of-signedout body { overflow: hidden; }
-html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(#of-landing):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
+html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(#of-landing):not(.lp-legal):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
 #of-splash { position: fixed; inset: 0; z-index: 100000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: #f5f7fb; color: #182230; transition: opacity .28s ease, visibility .28s; }
 html[data-theme="dark"] #of-splash { background: #0b0d12; color: #e9ecf3; }
@@ -37,7 +37,7 @@ html.of-boot #of-splash { display: flex; }
 <script>
 (function () {
   var d = document.documentElement;
-  try { var t = localStorage.getItem("orderflow-theme"); if (t === "ember" || t === "citrus") t = "rose"; if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "rose" || t === "aurora") d.dataset.theme = t === "aurora" ? "dark" : t; if (t === "aurora") d.dataset.skin = "aurora"; } catch (e) {}
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "ember" || t === "citrus") t = "rose"; if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "rose" || t === "editorial" || t === "aurora") d.dataset.theme = t === "aurora" ? "dark" : t; if (t === "aurora") d.dataset.skin = "aurora"; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
   window.ofAuthReady = function (showAuth) {
@@ -11104,7 +11104,12 @@ html.ofr-note-off .demo-note { display: none !important; }
 .ofa-badge2 b { display: block; font-size: 22px; line-height: 1.1; color: var(--ofa-c); transition: color .2s ease; }
 .ofa-badge2 em { display: block; font-style: normal; font-size: 11.5px; font-weight: 600; margin-top: 2px; color: var(--ofa-c); }
 .ofa-range { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; outline: none; cursor: pointer; margin: 6px 0 8px;
-  background: linear-gradient(90deg, hsl(0,78%,50%) 0%, hsl(23,85%,50%) 17%, hsl(47,90%,50%) 33%, hsl(93,70%,46%) 63%, hsl(140,70%,40%) 100%); }
+  --ofa-th: 13px; --ofa-edge: calc(var(--ofa-th) + (100% - 2 * var(--ofa-th)) * var(--ofa-p, .67));
+  /* one solid colour (the scale's colour at the chosen value) fills the bar up to the value; the rest is grey track */
+  background:
+    linear-gradient(90deg, transparent 0, transparent var(--ofa-edge), color-mix(in srgb, var(--text) 14%, var(--surface)) var(--ofa-edge), color-mix(in srgb, var(--text) 14%, var(--surface)) 100%),
+    linear-gradient(90deg, var(--ofa-c), var(--ofa-c)); }
+@supports (-moz-appearance: none) { .ofa-range { --ofa-th: 9px; } }
 .ofa-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); border: 4px solid var(--ofa-c); box-shadow: 0 4px 12px -2px rgba(10,20,60,.45); transition: transform .12s ease, border-color .2s ease; }
 .ofa-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 4px solid var(--ofa-c); box-shadow: 0 4px 12px -2px rgba(10,20,60,.45); }
 .ofa-range:active::-webkit-slider-thumb { transform: scale(1.15); }
@@ -11598,6 +11603,194 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="rose"] .of-order-action:hover { background: #18181b; color: #fff !important; border-color: #18181b; }
 
 :root[data-theme="rose"] input[type=checkbox], :root[data-theme="rose"] input[type=radio] { accent-color: #18181b; }
+/* ===== Editorial theme (8th): warm alabaster canvas, white hairline cards, forest-emerald accent, Plus Jakarta Sans ===== */
+:root[data-theme="editorial"] {
+  color-scheme: light;
+  --bg: #faf9f6; --surface: #ffffff; --surface2: #f3f2ee; --panel: #ffffff;
+  --text: #18181b; --muted: #64748b; --border: #e6e4df;
+  --accent: #15803d; --accent-ink: #0f5132; --accent-soft: #ecfdf5; --on-accent: #ffffff;
+  --green: #16a34a; --green-soft: #f0fdf4;
+  --orange: #b45309; --orange-soft: #fef3c7;
+  --red: #dc2626; --red-soft: #fef2f2;
+  --badge: #15803d;
+  --ok: #15803d; --ok-ink: #0f5132; --ok-soft: #ecfdf5; --ok-line: #a7f3d0;
+  --violet: #8b5cf6; --amber: #f59e0b; --rose: #b91c1c;
+  --shadow: none; --shadow-lg: 0 10px 28px -14px rgb(24 24 27 / .16);
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px;
+  --forest-ink: #18181b; --mint: #d1fae5; --mint-2: #a7f3d0; --cream: #faf9f6;
+  --ring: rgba(21,128,61,.30);
+  --sb: #faf9f6;
+}
+:root[data-theme="editorial"] body { font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -.008em; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg); }
+:root[data-theme="editorial"] .app { background: var(--bg); }
+/* sidebar (shadcn sidebar-07 style) */
+:root[data-theme="editorial"] .sidebar { background: var(--sb); border-right: 1px solid var(--border); box-shadow: none; }
+:root[data-theme="editorial"] .brand-name { font-size: 17px; font-weight: 650; letter-spacing: -.03em; color: var(--text); }
+:root[data-theme="editorial"] .brand-name .bn-flow { color: var(--accent); }
+:root[data-theme="editorial"] .brand-sub { color: var(--muted); }
+:root[data-theme="editorial"] .nav-label { color: var(--muted); font-weight: 500; letter-spacing: .02em; text-transform: none; font-size: 12px; }
+:root[data-theme="editorial"] .nav { gap: 2px; }
+:root[data-theme="editorial"] .nav button { border-radius: 8px; padding: 8px 12px; color: #3f3f46; font-weight: 500; font-size: 14px; transition: background .15s, color .15s, transform .1s; }
+:root[data-theme="editorial"] .nav button:hover { background: #f3f2ee; color: var(--text); }
+:root[data-theme="editorial"] .nav button:active { transform: scale(.98); }
+:root[data-theme="editorial"] .nav button.active { background: #f3f2ee; color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
+:root[data-theme="editorial"] .nav button.active::before { display: none; }
+:root[data-theme="editorial"] .nav button.active .nav-icon { color: var(--accent); }
+:root[data-theme="editorial"] .nav-count { background: var(--accent); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 600; margin-left: auto; }
+:root[data-theme="editorial"] .nav button.active .nav-count { background: var(--accent); color: #fff; }
+:root[data-theme="editorial"] .plan-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); color: var(--text); }
+:root[data-theme="editorial"] .plan-card p { color: var(--muted); }
+:root[data-theme="editorial"] .pill.green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+/* header */
+:root[data-theme="editorial"] .topbar { background: rgba(250,249,246,.88); border-bottom: 1px solid var(--border); backdrop-filter: blur(8px); }
+:root[data-theme="editorial"] .breadcrumb strong { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+:root[data-theme="editorial"] .theme-toggle, :root[data-theme="editorial"] .icon-btn { border-radius: 8px; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text); font-weight: 500; }
+:root[data-theme="editorial"] .theme-toggle:hover, :root[data-theme="editorial"] .icon-btn:hover { background: #f3f2ee; }
+/* cards */
+:root[data-theme="editorial"] .panel, :root[data-theme="editorial"] .metric { background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+:root[data-theme="editorial"] .metric { padding: 20px; position: relative; overflow: hidden; }
+:root[data-theme="editorial"] .metric::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, #15803d, #34d399 60%, transparent); opacity: .9; }
+:root[data-theme="editorial"] .metric-number { font-size: 34px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+:root[data-theme="editorial"] .page-heading h1 { font-size: 30px; font-weight: 650; letter-spacing: -.04em; }
+:root[data-theme="editorial"] .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .08em; }
+:root[data-theme="editorial"] .panel h2, :root[data-theme="editorial"] .panel-heading h2 { font-weight: 600; letter-spacing: -.02em; }
+:root[data-theme="editorial"] .mi { background: #ecfdf5; color: #0f5132; border: 1px solid #a7f3d0; border-radius: 8px; }
+/* buttons — shadcn Button: rounded-md, text-sm font-medium, shadow-xs, 3px focus ring */
+:root[data-theme="editorial"] .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; background: #fff; border: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 500; line-height: 20px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); position: relative; overflow: hidden; }
+:root[data-theme="editorial"] .btn:not(:disabled) { filter: none; }
+:root[data-theme="editorial"] .btn:not(:disabled):hover { background: #f3f2ee; border-color: #d4d4d8; transform: none; filter: none; }
+:root[data-theme="editorial"] .btn:not(:disabled):active { transform: scale(.97); filter: none; box-shadow: none; background: #ececee; }
+:root[data-theme="editorial"] .btn:focus-visible, :root[data-theme="editorial"] button.btn-approve:focus-visible, :root[data-theme="editorial"] .of-approve:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+:root[data-theme="editorial"] .btn:disabled { opacity: .5; }
+:root[data-theme="editorial"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="editorial"] .btn-primary:not(:disabled):hover { background: #166534; border-color: #166534; color: #fff; }
+:root[data-theme="editorial"] .btn-primary:not(:disabled):active { background: #0f5132; border-color: #0f5132; }
+:root[data-theme="editorial"] .btn-soft, :root[data-theme="editorial"] .btn-secondary { background: #f3f2ee; border-color: transparent; box-shadow: none; }
+:root[data-theme="editorial"] .btn-soft:not(:disabled):hover, :root[data-theme="editorial"] .btn-secondary:not(:disabled):hover { background: #e9e9ec; border-color: transparent; }
+:root[data-theme="editorial"] .btn-danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+:root[data-theme="editorial"] .btn-danger:not(:disabled):hover { background: #e23c3c; border-color: #e23c3c; }
+:root[data-theme="editorial"] .of-approve, :root[data-theme="editorial"] button.btn-approve { font-weight: 500; position: relative; overflow: hidden; }
+:root[data-theme="editorial"] .avatar { background: #ecfdf5; color: #0f5132; border: 1px solid #a7f3d0; }
+:root[data-theme="editorial"] .ofx-seg { background: #f3f2ee; border-radius: 8px; padding: 3px; border: 0; }
+:root[data-theme="editorial"] .ofx-seg button, :root[data-theme="editorial"] #an-range button { border-radius: 6px; }
+:root[data-theme="editorial"] .ofx-seg button.active, :root[data-theme="editorial"] #an-range button.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+:root[data-theme="editorial"] .toast:not(.is-error) { background: #18181b; color: #faf9f6; border-radius: 8px; }
+:root[data-theme="editorial"] .of-banner, :root[data-theme="editorial"] .notes-banner { border-radius: 10px; background: var(--accent-soft); }
+:root[data-theme="editorial"] .demo-note { background: #faf9f6; border: 1px solid var(--border); border-radius: 10px; color: #3f3f46; }
+:root[data-theme="editorial"] .demo-note strong { color: var(--text); }
+:root[data-theme="editorial"] .ofx-cb-list li:hover, :root[data-theme="editorial"] .ofx-cb-list li.hot { background: #f3f2ee; }
+:root[data-theme="editorial"] #of-splash { background: #fff; color: var(--text); }
+:root[data-theme="editorial"] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), :root[data-theme="editorial"] textarea, :root[data-theme="editorial"] select { background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
+:root[data-theme="editorial"] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file])::placeholder, :root[data-theme="editorial"] textarea::placeholder { color: var(--muted); }
+:root[data-theme="editorial"] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):focus, :root[data-theme="editorial"] textarea:focus, :root[data-theme="editorial"] select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); outline: none; }
+:root[data-theme="editorial"] .of-order-row, :root[data-theme="editorial"] .of-customer-card { border: 1px solid var(--border) !important; border-radius: 12px !important; box-shadow: var(--shadow) !important; background: #fff !important; }
+:root[data-theme="editorial"] .of-order-row:hover { background: #faf9f6 !important; border-color: #d4d4d8 !important; transform: none; }
+/* assistant */
+:root[data-theme="editorial"] .of-ai-widget .of-ai-launcher { background: radial-gradient(120% 120% at 20% 10%, #34d399 0%, #15803d 55%, #0f5132 100%); box-shadow: 0 10px 24px -6px rgba(225,29,72,.55), inset 0 1px 0 rgba(255,255,255,.3); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-launcher::after { border-color: rgba(251,113,133,.5); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-header { background: linear-gradient(135deg, #18181b 0%, #0b2e1f 55%, #0f5132 130%); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-send, :root[data-theme="editorial"] .of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: linear-gradient(135deg, #16a34a, #0f5132); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-suggestion:nth-child(1) .of-ai-sug-ico { background: linear-gradient(135deg, #16a34a, #0f5132); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-suggestion:nth-child(2) .of-ai-sug-ico { background: linear-gradient(135deg, #3f3f46, #18181b); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-suggestion:nth-child(3) .of-ai-sug-ico { background: linear-gradient(135deg, #fb923c, #ea580c); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-suggestion:nth-child(4) .of-ai-sug-ico { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+:root[data-theme="editorial"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, #18181b, #15803d); -webkit-background-clip: text; background-clip: text; }
+/* header + profile */
+:root[data-theme="editorial"] .ofh-av, :root[data-theme="editorial"] .ofh-ws-dot { background: #18181b; color: #faf9f6; }
+:root[data-theme="editorial"] .avatar.ofh-profile { background: #fff; color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); }
+:root[data-theme="editorial"] .avatar.ofh-profile .ofh-av { background: linear-gradient(140deg, #34d399, #15803d); color: #fff; }
+:root[data-theme="editorial"] .ofh-who small { color: var(--muted); }
+:root[data-theme="editorial"] .ofh-tag.is-role { background: #f3f2ee; color: #3f3f46; border: 1px solid var(--border); }
+:root[data-theme="editorial"] .ofh-card { background: #faf9f6; border: 1px solid var(--border); }
+:root[data-theme="editorial"] .ofu-opt.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+:root[data-theme="editorial"] .profile-dropdown.ofh-menu { border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); }
+/* interactive: pointer ripple + soft press, shadcn-style spinner stays from loading state */
+:root[data-theme="editorial"] .of-rip::after { content: ""; position: absolute; left: var(--rx, 50%); top: var(--ry, 50%); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); animation: ofRose .6s cubic-bezier(.2,.7,.2,1) forwards; pointer-events: none; }
+@keyframes ofRose { to { transform: scale(var(--rs, 18)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="editorial"] .of-rip::after { animation: none; display: none; } }
+/* neutral actions are zinc, not rose/green/red — only Approve (green) and Reject / destructive (red) keep meaning */
+:root[data-theme="editorial"] .btn-primary, :root[data-theme="editorial"] #auth-screen .auth-submit, :root[data-theme="editorial"] .of-customer-dialog .of-dialog-primary, :root[data-theme="editorial"] #of-order-dialog .btn.of-confirm-complete { background: #18181b !important; border-color: #18181b !important; color: #faf9f6 !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05) !important; }
+:root[data-theme="editorial"] .btn-primary:not(:disabled):hover, :root[data-theme="editorial"] #auth-screen .auth-submit:hover:not(:disabled), :root[data-theme="editorial"] .of-customer-dialog .of-dialog-primary:not(:disabled):hover, :root[data-theme="editorial"] #of-order-dialog .btn.of-confirm-complete:hover { background: #3f3f46 !important; border-color: #3f3f46 !important; color: #fff !important; }
+:root[data-theme="editorial"] .btn-primary:not(:disabled):active { background: #18181b !important; border-color: #18181b !important; }
+:root[data-theme="editorial"] .ofa-modal .btn-primary { background: #18181b; color: #faf9f6; }
+/* chat Approve + order row actions: neutral like Mono */
+:root[data-theme="editorial"] .of-approve { background: #f3f2ee !important; color: #18181b !important; border: 1px solid var(--border) !important; box-shadow: none !important; }
+:root[data-theme="editorial"] .of-approve:hover:not(:disabled) { background: #18181b !important; color: #fff !important; border-color: #18181b !important; box-shadow: none !important; }
+:root[data-theme="editorial"] .of-order-action { background: #fff; border: 1px solid var(--border); color: #3f3f46 !important; border-radius: 8px; }
+:root[data-theme="editorial"] .of-order-action:hover { background: #18181b; color: #fff !important; border-color: #18181b; }
+
+:root[data-theme="editorial"] input[type=checkbox], :root[data-theme="editorial"] input[type=radio] { accent-color: #18181b; }
+
+/* ---- editorial additions: dashboard action strip, KPI row, charts (only exist in this theme) ---- */
+.ed-only { display: none !important; }
+:root[data-theme="editorial"] .ed-only { display: revert !important; }
+:root[data-theme="editorial"] #ov-metrics.ofx-metrics, :root[data-theme="editorial"] #view-overview .dashboard-grid > .panel:first-child { display: none !important; }
+.ed-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.ed-pill { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.ed-pill:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
+.ed-pill:active { transform: scale(.98); }
+.ed-pill b { min-width: 24px; height: 24px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--surface2); color: var(--text); }
+.ed-pill.warn b { background: #fef3c7; color: #92400e; } .ed-pill.good b { background: var(--accent-soft); color: var(--accent-ink); }
+.ed-pill.zero b { background: var(--surface2); color: var(--muted); } .ed-pill.zero { color: var(--muted); }
+.ed-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 16px; }
+.ed-kpi { padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; min-width: 0; }
+.ed-kpi small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.ed-kpi strong { display: block; margin: 6px 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-trend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.ed-trend i { font-style: normal; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+.ed-trend i.up { background: var(--accent-soft); color: var(--accent-ink); } .ed-trend i.down { background: #fef2f2; color: #b91c1c; }
+.ed-panel { margin: 0 0 16px; }
+.ed-panel .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ed-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); } .ed-legend span { display: inline-flex; align-items: center; gap: 6px; } .ed-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.ed-area { position: relative; }
+:root[data-theme="editorial"] .ed-area svg { display: block; width: 100%; height: 260px; overflow: visible; }
+:root[data-theme="editorial"] .ed-area .ed-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
+:root[data-theme="editorial"] .ed-area text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+:root[data-theme="editorial"] .ed-area .ed-rev { fill: url(#ed-g); stroke: #15803d; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-theme="editorial"] .ed-area .ed-ord { fill: none; stroke: #18181b; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1 0; }
+:root[data-theme="editorial"] .ed-area .ed-dot { fill: #fff; stroke: #15803d; stroke-width: 2; }
+.ed-tip { position: absolute; pointer-events: none; transform: translate(-50%, -100%); padding: 8px 11px; border-radius: 10px; background: #18181b; color: #fff; font-size: 12px; line-height: 1.45; white-space: nowrap; opacity: 0; transition: opacity .12s; z-index: 3; }
+.ed-tip b { display: block; font-size: 12.5px; }
+.ed-hbars { display: grid; gap: 14px; }
+.ed-hbar-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.ed-hbar-head span:first-of-type { flex: 1; } .ed-hbar-head em { font-style: normal; color: var(--muted); font-weight: 500; min-width: 44px; text-align: right; }
+.ed-hbar { height: 9px; border-radius: 999px; background: var(--surface2); overflow: hidden; } .ed-hbar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+:root[data-theme="editorial"] .ofx-cb-box { display: none !important; }
+:root[data-theme="editorial"] .ofx-cb { display: block; }
+:root[data-theme="editorial"] #an-trend.ed-hidden { display: none; }
+@media (max-width: 900px) { .ed-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .ed-strip { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .ed-pill { flex: none; } .ed-kpi strong { font-size: 22px; } }
+
+/* ---- Editorial: component refinements (loaded after the shared rules, so they use !important where those do) ---- */
+:root[data-theme="editorial"] { --of-spark: linear-gradient(135deg, #86efac, #15803d); --of-spark-glow: rgba(21,128,61,.6); }
+:root[data-theme="editorial"] #auth-screen { --au-aside: linear-gradient(145deg, #0f1a14 0%, #14301f 55%, #166534 100%); --au-glow: rgba(34,197,94,.4); --au-glow2: rgba(134,239,172,.18); }
+:root[data-theme="editorial"] .ai-provider-actions .ai-provider-primary,
+:root[data-theme="editorial"] #add-order-btn.btn-primary,
+:root[data-theme="editorial"] #approve-send-btn.btn.btn-primary { background:#15803d !important; border-color:#15803d !important; color:#fff !important; border-radius:8px !important; box-shadow:none !important; font-weight:600 !important; }
+:root[data-theme="editorial"] .ai-provider-actions .ai-provider-primary:hover:not(:disabled),
+:root[data-theme="editorial"] #add-order-btn.btn-primary:hover:not(:disabled),
+:root[data-theme="editorial"] #approve-send-btn.btn.btn-primary:hover:not(:disabled) { background:#166534 !important; border-color:#166534 !important; }
+:root[data-theme="editorial"] .ai-provider-actions button:not(.ai-provider-primary):not(.ai-provider-danger),
+:root[data-theme="editorial"] .approval-actions button.btn-start.btn-soft { background:#fff !important; color:#18181b !important; border:1px solid #e6e4df !important; border-radius:8px !important; font-weight:600 !important; box-shadow:none !important; }
+:root[data-theme="editorial"] .ai-provider-actions button:not(.ai-provider-primary):not(.ai-provider-danger):hover:not(:disabled),
+:root[data-theme="editorial"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background:#f3f2ee !important; border-color:#cfcdc6 !important; }
+:root[data-theme="editorial"] .approval-actions button,
+:root[data-theme="editorial"] button.btn-approve,
+:root[data-theme="editorial"] .of-approve { border-radius:8px !important; }
+:root[data-theme="editorial"] .of-order-action { background:#fff !important; border:1px solid #e6e4df !important; border-radius:8px !important; }
+:root[data-theme="editorial"] .of-order-action.edit { color:#18181b !important; }
+:root[data-theme="editorial"] .of-order-action.complete { color:#15803d !important; }
+:root[data-theme="editorial"] .of-order-action.cancel { color:#b91c1c !important; }
+:root[data-theme="editorial"] .of-order-action:hover { background:#f3f2ee !important; }
+:root[data-theme="editorial"] .ofu-opt.on { background:#15803d; color:#fff; box-shadow:none; }
+:root[data-theme="editorial"] .ofa-badge { background:#15803d; }
+:root[data-theme="editorial"] .ofa-actions .ofa-go { background:#18181b; color:#faf9f6; box-shadow:none; border-radius:8px; }
+:root[data-theme="editorial"] .ofa-actions .ofa-go:hover { background:#27272a; }
+:root[data-theme="editorial"] .toast.is-error { background:#fef2f2 !important; color:#991b1b !important; border:1px solid #fecaca !important; }
+:root[data-theme="editorial"] .sy-plan { --pl:#18181b; background:radial-gradient(120% 90% at 100% 0%, rgba(21,128,61,.4), transparent 55%), #18181b; border-radius:12px; }
+:root[data-theme="editorial"] .sy-usage, :root[data-theme="editorial"] .sx-card, :root[data-theme="editorial"] .subscription-history-panel { border-radius:12px !important; }
+
+:root[data-theme="editorial"] #view-overview .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 
 /* ===== One logo everywhere: transparent mark (no tile), colour matched to the surface ===== */
 :root {
@@ -11641,11 +11834,12 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="mono"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffffff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23cfcfcf%22/%3E%3Cstop offset=%221%22 stop-color=%22%238a8a8a%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23bdbdbd%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ffffff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23000000%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b2b2b%22/%3E%3Cstop offset=%221%22 stop-color=%22%235c5c5c%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236a6a6a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b5b5b5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
 
 /* Light and Dark logos follow their accent colours (blue) */
-:root:not([data-theme="forest"]):not([data-theme="mint"]):not([data-theme="mono"]):not([data-theme="rose"]) { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
+:root:not([data-theme="forest"]):not([data-theme="mint"]):not([data-theme="mono"]):not([data-theme="rose"]):not([data-theme="editorial"]) { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231a3aa8%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235b86ff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232b59e8%22/%3E%3Cstop offset=%221%22 stop-color=%22%2379b6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
 :root[data-theme="dark"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f4f7ff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23b4c7ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%237b9cff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236f93ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f4f7ff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23b4c7ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%237b9cff%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236f93ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d6ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
 :root[data-theme="forest"] body .brand-icon { background-image: var(--of-logo-top) !important; }
 
 :root[data-theme="rose"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2318181b%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%239f1239%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e11d48%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23e11d48%22/%3E%3Cstop offset=%221%22 stop-color=%22%23fda4af%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2318181b%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%239f1239%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e11d48%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23e11d48%22/%3E%3Cstop offset=%221%22 stop-color=%22%23fda4af%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
+:root[data-theme="editorial"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2314532d%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23166534%22/%3E%3Cstop offset=%221%22 stop-color=%22%2315803d%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2315803d%22/%3E%3Cstop offset=%221%22 stop-color=%22%2386efac%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2314532d%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23166534%22/%3E%3Cstop offset=%221%22 stop-color=%22%2315803d%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%2315803d%22/%3E%3Cstop offset=%221%22 stop-color=%22%2386efac%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); }
 
 /* ===== Aurora theme (6th): modern AI, glass + living aurora glow (dark base + skin) ===== */
 :root[data-skin="aurora"] {
@@ -12082,10 +12276,10 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="mint"] .approval-actions button.btn-start.btn-soft { background: #0e1511 !important; border: 1px solid #0e1511 !important; color: #7ee6b4 !important; }
 :root[data-theme="mint"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background: #1b2b22 !important; border-color: #1b2b22 !important; color: #a1efb0 !important; }
 /* Approve (decision + chat): soft green, hover deepens the tint — never a hard fill */
-:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) button.btn-approve,
-:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="rose"]) .of-approve { background: color-mix(in srgb, #22c47a 13%, var(--surface)) !important; color: #137a4a !important; border: 1px solid color-mix(in srgb, #22c47a 42%, transparent) !important; box-shadow: none !important; }
-:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) button.btn-approve:hover:not(:disabled),
-:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="rose"]) .of-approve:hover:not(:disabled) { background: color-mix(in srgb, #22c47a 26%, var(--surface)) !important; color: #0c6a3c !important; border-color: color-mix(in srgb, #22c47a 70%, transparent) !important; box-shadow: 0 6px 16px -10px rgba(34,196,122,.9) !important; transform: none; }
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) button.btn-approve,
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="rose"],[data-theme="editorial"]) .of-approve { background: color-mix(in srgb, #22c47a 13%, var(--surface)) !important; color: #137a4a !important; border: 1px solid color-mix(in srgb, #22c47a 42%, transparent) !important; box-shadow: none !important; }
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) button.btn-approve:hover:not(:disabled),
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="rose"],[data-theme="editorial"]) .of-approve:hover:not(:disabled) { background: color-mix(in srgb, #22c47a 26%, var(--surface)) !important; color: #0c6a3c !important; border-color: color-mix(in srgb, #22c47a 70%, transparent) !important; box-shadow: 0 6px 16px -10px rgba(34,196,122,.9) !important; transform: none; }
 
 :root[data-theme="rose"] .approval-actions button.btn-start.btn-soft { background: #18181b !important; border: 1px solid #18181b !important; color: #fafafa !important; border-radius: 8px; }
 :root[data-theme="rose"] .approval-actions button.btn-start.btn-soft:hover:not(:disabled) { background: #27272a !important; border-color: #27272a !important; color: #fff !important; }
@@ -12132,6 +12326,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="mint"] #auth-screen { --au-bg:#ffffff; --au-bgfx:radial-gradient(ellipse at 50% 0%, rgba(161,239,176,.35), transparent 58%); --au-card:#f8f8f7; --au-bd:#ebece9; --au-in:#ffffff; --au-inbd:#dfe2dc; --au-tx:#11190e; --au-mu:#6a7167; --au-mu2:#9aa095; --au-ac:#1f8f58; --au-hi:#e2f8e6; --au-btn:#0e1511; --au-btnh:#1b2b22; --au-btnt:#7ee6b4; --au-sh:0 28px 60px -28px rgba(10,28,16,.3); --au-chev:%236a7167; }
 :root[data-theme="mono"] #auth-screen { --au-bg:#f4f4f4; --au-bgfx:radial-gradient(ellipse at 50% 0%, rgba(0,0,0,.06), transparent 58%); --au-card:#ffffff; --au-bd:#e6e6e6; --au-in:#f6f6f6; --au-inbd:#d9d9d9; --au-tx:#0a0a0a; --au-mu:#6f6f6f; --au-mu2:#9a9a9a; --au-ac:#0a0a0a; --au-hi:#efefef; --au-btn:#0a0a0a; --au-btnh:#2b2b2b; --au-btnt:#fff; --au-sh:0 28px 60px -26px rgba(0,0,0,.35); --au-chev:%236f6f6f; }
 :root[data-theme="rose"] #auth-screen { --au-bg:#fafafa; --au-bgfx:radial-gradient(ellipse 60% 45% at 50% 0%, rgba(225,29,72,.10), transparent 62%); --au-card:#ffffff; --au-bd:#e4e4e7; --au-in:#ffffff; --au-inbd:#e4e4e7; --au-tx:#09090b; --au-mu:#71717a; --au-mu2:#a1a1aa; --au-ac:#e11d48; --au-hi:#fff1f2; --au-btn:#e11d48; --au-btnh:#e8334f; --au-btnt:#fff; --au-sh:0 1px 2px rgba(0,0,0,.05), 0 10px 15px -3px rgba(0,0,0,.08); --au-chev:%2371717a; }
+:root[data-theme="editorial"] #auth-screen { --au-bg:#faf9f6; --au-bgfx:radial-gradient(ellipse 60% 45% at 50% 0%, rgba(21,128,61,.08), transparent 62%); --au-card:#ffffff; --au-bd:#e6e4df; --au-in:#ffffff; --au-inbd:#e6e4df; --au-tx:#18181b; --au-mu:#64748b; --au-mu2:#94a3b8; --au-ac:#15803d; --au-hi:#ecfdf5; --au-btn:#15803d; --au-btnh:#166534; --au-btnt:#fff; --au-sh:0 1px 2px rgba(0,0,0,.05), 0 10px 15px -3px rgba(0,0,0,.08); --au-chev:%2364748b; }
 :root[data-skin="aurora"] #auth-screen { --au-bg:#07081a; --au-bgfx:radial-gradient(ellipse 70% 50% at 20% 0%, rgba(124,92,255,.38), transparent 60%), radial-gradient(ellipse 60% 50% at 90% 10%, rgba(47,184,255,.28), transparent 60%), radial-gradient(ellipse 60% 50% at 50% 110%, rgba(255,95,210,.18), transparent 60%); --au-card:rgba(20,22,52,.66); --au-bd:rgba(160,170,255,.24); --au-in:rgba(8,10,32,.7); --au-inbd:rgba(160,170,255,.3); --au-tx:#eef1ff; --au-mu:#a7aed6; --au-mu2:#7a82b0; --au-ac:#8fe3ff; --au-hi:rgba(124,92,255,.32); --au-btn:linear-gradient(135deg,#7c5cff,#2fb8ff); --au-btnh:linear-gradient(135deg,#8d70ff,#46c3ff); --au-btnt:#fff; --au-sh:0 30px 80px -20px rgba(80,60,255,.45); --au-chev:%23a7aed6; }
 
 #auth-screen { background: var(--au-bgfx), var(--au-bg) !important; color: var(--au-tx) !important; transition: background .25s, color .25s; }
@@ -12144,7 +12339,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 #auth-screen .auth-field input::placeholder { color: var(--au-mu2) !important; } #auth-screen .auth-field select:invalid { color: var(--au-mu2) !important; }
 #auth-screen .auth-field input:focus, #auth-screen .auth-field select:focus { border-color: var(--au-ac) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--au-ac) 22%, transparent) !important; }
 #auth-screen .auth-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a5b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
-:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) #auth-screen .auth-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707a86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
+:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) #auth-screen .auth-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707a86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
 #auth-screen .auth-field select option, #auth-screen #auth-business-field #auth-country option { background-color: var(--au-in) !important; color: var(--au-tx) !important; }
 #auth-screen .auth-field small, #auth-screen .auth-terms { color: var(--au-mu) !important; } #auth-screen .auth-terms input { accent-color: var(--au-ac); }
 #auth-screen .auth-message { color: var(--au-ac) !important; }
@@ -12153,7 +12348,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 #auth-screen .auth-submit { background: var(--au-btn) !important; color: var(--au-btnt) !important; border: 0; border-radius: 12px; font-weight: 700; box-shadow: none; }
 #auth-screen .auth-submit:hover:not(:disabled) { background: var(--au-btnh) !important; }
 :root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"]) #auth-screen .auth-submit { border-radius: 999px; }
-:root[data-theme="rose"] #auth-screen .auth-submit { border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.05) !important; } :root[data-theme="rose"] #auth-screen .auth-submit:active { transform: scale(.98); }
+:root[data-theme="editorial"] #auth-screen .auth-submit { border-radius: 8px; box-shadow: none !important; } :root[data-theme="rose"] #auth-screen .auth-submit { border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.05) !important; } :root[data-theme="rose"] #auth-screen .auth-submit:active { transform: scale(.98); }
 :root[data-skin="aurora"] #auth-screen .auth-submit { box-shadow: 0 10px 30px -10px rgba(124,92,255,.8); }
 /* dropdowns (country, currency, business type, phone) */
 #auth-screen .iti__country-list, #auth-screen .choices__list[aria-expanded], #auth-screen .choices__list--dropdown, #auth-screen .choices__list--dropdown .choices__item, #auth-screen .iti__country { background-color: var(--au-in) !important; color: var(--au-tx) !important; border-color: var(--au-inbd) !important; }
@@ -12162,11 +12357,12 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 #auth-screen .choices__placeholder { color: var(--au-mu2) !important; }
 #auth-screen .choices__inner, #auth-screen .choices__list--single { background: transparent !important; color: var(--au-tx) !important; }
 /* back-to-home pill */
-:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) .of-auth-back { background: var(--au-card, #fff); color: var(--text); border-color: var(--au-bd, var(--border)); }
-:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) #auth-screen .of-auth-back { background: var(--au-card); color: var(--au-tx); border-color: var(--au-bd); }
-:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"]) #auth-screen .of-auth-back:hover { background: var(--au-hi); }
+:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) .of-auth-back { background: var(--au-card, #fff); color: var(--text); border-color: var(--au-bd, var(--border)); }
+:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) #auth-screen .of-auth-back { background: var(--au-card); color: var(--au-tx); border-color: var(--au-bd); }
+:root:is([data-theme="light"],[data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) #auth-screen .of-auth-back:hover { background: var(--au-hi); }
 /* splash */
 :root[data-theme="rose"] #of-splash { background: #fff; color: #09090b; }
+:root[data-theme="editorial"] #of-splash { background: #faf9f6; color: #18181b; }
 #auth-screen .auth-brand strong, #auth-screen .auth-switch button, #auth-screen #forgot-password-btn, #auth-screen #auth-recovery-cancel { color: var(--au-ac) !important; }
 /* ===== Round 25: phone bottom sheets + order cards ===== */
 @media (max-width: 760px) {
@@ -12937,6 +13133,53 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 @keyframes lpMark { to { background-size: 100% .34em; } }
 @media (prefers-reduced-motion: reduce) { .lp-hero h1 .lp-em { animation: none; background-size: 100% .34em; } }
 
+/* ===== landing v2: three-step workflow, pricing, legal ===== */
+.lp-journey.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-life { display: flex; align-items: center; gap: 10px; padding: 6px 2px; }
+.lp-life .st { font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--lp-card); white-space: nowrap; }
+.lp-life .st.proc { color: #b45309; background: color-mix(in srgb, #f59e0b 14%, var(--lp-card)); border-color: color-mix(in srgb, #f59e0b 40%, var(--lp-line)); }
+.lp-life .st.done { color: var(--lp-ok); background: color-mix(in srgb, var(--lp-ok) 12%, var(--lp-card)); border-color: color-mix(in srgb, var(--lp-ok) 40%, var(--lp-line)); }
+.lp-life i { flex: 1; min-width: 18px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #f59e0b, var(--lp-ok)); position: relative; }
+.lp-life i::after { content: ""; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-left: 6px solid var(--lp-ok); }
+:root[data-theme="dark"] .lp-life .st.proc { color: #fbbf24; }
+.lp-sec-try { padding-top: 24px; }
+
+.lp-byok { display: flex; align-items: center; gap: 14px; justify-content: center; margin: -6px auto 26px; flex-wrap: wrap; text-align: left; }
+.lp-byok label { display: grid; gap: 2px; cursor: pointer; } .lp-byok label b { font-size: 15px; } .lp-byok label span { color: var(--muted); font-size: 13.5px; }
+.lp-switch { position: relative; flex: none; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--lp-line); background: color-mix(in srgb, var(--text) 14%, var(--surface)); cursor: pointer; padding: 0; transition: background .2s, border-color .2s; }
+.lp-switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.lp-switch[aria-checked="true"] { background: var(--lp-a); border-color: var(--lp-a); } .lp-switch[aria-checked="true"] i { transform: translateX(20px); }
+.lp-switch:focus-visible { outline: 2px solid var(--lp-a); outline-offset: 3px; }
+.lp-plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.lp-plan { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px 22px; border-radius: 18px; border: 1px solid var(--lp-line); background: var(--lp-card); }
+.lp-plan.pop { border-color: var(--lp-a); box-shadow: 0 18px 44px -26px color-mix(in srgb, var(--lp-a) 60%, transparent); }
+.lp-plan-tag { position: absolute; top: -11px; left: 22px; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--lp-a); color: var(--on-accent, #fff); }
+.lp-plan h3 { font-size: 18px; font-weight: 750; } .lp-plan-d { color: var(--muted); font-size: 14px; flex: 1; }
+.lp-price { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 6px; } .lp-price b { font-size: 36px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .lp-price small { color: var(--muted); font-size: 14px; }
+.lp-price b.disc { color: var(--lp-ok); }
+.lp-plan .lp-btn { justify-content: center; width: 100%; }
+.lp-plan-note { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 18px; }
+@media (max-width: 900px) { .lp-plans { grid-template-columns: 1fr 1fr; } .lp-journey.three { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .lp-plans { grid-template-columns: 1fr; } }
+
+.lp-foot { flex-wrap: wrap; gap: 10px 24px; }
+.lp-legal-links { display: flex; gap: 18px; } .lp-legal-links a, .lp-faq a, .auth-terms a { color: var(--lp-a, var(--accent)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lp-legal { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 18px; background: rgba(10,12,20,.55); backdrop-filter: blur(3px); }
+.lp-legal-card { width: min(680px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column; border-radius: 18px; background: var(--surface, #fff); color: var(--text); border: 1px solid var(--border); box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); overflow: hidden; }
+.lp-legal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.lp-legal-head h2 { font-size: 20px; font-weight: 750; margin: 0; }
+.lp-legal-x { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2, transparent); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
+.lp-legal-body { overflow-y: auto; padding: 8px 22px 22px; -webkit-overflow-scrolling: touch; }
+.lp-legal-body section { padding: 14px 0 2px; } .lp-legal-body h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; } .lp-legal-body p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+.lp-legal-note { margin-top: 18px !important; font-size: 12.5px !important; }
+.lp-journey.three .lp-jline { right: calc(33.333% - 18px); left: 18px; }
+
+.lp-bento .lp-card.span3 { grid-column: 1 / -1; }
+.lp-plan-note { margin-top: 30px; }
+@media (max-width: 900px) { .lp-bento .lp-card.span3 { grid-column: auto; } }
+.lp-card.span3 { flex-direction: row; align-items: center; gap: 28px; }
+@media (max-width: 640px) { .lp-card.span3 { flex-direction: column; align-items: stretch; gap: 10px; } }
+
 </style>
 </head>
 <body>
@@ -12957,10 +13200,11 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
         <span class="lp-brand-name">OrderFlow <b>AI</b></span>
       </a>
       <nav class="lp-links" aria-label="Sections">
+        <a href="#lp-try" data-lp-scroll="lp-try">Try it</a>
+        <a href="#lp-flow" data-lp-scroll="lp-flow">How it works</a>
         <a href="#lp-features" data-lp-scroll="lp-features">Features</a>
         <a href="#lp-assistant" data-lp-scroll="lp-assistant">Assistant</a>
-        <a href="#lp-how" data-lp-scroll="lp-how">How it works</a>
-        <a href="#lp-try" data-lp-scroll="lp-try">Try it</a>
+        <a href="#lp-pricing" data-lp-scroll="lp-pricing">Pricing</a>
         <a href="#lp-faq" data-lp-scroll="lp-faq">FAQ</a>
       </nav>
       <div class="lp-nav-cta">
@@ -12977,31 +13221,27 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
       <div class="lp-hero-copy">
         <span class="lp-eyebrow lp-in"><i></i> The AI inbox for any business that sells in conversation</span>
         <h1 class="lp-in" style="--d:.05s">Every customer message,<br><em class="lp-em">turned into a confirmed order.</em></h1>
-        <p class="lp-lead lp-in" style="--d:.12s">OrderFlow AI reads Gmail, WhatsApp, Instagram and Outlook in one inbox, drafts the reply, pulls out the order, and waits for your approval. Then your personal AI assistant answers questions about the business itself.</p>
+        <p class="lp-lead lp-in" style="--d:.12s">OrderFlow AI reads your Gmail, WhatsApp and Instagram messages in one inbox, answers your FAQs, turns orders into invoices, and sends anything risky to you first. The AI is built in: no API key and no setup.</p>
         <div class="lp-cta lp-in" style="--d:.2s">
           <button class="lp-btn lp-primary lp-lg" type="button" data-lp-auth="signup">Start free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-          <button class="lp-btn lp-soft lp-lg" type="button" data-lp-scroll="lp-try"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>See it think</button>
+          <button class="lp-btn lp-soft lp-lg" type="button" data-lp-scroll="lp-try"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Try it live</button>
         </div>
         <ul class="lp-trust lp-in" style="--d:.28s">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>You approve every send</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works with the apps you use</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>A personal AI assistant included</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>You choose what runs on its own</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Built-in AI, no API key needed</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Refunds always wait for you</li>
         </ul>
       </div>
 
       <div class="lp-hero-art lp-in" style="--d:.15s" aria-hidden="true">
-
-        <div class="lp-fchip fc1"><span class="d g"></span><div><b>Order #1042 created</b><small>2 items · $30.00</small></div></div>
-        <div class="lp-fchip fc2"><span class="d y"></span><div><b>Needs your review</b><small>Refund request</small></div></div>
-        <div class="lp-fchip fc3"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><b>Reply drafted</b><small>in 2 seconds</small></div></div>
         <div class="lp-window" id="lp-demo">
           <div class="lp-wbar"><i></i><i></i><i></i><span>Smart Inbox</span></div>
           <div class="lp-wbody">
             <aside class="lp-wlist">
               <div class="lp-row on"><span class="av">SA</span><div><b>Sarah Ahmed</b><small>2 black shirts, size M…</small></div><span class="lp-logo of-list-channel-logo whatsapp"></span></div>
               <div class="lp-row"><span class="av b">HK</span><div><b>Hamza Khan</b><small>Is the cap in stock?</small></div><span class="lp-logo of-list-channel-logo instagram"></span></div>
-              <div class="lp-row"><span class="av c">UA</span><div><b>Usman Ali</b><small>Invoice for order 1038</small></div><span class="lp-logo of-list-channel-logo gmail"></span></div>
-              <div class="lp-row"><span class="av d">MN</span><div><b>Mariam Noor</b><small>Delivery update please</small></div><span class="lp-logo of-list-channel-logo outlook"></span></div>
+              <div class="lp-row"><span class="av c">UA</span><div><b>Usman Ali</b><small>Invoice for order #OF-1038</small></div><span class="lp-logo of-list-channel-logo gmail"></span></div>
+              <div class="lp-row"><span class="av d">MN</span><div><b>Mariam Noor</b><small>Delivery update please</small></div><span class="lp-logo of-list-channel-logo whatsapp"></span></div>
             </aside>
             <section class="lp-wchat">
               <div class="lp-msg cust s1"><p>Hi! I want 2 black shirts, size M. Deliver to 12 Garden Rd please 🙏</p><small>Sarah · 9:41 AM</small></div>
@@ -13013,138 +13253,22 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
               </div>
               <div class="lp-msg biz s4"><p>Hi Sarah! Two black Classic T-Shirts in M are ready. We'll deliver to 12 Garden Rd tomorrow. Shall I confirm?</p><small>AI draft</small></div>
               <div class="lp-actions s5"><span class="lp-pill">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div>
-              <div class="lp-sent s6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sent after your approval</div>
+              <div class="lp-sent s6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Order #OF-1042 created · Processing</div>
             </section>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CHANNELS -->
-    <section class="lp-channels lp-reveal" aria-label="Channels and capabilities">
-      <p>One inbox for every place your customers already write to you</p>
-      <div class="lp-marq"><div class="lp-marq-track"><div class="lp-chan"><span class="lp-logo of-list-channel-logo gmail"></span>Gmail</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo whatsapp"></span>WhatsApp</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo instagram"></span>Instagram</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo outlook"></span>Outlook</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI order extraction</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Approval queue</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Invoices</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Smart Assistant</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo gmail"></span>Gmail</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo whatsapp"></span>WhatsApp</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo instagram"></span>Instagram</div>
-        <div class="lp-chan"><span class="lp-logo of-list-channel-logo outlook"></span>Outlook</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI order extraction</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Approval queue</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Invoices</div>
-        <div class="lp-chan txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Smart Assistant</div>
-        </div></div>
-    </section>
-
-    <!-- JOURNEY -->
-    <section class="lp-sec lp-wrap" id="lp-flow">
-      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>00</b>The whole journey</span><h2>From the first “hi” to a paid invoice</h2><p>A customer writes. Everything after that is handled in one flow, and you only step in when it matters.</p></div>
-      <div class="lp-journey">
-        <i class="lp-jline" aria-hidden="true"><b></b></i>
-        <article class="lp-jstep lp-reveal"><span class="lp-jn">1</span>
-          <div class="lp-jvis"><div class="bub">Hi! Can I get 2 mugs and the white dinner plates?</div><div class="bub me">Sure, one moment…</div></div>
-          <h3>They message you</h3><p>On WhatsApp, Instagram, Gmail or Outlook. It lands in one inbox.</p></article>
-        <article class="lp-jstep lp-reveal" style="--d:.08s"><span class="lp-jn">2</span>
-          <div class="lp-jvis"><div class="mini"><span>2 × Mug</span><b>$18</b></div><div class="mini"><span>1 × Dinner plates</span><b>$42</b></div><div class="conf"><span>Confidence</span><i><u style="--w:92%"></u></i><b>92%</b></div></div>
-          <h3>AI reads the order</h3><p>Items, quantities and address are extracted. Missing details are requested for you.</p></article>
-        <article class="lp-jstep lp-reveal" style="--d:.16s"><span class="lp-jn">3</span>
-          <div class="lp-jvis"><div class="rev"><span class="lp-pill">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div><div class="rv-note"><i></i>Refunds always wait for you</div></div>
-          <h3>You approve</h3><p>Review the draft, tweak it, send it. Sensitive cases go to the Approval Queue.</p></article>
-        <article class="lp-jstep lp-reveal" style="--d:.24s"><span class="lp-jn">4</span>
-          <div class="lp-jvis"><div class="inv2"><span>INV-1042</span><b>Paid</b></div><div class="spark"><i style="--h:30%"></i><i style="--h:48%"></i><i style="--h:38%"></i><i style="--h:70%"></i><i style="--h:56%"></i><i style="--h:88%"></i></div></div>
-          <h3>Order, invoice, insight</h3><p>It becomes an order and an invoice, and shows up in your analytics.</p></article>
-      </div>
-    </section>
-
-
-    <!-- FEATURES -->
-    <section class="lp-sec lp-wrap" id="lp-features">
-      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>01</b>Everything in one place</span><h2>Whatever you sell, it starts as a conversation</h2><p>Retail, food, services, wholesale or something in between: customers write to you on the apps they already use. OrderFlow AI keeps the whole journey in one place, from first message to paid invoice.</p></div>
-      <div class="lp-bento">
-        <article class="lp-card span2 lp-reveal">
-          <div class="lp-ctext"><span class="lp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5.5 5h13l2.5 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z"/></svg></span><h3>A Smart Inbox that sorts itself</h3><p>Filter by channel, see who needs a human, and read WhatsApp formatting the way your customer wrote it. Resolve a chat in one tap.</p></div>
-          <div class="lp-vis vis-inbox"><span class="chip"><i class="of-list-channel-logo gmail lp-logo"></i>Gmail <b>12</b></span><span class="chip"><i class="of-list-channel-logo whatsapp lp-logo"></i>WhatsApp <b>9</b></span><span class="chip"><i class="of-list-channel-logo instagram lp-logo"></i>Instagram <b>6</b></span><span class="chip warn">Needs review <b>3</b></span></div>
-        </article>
-        <article class="lp-card lp-reveal" style="--d:.06s">
-          <span class="lp-ic ic2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></svg></span>
-          <h3>AI that reads the order</h3><p>Products, sizes, quantities and addresses are pulled out of messy chats and turned into a clean order draft.</p>
-          <div class="lp-vis vis-extract"><div class="ln"><i></i><i></i></div><div class="ln"><i></i><i class="s"></i></div><div class="tot"><span>Total</span><b>$30.00</b></div></div>
-        </article>
-        <article class="lp-card lp-reveal" style="--d:.1s">
-          <span class="lp-ic ic3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.4-3.1 8-8 9-4.9-1-8-4.6-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
-          <h3>You stay in control</h3><p>Sensitive requests like refunds and complaints go to the Approval Queue. Nothing reaches a customer until you say so.</p>
-          <div class="lp-vis vis-approve"><span class="lp-pill">Approve</span><span class="lp-pill ghost">Reject</span><span class="lp-pill ghost">Escalate</span></div>
-        </article>
-        <article class="lp-card lp-reveal" style="--d:.14s">
-          <span class="lp-ic ic4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6M8 15h4"/></svg></span>
-          <h3>Replies that know your business</h3><p>Save your products, prices, delivery rules and FAQs once. Drafts use them so answers stay accurate and on-brand.</p>
-          <div class="lp-vis vis-know"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:84%"></i></div>
-        </article>
-        <article class="lp-card span2 lp-reveal" style="--d:.18s">
-          <div class="lp-ctext"><span class="lp-ic ic5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>Orders, invoices and analytics, included</h3><p>Track every order from first message to paid invoice, see what your customers ask for most, and know exactly how much your team has handled.</p></div>
-          <div class="lp-vis vis-chart"><svg viewBox="0 0 220 90" preserveAspectRatio="none"><defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20 L220 90 L0 90Z" fill="url(#lpg)"/><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="bars"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:68%"></i><i style="--h:92%"></i></div></div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ASSISTANT -->
-    <section class="lp-sec lp-wrap" id="lp-assistant">
-      <div class="lp-asst">
-        <div class="lp-asst-copy lp-reveal">
-          <span class="lp-kicker"><b>02</b>Personal AI assistant</span>
-          <h2>Ask your business a question. Get an answer, not a report.</h2>
-          <p class="lp-asst-lead">Next to your inbox lives an assistant that knows your orders, customers and invoices. Stop digging through tabs: just ask, or tell it what to create.</p>
-          <ul class="lp-asst-list">
-            <li><b>Analyse the business</b><span>“How did we do this week?” Revenue, order volume and what customers ask about most.</span></li>
-            <li><b>Create an order from a sentence</b><span>Say who, what and when. It prepares the order and waits for your confirmation.</span></li>
-            <li><b>Find any customer</b><span>Pull up history, last order and open conversations in one line.</span></li>
-            <li><b>Check invoices</b><span>See what is paid, what is overdue and who to nudge.</span></li>
-          </ul>
-          <button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Meet your assistant<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        </div>
-        <div class="lp-asst-art lp-reveal" style="--d:.08s">
-          <div class="lp-chat" id="lp-asst" aria-hidden="true">
-            <div class="lp-wbar"><i></i><i></i><i></i><span>Smart Assistant</span><em>Sample data</em></div>
-            <div class="lp-cbody">
-              <div class="a a1 u">How many invoices are still unpaid this month?</div>
-              <div class="a a2 think"><span class="lp-spin"></span>Checking your invoices…</div>
-              <div class="a a3 b"><p>Three invoices are unpaid, <b>$1,240</b> in total. Two are overdue.</p>
-                <div class="inv"><span>INV-1031 · Usman Ali</span><b class="od">Overdue</b></div>
-                <div class="inv"><span>INV-1036 · Ayesha Khan</span><b class="od">Overdue</b></div>
-                <div class="inv"><span>INV-1040 · Sana Traders</span><b>Due Friday</b></div></div>
-              <div class="a a4 u">Create an order for Hamza: 3 caps, deliver Friday</div>
-              <div class="a a5 b card"><small>Order draft</small><div class="or"><span>3 × Classic Cap</span><b>$36.00</b></div><div class="or"><span>Hamza Khan · Friday</span><b>Draft</b></div><div class="lp-actions"><span class="lp-pill">Confirm order</span><span class="lp-pill ghost">Edit</span></div></div>
-            </div>
-            <div class="lp-cinput"><span>Ask anything about your business…</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- HOW -->
-    <section class="lp-sec lp-wrap" id="lp-how">
-      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>03</b>How it works</span><h2>From “hi, I want…” to delivered, in three steps</h2></div>
-      <ol class="lp-steps">
-        <li class="lp-reveal"><span class="n">1</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="8" y="12" width="104" height="56" rx="12" fill="currentColor" opacity=".08"/><circle cx="34" cy="40" r="9" fill="currentColor" opacity=".5"/><circle cx="60" cy="40" r="9" fill="currentColor" opacity=".3"/><circle cx="86" cy="40" r="9" fill="currentColor" opacity=".15"/></svg></div><h3>Connect your channels</h3><p>Link Gmail, WhatsApp, Instagram or Outlook. Each workspace connects its own accounts.</p></li>
-        <li class="lp-reveal" style="--d:.08s"><span class="n">2</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="8" y="12" width="70" height="22" rx="11" fill="currentColor" opacity=".18"/><rect x="42" y="42" width="70" height="22" rx="11" fill="currentColor" opacity=".45"/><path d="M96 14l2.2 5.8L104 22l-5.8 2.2L96 30l-2.2-5.8L88 22l5.8-2.2z" fill="currentColor"/></svg></div><h3>AI drafts and flags</h3><p>Every message is understood, risk-checked, and answered with a draft or sent for human review.</p></li>
-        <li class="lp-reveal" style="--d:.16s"><span class="n">3</span><div class="lp-step-art"><svg viewBox="0 0 120 80" fill="none"><rect x="20" y="10" width="80" height="60" rx="12" fill="currentColor" opacity=".08"/><path d="M42 41l12 12 24-26" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>You approve, we deliver</h3><p>One tap approves the reply and the order. Customers get answers fast, and you keep full control.</p></li>
-      </ol>
-    </section>
-
     <!-- TRY IT -->
-    <section class="lp-sec lp-wrap" id="lp-try">
-      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>04</b>Interactive preview</span><h2>Pick a message. Watch the AI think.</h2><p>This is a sample to show how OrderFlow AI reasons about a customer message. Type your own or tap an example.</p></div>
+    <section class="lp-sec lp-wrap lp-sec-try" id="lp-try">
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>01</b>Try it now</span><h2>Pick a message. Watch the AI think.</h2><p>This is a sample of how OrderFlow AI reasons about a customer message, in any language. Type your own or tap an example.</p></div>
       <div class="lp-try lp-reveal">
         <div class="lp-try-in">
           <div class="lp-tabs" role="tablist" aria-label="Example messages">
             <button type="button" class="on" data-ex="order">New order</button>
-            <button type="button" data-ex="refund">Refund</button>
+            <button type="button" data-ex="spanish">Spanish chat</button>
+            <button type="button" data-ex="refund">Refund escalation</button>
             <button type="button" data-ex="delivery">Delivery</button>
           </div>
           <label for="lp-msg" class="sr">Customer message</label>
@@ -13165,16 +13289,121 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
       </div>
     </section>
 
+    <!-- WORKFLOW: the whole journey in three steps -->
+    <section class="lp-sec lp-wrap" id="lp-flow">
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>02</b>How it works</span><h2>From the first “hi” to a completed order</h2><p>Connect your channels once. After that, a customer writes and the work is done in one flow. You step in only where it matters.</p></div>
+      <div class="lp-journey three">
+        <i class="lp-jline" aria-hidden="true"><b></b></i>
+        <article class="lp-jstep lp-reveal"><span class="lp-jn">1</span>
+          <div class="lp-jvis"><div class="bub">Hi! Can I get 2 mugs and the white dinner plates?</div><div class="bub me">Sure, one moment…</div></div>
+          <h3>Connect and let them write</h3><p>Link Gmail, WhatsApp and Instagram. Every message lands in one Smart Inbox. Outlook is coming soon.</p></article>
+        <article class="lp-jstep lp-reveal" style="--d:.08s"><span class="lp-jn">2</span>
+          <div class="lp-jvis"><div class="mini"><span>2 × Mug</span><b>$18</b></div><div class="mini"><span>1 × Dinner plates</span><b>$42</b></div><div class="conf"><span>Confidence</span><i><u style="--w:92%"></u></i><b>92%</b></div></div>
+          <h3>AI replies and reads the order</h3><p>FAQs are answered for you. Orders are extracted and drafted, or sent automatically, based on the settings you choose. Refunds, damage and complaints always go to your Approval Queue.</p></article>
+        <article class="lp-jstep lp-reveal" style="--d:.16s"><span class="lp-jn">3</span>
+          <div class="lp-jvis"><div class="lp-life"><span class="st proc">Processing</span><i></i><span class="st done">Completed</span></div><div class="inv2"><span>INV-1042</span><b>Completed</b></div></div>
+          <h3>Processing, then Completed</h3><p>A confirmed order moves into Processing and stays there until you mark it Completed once it is paid. Its invoice is completed with it.</p></article>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="lp-sec lp-wrap" id="lp-features">
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>03</b>One order desk</span><h2>An all-in-one order desk. No ERP or Shopify needed.</h2><p>For businesses that sell directly through conversations: Inbox, Orders, Invoices and Customers in one place, from first message to completed order. Whatever you sell, it starts as a chat.</p></div>
+      <div class="lp-bento">
+        <article class="lp-card span2 lp-reveal">
+          <div class="lp-ctext"><span class="lp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5.5 5h13l2.5 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z"/></svg></span><h3>A Smart Inbox that sorts itself</h3><p>Filter by channel, see who needs you, and read WhatsApp formatting the way your customer wrote it. Resolve a chat in one tap.</p></div>
+          <div class="lp-vis vis-inbox"><span class="chip"><i class="of-list-channel-logo gmail lp-logo"></i>Gmail <b>12</b></span><span class="chip"><i class="of-list-channel-logo whatsapp lp-logo"></i>WhatsApp <b>9</b></span><span class="chip"><i class="of-list-channel-logo instagram lp-logo"></i>Instagram <b>6</b></span><span class="chip warn">Needs review <b>3</b></span></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.06s">
+          <span class="lp-ic ic2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></svg></span>
+          <h3>AI that reads the order</h3><p>Products, sizes, quantities and addresses are pulled out of messy chats and turned into a clean order and invoice.</p>
+          <div class="lp-vis vis-extract"><div class="ln"><i></i><i></i></div><div class="ln"><i></i><i class="s"></i></div><div class="tot"><span>Total</span><b>$30.00</b></div></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.1s">
+          <span class="lp-ic ic3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.4-3.1 8-8 9-4.9-1-8-4.6-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+          <h3>You stay in control</h3><p>You decide what the AI does on its own. Refunds, damaged items and complaints are never handled automatically: they wait in the Approval Queue for you.</p>
+          <div class="lp-vis vis-approve"><span class="lp-pill">Approve</span><span class="lp-pill ghost">Reject</span><span class="lp-pill ghost">Escalate</span></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.14s">
+          <span class="lp-ic ic4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6M8 15h4"/></svg></span>
+          <h3>Write it once, in any language</h3><p>Save your products, prices, delivery rules and FAQs once. The AI answers and extracts orders in your customer’s own language, so a Spanish message gets a Spanish reply.</p>
+          <div class="lp-vis vis-know"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:84%"></i></div>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.16s">
+          <span class="lp-ic ic3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.8c1.8.6 3 2.2 3.4 5.2"/></svg></span>
+          <h3>Customers, built from every chat</h3><p>Each customer gets a profile with their conversations, orders and invoices, so repeat buyers are recognised straight away.</p>
+          <div class="lp-vis vis-know"><i style="--w:78%"></i><i style="--w:56%"></i><i style="--w:88%"></i></div>
+        </article>
+        <article class="lp-card span3 lp-reveal" style="--d:.18s">
+          <div class="lp-ctext"><span class="lp-ic ic5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>Orders, invoices and analytics, included</h3><p>Track every order from Processing to Completed, keep its invoice in step, and see what your customers ask for most.</p></div>
+          <div class="lp-vis vis-chart"><svg viewBox="0 0 220 90" preserveAspectRatio="none"><defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20 L220 90 L0 90Z" fill="url(#lpg)"/><path d="M0 70 L25 58 L50 64 L75 40 L100 48 L125 26 L150 34 L175 14 L220 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="bars"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:68%"></i><i style="--h:92%"></i></div></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ASSISTANT -->
+    <section class="lp-sec lp-wrap" id="lp-assistant">
+      <div class="lp-asst">
+        <div class="lp-asst-copy lp-reveal">
+          <span class="lp-kicker"><b>04</b>Personal AI assistant</span>
+          <h2>Ask your business a question. Get an answer, not a report.</h2>
+          <p class="lp-asst-lead">Next to your inbox lives an assistant that knows your orders, customers and invoices. Stop digging through tabs: just ask, or tell it what to create.</p>
+          <ul class="lp-asst-list">
+            <li><b>Analyse the business</b><span>“How did we do this week?” Revenue, order volume and what customers ask about most.</span></li>
+            <li><b>Create an order from a sentence</b><span>Say who, what and when. It prepares the order and waits for your confirmation.</span></li>
+            <li><b>Find and filter on command</b><span>“Show orders for Hamza” or “orders with caps”. It filters your orders and customers by name or item, and pulls up history in one line.</span></li>
+            <li><b>Check invoices</b><span>See what is paid, what is overdue and who to nudge.</span></li>
+          </ul>
+          <button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Meet your assistant<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="lp-asst-art lp-reveal" style="--d:.08s">
+          <div class="lp-chat" id="lp-asst" aria-hidden="true">
+            <div class="lp-wbar"><i></i><i></i><i></i><span>Smart Assistant</span><em>Sample data</em></div>
+            <div class="lp-cbody">
+              <div class="a a1 u">How many invoices are still unpaid this month?</div>
+              <div class="a a2 think"><span class="lp-spin"></span>Checking your invoices…</div>
+              <div class="a a3 b"><p>Three invoices are unpaid, <b>$1,240</b> in total. Two are overdue.</p>
+                <div class="inv"><span>#OF-1031 · Usman Ali</span><b class="od">Overdue</b></div>
+                <div class="inv"><span>#OF-1036 · Ayesha Khan</span><b class="od">Overdue</b></div>
+                <div class="inv"><span>#OF-1040 · Sana Traders</span><b>Due Friday</b></div></div>
+              <div class="a a4 u">Create an order for Hamza: 3 caps, deliver Friday</div>
+              <div class="a a5 b card"><small>Order draft</small><div class="or"><span>3 × Classic Cap</span><b>$36.00</b></div><div class="or"><span>Hamza Khan · Friday</span><b>Draft</b></div><div class="lp-actions"><span class="lp-pill">Confirm order</span><span class="lp-pill ghost">Edit</span></div></div>
+            </div>
+            <div class="lp-cinput"><span>Ask anything about your business…</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="lp-sec lp-wrap" id="lp-pricing">
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>05</b>Pricing</span><h2>Simple monthly plans</h2><p>The AI is built in and works from day one with no API key. Prefer your own AI account? Switch it on below and save.</p></div>
+      <div class="lp-byok lp-reveal">
+        <button class="lp-switch" id="lp-byok" type="button" role="switch" aria-checked="false"><i></i></button>
+        <label for="lp-byok"><b>I will use my own AI key</b><span>Optional. Bring your own key and save 35% on any paid plan.</span></label>
+      </div>
+      <div class="lp-plans lp-reveal">
+        <article class="lp-plan"><h3>Free</h3><p class="lp-plan-d">Start here and see the whole flow.</p><div class="lp-price"><b data-base="0">$0</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Start free</button></article>
+        <article class="lp-plan"><h3>Starter</h3><p class="lp-plan-d">For a small shop getting its first regular customers.</p><div class="lp-price"><b data-base="19">$19</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Starter</button></article>
+        <article class="lp-plan pop"><span class="lp-plan-tag">Most popular</span><h3>Growth</h3><p class="lp-plan-d">For busy teams with steady daily conversations.</p><div class="lp-price"><b data-base="49">$49</b><small>/month</small></div><button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Choose Growth</button></article>
+        <article class="lp-plan"><h3>Scale</h3><p class="lp-plan-d">For high-volume businesses selling all day.</p><div class="lp-price"><b data-base="119">$119</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Scale</button></article>
+      </div>
+      <p class="lp-plan-note">All plans are billed monthly. Full plan details are shown in the app.</p>
+    </section>
+
     <!-- FAQ -->
     <section class="lp-sec lp-wrap lp-faqsec" id="lp-faq">
-      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>05</b>Questions</span><h2>Good to know</h2></div>
+      <div class="lp-head lp-reveal"><span class="lp-kicker"><b>06</b>Questions</span><h2>Good to know</h2></div>
       <div class="lp-faq lp-reveal">
-        <details open><summary>Will the AI send messages without my approval?<i></i></summary><p>No. Drafts wait for you. Sensitive requests like refunds, complaints and risky messages are routed to the Approval Queue, and you decide what goes out.</p></details>
-        <details><summary>What can the personal AI assistant do?<i></i></summary><p>Ask it about your business in plain language: how sales are going, which invoices are unpaid, who a customer is. It can also create a custom order from a sentence. It works from your own workspace data, and orders it creates still wait for your confirmation.</p></details>
-        <details><summary>Which channels can I connect?<i></i></summary><p>Gmail, Outlook, WhatsApp and Instagram. Messages from all of them land in the same Smart Inbox.</p></details>
-        <details><summary>Does the AI know my products and prices?<i></i></summary><p>Yes. Add your products, pricing, delivery and return policies and FAQs to Business Knowledge once, and drafts use them to stay accurate.</p></details>
-        <details><summary>Are my API keys and data safe?<i></i></summary><p>API keys are encrypted on the server and never stored in your browser or shown again. Each workspace only sees its own conversations.</p></details>
-        <details><summary>Do I need a technical team to set it up?<i></i></summary><p>No. Create an account, connect a channel, and you are ready. Most people send their first approved reply in minutes.</p></details>
+        <details open><summary>Will the AI send messages without my approval?<i></i></summary><p>Only what you allow. In your settings you choose whether the AI answers FAQs on its own and whether orders are drafted for you or sent automatically. Refunds, damaged items and complaints are never handled automatically: they always wait in the Approval Queue for you.</p></details>
+        <details><summary>Do I need an API key?<i></i></summary><p>No. The AI works out of the box on every account. If you would rather use your own AI account, you can add your own key as an optional setting and get a 35% discount on paid plans.</p></details>
+        <details><summary>What happens to an order after it is confirmed?<i></i></summary><p>It moves into Processing and stays there until you mark it Completed once it is paid. Completing the order completes its invoice too, and your customer can be notified automatically.</p></details>
+        <details><summary>Does it work in my customers’ language?<i></i></summary><p>Yes. Write your Business Knowledge once. The AI replies and extracts orders in the language your customer wrote in.</p></details>
+        <details><summary>What can the personal AI assistant do?<i></i></summary><p>Ask it about your business in plain language: how sales are going, which invoices are unpaid, who a customer is. It can filter your orders and customers by name or item, and create a custom order from a sentence. It works from your own workspace data.</p></details>
+        <details><summary>Which channels can I connect?<i></i></summary><p>Gmail, WhatsApp and Instagram today. Outlook is coming soon. Messages from every channel land in the same Smart Inbox.</p></details>
+        <details><summary>Does the AI know my products and prices?<i></i></summary><p>Yes. Add your products, pricing, delivery and return policies and FAQs to Business Knowledge once, and replies use them to stay accurate.</p></details>
+        <details><summary>Are my keys and data safe?<i></i></summary><p>API keys are encrypted on the server and never stored in your browser or shown again. Each workspace only sees its own conversations. See our <a href="#privacy" data-lp-legal="privacy">Privacy Policy</a>.</p></details>
+        <details><summary>Do I need a technical team to set it up?<i></i></summary><p>No. Create an account, connect a channel, and you are ready. Most people see their first AI reply within minutes.</p></details>
       </div>
     </section>
 
@@ -13183,7 +13412,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
       <div class="lp-final-in">
         
         <h2>Stop chasing chats.<br>Start closing orders.</h2>
-        <p>Create your workspace and connect your first channel today.</p>
+        <p>Create your workspace and connect your first channel today. The AI is already built in.</p>
         <div class="lp-cta"><button class="lp-btn lp-white lp-lg" type="button" data-lp-auth="signup">Create your account<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="lp-btn lp-outline lp-lg" type="button" data-lp-auth="signin">I already have an account</button></div>
       </div>
     </section>
@@ -13191,7 +13420,8 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 
   <footer class="lp-foot lp-wrap">
     <div class="lp-brand static"><span class="lp-mark sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h16M4 17h8"/><circle cx="18" cy="7" r="2" fill="currentColor"/><circle cx="14" cy="17" r="2" fill="currentColor"/></svg></span><span class="lp-brand-name">OrderFlow <b>AI</b></span></div>
-    <p>Conversations in, orders out. Human-approved. © <span id="lp-year"></span> OrderFlow AI</p>
+    <p>Conversations in, orders out. You stay in control. © <span id="lp-year"></span> OrderFlow AI</p>
+    <nav class="lp-legal-links" aria-label="Legal"><a href="#terms" data-lp-legal="terms">Terms of Service</a><a href="#privacy" data-lp-legal="privacy">Privacy Policy</a></nav>
   </footer>
 </div>
 
@@ -16167,6 +16397,7 @@ async function changeOrderStatus(order, newStatus) {
       await Promise.all([renderOrders(), renderInvoices()]);
       try {
         const cu = result.customer_update && result.customer_update.mode;
+        if (result.invoice && result.invoice.sync_failed) notify("The order was completed, but its invoice could not be updated. Please check the Invoices page.");
         if (result.customer_update && result.customer_update.skipped === "no_chat") notify("Order updated. This order has no customer chat linked to it, so no update could be sent. Please contact the customer yourself.");
         else if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
         else if (cu === "auto") notify("Order updated. The customer is being notified.");
@@ -19375,7 +19606,7 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = skin ? "dark" : theme;
   if (skin) document.documentElement.dataset.skin = "aurora"; else delete document.documentElement.dataset.skin;
   const dark = theme === "dark" || skin;
-  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono", rose: "Rose", aurora: "Aurora" };
+  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono", rose: "Rose", editorial: "Editorial", aurora: "Aurora" };
   $("theme-icon").textContent = dark ? "☀" : "☾";
   $("theme-label").textContent = (THEME_NAMES[theme] || "Light") + " theme";
   $("theme-toggle").setAttribute("aria-pressed",String(dark));
@@ -19385,12 +19616,12 @@ function setTheme(theme) {
 let initialTheme = "light";
 try {
   const savedTheme = localStorage.getItem("orderflow-theme");
-  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono" || savedTheme === "rose" || savedTheme === "aurora") initialTheme = savedTheme;
+  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono" || savedTheme === "rose" || savedTheme === "editorial" || savedTheme === "aurora") initialTheme = savedTheme;
 } catch (_) {}
 setTheme(initialTheme);
 
 $("theme-toggle").addEventListener("click",() => {
-  const order = ["light", "dark", "forest", "mint", "mono", "rose", "aurora"], cur = document.documentElement.dataset.skin || document.documentElement.dataset.theme;
+  const order = ["light", "dark", "forest", "mint", "mono", "rose", "editorial", "aurora"], cur = document.documentElement.dataset.skin || document.documentElement.dataset.theme;
   setTheme(order[(order.indexOf(cur) + 1) % order.length]);
 });
 window.ofSetTheme = setTheme;
@@ -21289,7 +21520,7 @@ function channelKey(value) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.dataset.connectChannel = key;
-      btn.textContent = "Connect " + c.label;
+      btn.textContent = key === "outlook" ? "Coming soon" : "Connect " + c.label;
       btn.addEventListener("click", () => showConnectInfo(key));
 
       card.append(top, p, btn);
@@ -21955,7 +22186,7 @@ if (channel === "whatsapp") {
 
   if (c) {
     notifyUser(
-      `${c.label} connection is not implemented yet.`
+      c.label === "Outlook" ? "Outlook is coming soon." : `${c.label} connection is not implemented yet.`
     );
   }
 }
@@ -22111,7 +22342,7 @@ if (channel === "whatsapp") {
     ? "Reconnect Gmail"
     : row?.status === "connected"
       ? "Manage " + CHANNELS[key].label
-      : "Connect " + CHANNELS[key].label;
+      : key === "outlook" ? "Coming soon" : "Connect " + CHANNELS[key].label;
 }
         
       });
@@ -25888,7 +26119,7 @@ window.ofChooseWhatsAppMode = function () {
     }
   }
 
-  function renderAll() { try { renderOverview(); } catch (e) { console.error("Overview render failed", e); } try { renderAnalytics(); } catch (e) { console.error("Analytics render failed", e); } }
+  function renderAll() { try { renderOverview(); } catch (e) { console.error("Overview render failed", e); } try { renderAnalytics(); } catch (e) { console.error("Analytics render failed", e); } try { if (window.ofEditorialRender) window.ofEditorialRender(); } catch (e) { console.error("Editorial render failed", e); } }
 
   async function refresh(force) {
     if (S.busy) return S.busy;
@@ -25903,10 +26134,10 @@ window.ofChooseWhatsAppMode = function () {
   }
 
   document.querySelectorAll("#an-range button").forEach(b => b.addEventListener("click", () => {
-    S.range = Number(b.dataset.range); document.querySelectorAll("#an-range button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) { renderAnalytics(); api(`/api/inbox/channel-stats?start=${statStart()}&prev_start=${statPrev()}`).then(j => { if (j && Array.isArray(j.channels)) { S.chStats = j; S.statRange = S.range; renderAnalytics(); } }).catch(() => {}); }
+    S.range = Number(b.dataset.range); document.querySelectorAll("#an-range button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) { renderAnalytics(); try { window.ofEditorialRender && window.ofEditorialRender(); } catch (e) {} api(`/api/inbox/channel-stats?start=${statStart()}&prev_start=${statPrev()}`).then(j => { if (j && Array.isArray(j.channels)) { S.chStats = j; S.statRange = S.range; renderAnalytics(); try { window.ofEditorialRender && window.ofEditorialRender(); } catch (e) {} } }).catch(() => {}); }
   }));
   document.querySelectorAll("#an-trend-tabs button").forEach(b => b.addEventListener("click", () => {
-    S.trend = b.dataset.trend; document.querySelectorAll("#an-trend-tabs button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) renderAnalytics();
+    S.trend = b.dataset.trend; document.querySelectorAll("#an-trend-tabs button").forEach(x => x.classList.toggle("active", x === b)); if (S.ready) { renderAnalytics(); try { window.ofEditorialRender && window.ofEditorialRender(); } catch (e) {} }
   }));
   $("an-refresh")?.addEventListener("click", () => refresh(true));
 
@@ -25914,6 +26145,7 @@ window.ofChooseWhatsAppMode = function () {
   if (typeof orig === "function") {
     window.showView = function (name) { const r = orig.apply(this, arguments); if (name === "overview" || name === "analytics") refresh(false); return r; };
   }
+  window.ofInsightsKit = { S, derive, money, compact, normStatus, api, CHANNEL_COLORS, CHANNEL_NAMES };
   window.ofRefreshInsights = refresh;
 })();
 </script>
@@ -26755,7 +26987,14 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   }
 
   function confHue(v) { return Math.round(Math.max(0, Math.min(1, (v - 70) / 30)) * 140); }
-  function confColor(v) { return "hsl(" + confHue(v) + ",78%," + (v >= 95 ? "40%" : "44%") + ")"; }
+  var CONF_STOPS = [[0, 0, 78, 50], [.17, 23, 85, 50], [.33, 47, 90, 50], [.63, 93, 70, 46], [1, 140, 70, 40]];
+  function confColor(v) {
+    var t = Math.max(0, Math.min(1, (v - 70) / 30)), i = 1;
+    while (i < CONF_STOPS.length - 1 && t > CONF_STOPS[i][0]) i++;
+    var a = CONF_STOPS[i - 1], b = CONF_STOPS[i], k = (t - a[0]) / (b[0] - a[0]);
+    function mix(n) { return Math.round((a[n] + (b[n] - a[n]) * k) * 10) / 10; }
+    return "hsl(" + mix(1) + "," + mix(2) + "%," + mix(3) + "%)";
+  }
   function confLabel(v) {
     return v >= 98 ? "Maximum caution" : v >= 95 ? "Very strict" : v >= 90 ? "Strict (recommended)" : v >= 85 ? "Balanced" : v >= 80 ? "Relaxed" : v >= 75 ? "Loose" : "Risky";
   }
@@ -26765,6 +27004,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     row.style.setProperty("--ofa-c", c);
     r.value = String(v);
     r.style.setProperty("--ofa-fill", ((v - 70) / 30 * 100) + "%");
+    r.style.setProperty("--ofa-p", String((v - 70) / 30));
     row.querySelector(".ofa-val").textContent = v + "%";
     row.querySelector(".ofa-lab").textContent = confLabel(v);
     r.setAttribute("aria-valuetext", v + " percent, " + confLabel(v));
@@ -26925,6 +27165,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     { id: "mint", name: "Mint", sub: "Airy, clean and minimal", s: ["#0e1b0b", "#a1efb0", "#f0f1ef", "#a1efb0"] },
     { id: "mono", name: "Mono", sub: "Black and white, smooth", s: ["#0a0a0a", "#ffffff", "#e6e6e6", "#8c8c8c"] },
     { id: "rose", name: "Rose", sub: "Crisp zinc surfaces, rose accent", s: ["#18181b", "#e11d48", "#e4e4e7", "#fafafa"] },
+    { id: "editorial", name: "Editorial", sub: "Warm alabaster, forest emerald", s: ["#18181b", "#15803d", "#e6e4df", "#faf9f6"] },
     { id: "aurora", name: "Aurora", sub: "Glass, glow and a living sky", s: ["#7c5cff", "#2fb8ff", "#5ef0d0", "#ff5fd2"] }
   ];
   function init() {
@@ -26943,7 +27184,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       THEMES.forEach(function (th) {
         var b = document.createElement("button"); b.type = "button"; b.className = "ofth-opt" + (th.id === cur ? " on" : ""); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(th.id === cur));
         var sw = document.createElement("span"); sw.className = "ofth-sw";
-        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : th.id === "rose" ? "#ffffff" : th.id === "aurora" ? "linear-gradient(135deg,#0a0b1c,#1d1650 55%,#0a2a4a)" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
+        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : th.id === "rose" ? "#ffffff" : th.id === "editorial" ? "#faf9f6" : th.id === "aurora" ? "linear-gradient(135deg,#0a0b1c,#1d1650 55%,#0a2a4a)" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
         sw.innerHTML = "<i></i><i></i>";
         var txt = document.createElement("span"); txt.innerHTML = "<span></span><small></small>"; txt.firstChild.textContent = th.name; txt.lastChild.textContent = th.sub;
         var ck = document.createElement("span"); ck.className = "ofth-check"; ck.textContent = "✓";
@@ -27307,9 +27548,9 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var d = document.documentElement;
   var THEMES = [
     ["light", "Light", "#ffffff", "#2b59e8"], ["dark", "Dark", "#161a24", "#7b9cff"], ["forest", "Forest", "#0f2c1e", "#7fd9a2"],
-    ["mint", "Mint", "#f3f5f2", "#a1efb0"], ["mono", "Mono", "#0a0a0a", "#ffffff"], ["rose", "Rose", "#ffffff", "#e11d48"], ["aurora", "Aurora", "linear-gradient(135deg,#7c5cff,#2fb8ff 55%,#5ef0d0)", "#ffffff"]
+    ["mint", "Mint", "#f3f5f2", "#a1efb0"], ["mono", "Mono", "#0a0a0a", "#ffffff"], ["rose", "Rose", "#ffffff", "#e11d48"], ["editorial", "Editorial", "#faf9f6", "#15803d"], ["aurora", "Aurora", "linear-gradient(135deg,#7c5cff,#2fb8ff 55%,#5ef0d0)", "#ffffff"]
   ];
-  var DESC = { light: "Clean and bright", dark: "Easy on the eyes at night", forest: "Calm, natural greens", mint: "Fresh, minimal and crisp", mono: "Pure black and white", rose: "Crisp, minimal, rose accent", aurora: "Glowing, modern and alive" };
+  var DESC = { light: "Clean and bright", dark: "Easy on the eyes at night", forest: "Calm, natural greens", mint: "Fresh, minimal and crisp", mono: "Pure black and white", rose: "Crisp, minimal, rose accent", editorial: "Warm paper, calm emerald", aurora: "Glowing, modern and alive" };
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   function initials(name, email) {
     var p = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -28020,6 +28261,271 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     if (e.target && e.target.closest && e.target.closest("[data-view]")) setTimeout(check, 400);
   });
 })();
+
+/* Editorial theme: "Calm Command Center" dashboard.
+   Everything here renders only while data-theme="editorial"; other themes never see it. */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var isEd = function () { return root.dataset.theme === "editorial"; };
+  var NS = "http://www.w3.org/2000/svg";
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function sv(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function kit() { return window.ofInsightsKit || null; }
+
+  /* ---- font: loaded only when this theme is used ---- */
+  var fontDone = false;
+  function ensureFont() {
+    if (fontDone) return; fontDone = true;
+    var l = document.createElement("link"); l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l);
+  }
+
+  /* ---- extra numbers that are not in the shared insights state ---- */
+  var X = { at: 0, busy: null, inv: null, reply: null };
+  function loadExtras() {
+    var K = kit(); if (!K) return Promise.resolve();
+    if (X.busy) return X.busy;
+    if (Date.now() - X.at < 45000 && X.reply) return Promise.resolve();
+    var cnt = function (s) {
+      return K.api("/api/invoices?status=" + s + "&limit=1").then(function (j) { return Number(j.total_count != null ? j.total_count : j.total) || 0; }).catch(function () { return null; });
+    };
+    X.busy = Promise.all([cnt("issued"), cnt("overdue"), cnt("completed"), K.api("/api/inbox/reply-stats?days=7").catch(function () { return null; })]).then(function (r) {
+      X.inv = { issued: r[0], overdue: r[1], completed: r[2] };
+      X.reply = r[3] || { current: null, previous: null };
+      X.at = Date.now();
+    }).finally(function () { X.busy = null; if (isEd()) render(); });
+    return X.busy;
+  }
+
+  /* ---- navigation helpers for the alert pills ---- */
+  function goFiltered(view, selectId, value) {
+    if (typeof window.showView === "function") window.showView(view);
+    var s = document.getElementById(selectId);
+    if (s && value) {
+      s.value = value;
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      s.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+
+  function pill(label, n, tone, onClick) {
+    var b = el("button", "ed-pill " + (n ? tone : "zero")); b.type = "button";
+    var c = el("b", "", n == null ? "–" : String(n));
+    b.append(c, document.createTextNode(label));
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function trend(cur, prev, lowerIsBetter, fmtLabel) {
+    var w = el("span", "ed-trend"), i = el("i");
+    if (cur == null || prev == null) { i.textContent = "–"; w.append(i, document.createTextNode(" not enough data yet")); return w; }
+    if (!prev && !cur) { i.textContent = "0%"; }
+    else if (!prev) { i.textContent = "New"; i.className = lowerIsBetter ? "" : "up"; }
+    else {
+      var p = Math.round((cur - prev) / prev * 100);
+      var good = lowerIsBetter ? p < 0 : p > 0, bad = lowerIsBetter ? p > 0 : p < 0;
+      i.textContent = (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + "%";
+      i.className = good ? "up" : bad ? "down" : "";
+    }
+    w.append(i, document.createTextNode(" " + (fmtLabel || "vs last week")));
+    return w;
+  }
+
+  function fmtMin(m) {
+    if (m == null) return "\u2014";
+    if (m < 1) return "<1 min";
+    if (m < 60) return Math.round(m) + " min";
+    var h = m / 60; return (h < 10 ? h.toFixed(1).replace(/\.0$/, "") : Math.round(h)) + " h";
+  }
+
+  /* ---- smooth path through points (monotone-ish Catmull-Rom → Bézier) ---- */
+  function smooth(pts) {
+    if (pts.length < 2) return pts.length ? "M" + pts[0][0] + "," + pts[0][1] : "";
+    var d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = 0.18;
+      var lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+      var c1x = p1[0] + (p2[0] - p0[0]) * t, c1y = Math.max(lo, Math.min(hi, p1[1] + (p2[1] - p0[1]) * t)), c2x = p2[0] - (p3[0] - p1[0]) * t, c2y = Math.max(lo, Math.min(hi, p2[1] - (p3[1] - p1[1]) * t));
+      d += " C" + c1x.toFixed(1) + "," + c1y.toFixed(1) + " " + c2x.toFixed(1) + "," + c2y.toFixed(1) + " " + p2[0].toFixed(1) + "," + p2[1].toFixed(1);
+    }
+    return d;
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  /* series: [{name, color, fill, values[], fmt(v,tip), axis:true|false}] ; labels: Date[] */
+  function areaChart(host, labels, series, stepDays) {
+    host.replaceChildren();
+    host.classList.add("ed-area");
+    var W = Math.max(280, host.clientWidth || 640), H = 260, m = { l: 44, r: series.length > 1 ? 40 : 12, t: 12, b: 28 };
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = labels.length;
+    var s = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": series.map(function (x) { return x.name; }).join(" and ") + " over time" });
+    var defs = sv("defs", {}), g = sv("linearGradient", { id: "ed-g" + (host.id || ""), x1: "0", y1: "0", x2: "0", y2: "1" });
+    g.append(sv("stop", { offset: "0%", "stop-color": "#15803d", "stop-opacity": ".28" }), sv("stop", { offset: "100%", "stop-color": "#15803d", "stop-opacity": "0" }));
+    defs.append(g); s.append(defs);
+    var x = function (i) { return m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)); };
+    var maxes = series.map(function (se) { return niceMax(Math.max.apply(null, se.values.concat([0]))); });
+    var y = function (v, k) { return m.t + ih - ih * v / maxes[k]; };
+
+    for (var gi = 0; gi <= 4; gi++) {
+      var gy = m.t + ih * gi / 4;
+      s.append(sv("line", { x1: m.l, x2: m.l + iw, y1: gy, y2: gy, class: "ed-grid" }));
+      var t = sv("text", { x: m.l - 8, y: gy + 4, "text-anchor": "end" }); t.textContent = series[0].fmt(maxes[0] * (1 - gi / 4), false); s.append(t);
+      if (series.length > 1) { var t2 = sv("text", { x: m.l + iw + 8, y: gy + 4, "text-anchor": "start" }); t2.textContent = series[1].fmt(maxes[1] * (1 - gi / 4), false); s.append(t2); }
+    }
+    var every = Math.max(1, Math.ceil(n / (W < 480 ? 4 : 7)));
+    labels.forEach(function (d, i) {
+      if (i !== n - 1 && (i % every !== 0 || (n - 1 - i) < every * 0.7)) return;
+      var tx = sv("text", { x: x(i), y: H - 8, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle" });
+      tx.textContent = d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); s.append(tx);
+    });
+    series.forEach(function (se, k) {
+      var pts = se.values.map(function (v, i) { return [x(i), y(v, k)]; });
+      var line = smooth(pts);
+      if (se.fill) s.append(sv("path", { d: line + " L" + x(n - 1).toFixed(1) + "," + (m.t + ih) + " L" + x(0).toFixed(1) + "," + (m.t + ih) + " Z", fill: "url(#ed-g" + (host.id || "") + ")", stroke: "none" }));
+      s.append(sv("path", { d: line, class: se.fill ? "ed-rev" : "ed-ord", fill: "none", style: se.fill ? "fill:none" : "" }));
+    });
+    var dots = series.map(function (se, k) { var c = sv("circle", { r: 4, class: "ed-dot", style: "display:none", stroke: k ? "#18181b" : "#15803d" }); s.append(c); return c; });
+    var guide = sv("line", { y1: m.t, y2: m.t + ih, stroke: "var(--border)", "stroke-width": 1, style: "display:none" }); s.insertBefore(guide, s.querySelector(".ed-rev,.ed-ord"));
+    host.append(s);
+    var tip = el("div", "ed-tip"); host.append(tip);
+    var overlay = sv("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }); s.append(overlay);
+    function move(ev) {
+      var r = s.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      var i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (iw / Math.max(1, n - 1)))));
+      guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.style.display = "";
+      dots.forEach(function (c, k) { c.setAttribute("cx", x(i)); c.setAttribute("cy", y(series[k].values[i], k)); c.style.display = ""; });
+      var d = labels[i], endD = new Date(+d + (stepDays - 1) * 864e5);
+      var head = stepDays > 1 ? d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " \u2013 " + endD.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+      tip.replaceChildren(); tip.append(el("b", "", head));
+      series.forEach(function (se) { tip.append(el("div", "", se.name + ": " + se.fmt(se.values[i], true))); });
+      tip.style.left = Math.max(60, Math.min(W - 60, x(i) * (r.width / W))) + "px"; tip.style.top = (Math.min.apply(null, series.map(function (se, k) { return y(se.values[i], k); })) * (r.height / H) - 10) + "px"; tip.style.opacity = 1;
+    }
+    function leave() { guide.style.display = "none"; dots.forEach(function (c) { c.style.display = "none"; }); tip.style.opacity = 0; }
+    overlay.addEventListener("pointermove", move); overlay.addEventListener("pointerdown", move); overlay.addEventListener("pointerleave", leave);
+  }
+
+  /* ---- Overview ---- */
+  function renderOverview() {
+    var K = kit(), view = document.getElementById("view-overview"); if (!K || !view) return;
+    var anchor = document.getElementById("ov-metrics"); if (!anchor) return;
+    var wrap = document.getElementById("ed-overview");
+    if (!wrap) {
+      wrap = el("div", "ed-only"); wrap.id = "ed-overview";
+      wrap.append(el("div", "ed-strip"), el("div", "ed-kpis"), (function () {
+        var p = el("div", "panel ed-panel");
+        var h = el("div", "panel-heading"); h.append(el("h2", "", "Orders & revenue"));
+        var lg = el("div", "ed-legend"); lg.innerHTML = '<span><i style="background:#15803d"></i>Revenue</span><span><i style="background:#18181b"></i>Orders</span>'; h.append(lg);
+        p.append(h, (function () { var c = el("div"); c.id = "ed-chart"; return c; })()); return p;
+      })(), (function () {
+        var p = el("div", "panel ed-panel"); p.id = "ed-channels";
+        return p;
+      })());
+      anchor.parentNode.insertBefore(wrap, anchor);
+    }
+    var S = K.S, d7 = K.derive(7), d30 = K.derive(30), cur = d30.cur;
+
+    /* action strip */
+    var strip = wrap.querySelector(".ed-strip"); strip.replaceChildren();
+    var review = (S.appr.pending || 0) + (S.appr.in_review || 0);
+    var processing = S.orders.filter(function (o) { return K.normStatus(o.status) === "pending"; }).length;
+    var inv = X.inv, unpaid = inv && inv.issued != null && inv.overdue != null ? inv.issued + inv.overdue + (inv.completed || 0) : null;
+    strip.append(
+      pill(" Needs review", review, "warn", function () { if (typeof window.showView === "function") window.showView("approvals"); }),
+      pill(" Unpaid invoices", unpaid, "warn", function () {
+        var best = "all"; if (inv) { var mx = 0; if (inv.overdue > 0) best = "overdue"; else ["issued", "completed"].forEach(function (k) { if (inv[k] > mx) { mx = inv[k]; best = k; } }); }
+        goFiltered("invoices", "invoices-status-filter", best);
+      }),
+      pill(" Orders processing", processing, "good", function () { goFiltered("orders", "orders-status-filter", "pending"); })
+    );
+
+    /* KPI row (this week vs the week before) */
+    var rs = X.reply || {}, rc = rs.current, rp = rs.previous;
+    var kp = wrap.querySelector(".ed-kpis"); kp.replaceChildren();
+    function card(label, value, tr) { var c = el("div", "ed-kpi"); c.append(el("small", "", label), el("strong", "", value), tr); kp.append(c); }
+    card("Revenue \u00b7 7 days", K.money(d7.cr.revenue, cur), trend(d7.cr.revenue, d7.pr.revenue, false));
+    card("Confirmed orders", String(d7.cr.orders), trend(d7.cr.orders, d7.pr.orders, false));
+    card("AI auto-resolved", rc && rc.auto_pct != null ? rc.auto_pct + "%" : "\u2014", trend(rc ? rc.auto_pct : null, rp ? rp.auto_pct : null, false));
+    card("Avg. reply time", rc ? fmtMin(rc.median_reply_minutes) : "\u2014", trend(rc ? rc.median_reply_minutes : null, rp ? rp.median_reply_minutes : null, true));
+
+    /* orders & revenue chart (30 days) */
+    var labels = d30.buckets.map(function (b) { return new Date(b.t); });
+    areaChart(document.getElementById("ed-chart"), labels, [
+      { name: "Revenue", fill: true, values: d30.buckets.map(function (b) { return b.revenue; }), fmt: function (v, tip) { return tip ? cur + " " + Math.round(v).toLocaleString() : K.compact(v); } },
+      { name: "Orders", fill: false, values: d30.buckets.map(function (b) { return b.orders; }), fmt: function (v, tip) { return tip ? Math.round(v) + (Math.round(v) === 1 ? " order" : " orders") : String(Math.round(v)); } }
+    ], 1);
+
+    /* orders by channel — horizontal bars with exact counts and percentages */
+    var box = document.getElementById("ed-channels"); box.replaceChildren();
+    var convCh = {}; (S.convs || []).forEach(function (c) { convCh[c.id] = c; });
+    var counts = { whatsapp: 0, instagram: 0, gmail: 0, outlook: 0, other: 0 }, linked = 0;
+    var chanOf = function (v) { var s = String(v || "").toLowerCase(); return s.indexOf("whatsapp") >= 0 ? "whatsapp" : s.indexOf("instagram") >= 0 ? "instagram" : s.indexOf("outlook") >= 0 ? "outlook" : (s.indexOf("gmail") >= 0 || s.indexOf("email") >= 0 || s.indexOf("mail") >= 0) ? "gmail" : "other"; };
+    S.orders.forEach(function (o) { var c = o.conversation_id && convCh[o.conversation_id]; if (c) { counts[chanOf(c.channel)]++; linked++; } else counts.other++; });
+    var title = "Orders by channel", note = "";
+    var rows = ["whatsapp", "instagram", "gmail", "outlook"].map(function (k) { return [k, counts[k]]; });
+    if (!linked) {
+      /* orders carry no channel link here: fall back to where conversations come from, and say so */
+      title = "Conversations by channel"; counts = { whatsapp: 0, instagram: 0, gmail: 0, outlook: 0, other: 0 };
+      var cs = S.chStats && S.chStats.channels;
+      if (cs) cs.forEach(function (r) { counts[chanOf(r.channel)] += Number(r.count) || 0; });
+      else (S.convs || []).forEach(function (c) { counts[chanOf(c.channel)]++; });
+      rows = ["whatsapp", "instagram", "gmail", "outlook"].map(function (k) { return [k, counts[k]]; });
+      note = "Orders aren\u2019t linked to a channel yet, so this shows conversations instead.";
+    }
+    if (counts.other) rows.push(["other", counts.other]);
+    var total = rows.reduce(function (a, r) { return a + r[1]; }, 0);
+    var h = el("div", "panel-heading"); h.append(el("h2", "", title)); h.append(el("span", "pill purple", total + " total"));
+    box.append(h);
+    var list = el("div", "ed-hbars");
+    rows.forEach(function (r) {
+      var pct = total ? Math.round(r[1] / total * 100) : 0, item = el("div");
+      var hd = el("div", "ed-hbar-head"), dot = el("i"); dot.style.cssText = "width:9px;height:9px;border-radius:50%;background:" + (K.CHANNEL_COLORS[r[0]] || "#8d95a9");
+      hd.append(dot, el("span", "", K.CHANNEL_NAMES[r[0]] || r[0]), el("strong", "", String(r[1])), el("em", "", pct + "%"));
+      var bar = el("div", "ed-hbar"), fill = el("i"); fill.style.width = pct + "%"; bar.append(fill);
+      item.append(hd, bar); list.append(item);
+    });
+    box.append(list);
+    if (note) box.append(el("p", "ofx-note", note));
+  }
+
+  /* ---- Analytics: swap the bar chart for the smooth area chart ---- */
+  function renderAnalytics() {
+    var K = kit(), host = document.getElementById("an-trend"); if (!K || !host) return;
+    var S = K.S, d = K.derive(S.range || 30), cur = d.cur, which = S.trend || "orders";
+    var key = which === "revenue" ? "revenue" : which === "convs" ? "convs" : "orders";
+    var fmt = key === "revenue" ? function (v, tip) { return tip ? cur + " " + Math.round(v).toLocaleString() : K.compact(v); }
+      : function (v, tip) { var r = Math.round(v); return tip ? r + (key === "orders" ? (r === 1 ? " order" : " orders") : (r === 1 ? " conversation" : " conversations")) : String(r); };
+    host.id = "an-trend";
+    areaChart(host, d.buckets.map(function (b) { return new Date(b.t); }), [
+      { name: key === "revenue" ? "Revenue" : key === "orders" ? "Orders" : "Conversations", fill: true, values: d.buckets.map(function (b) { return b[key]; }), fmt: fmt }
+    ], d.step);
+  }
+
+  function render() {
+    if (!isEd()) return;
+    ensureFont();
+    try { renderOverview(); } catch (e) { console.error("Editorial overview failed", e); }
+    try { renderAnalytics(); } catch (e) { console.error("Editorial analytics failed", e); }
+  }
+  window.ofEditorialRender = function () { if (!isEd()) return; render(); loadExtras(); };
+
+  /* switching to the theme draws the dashboard from the data already loaded (or loads it) */
+  var wasEd = isEd();
+  new MutationObserver(function () {
+    var now = isEd();
+    if (now && !wasEd) { ensureFont(); if (typeof window.ofRefreshInsights === "function") window.ofRefreshInsights(false); }
+    wasEd = now;
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  if (wasEd) ensureFont();
+
+  var rt; window.addEventListener("resize", function () { if (!isEd()) return; clearTimeout(rt); rt = setTimeout(function () { var K = kit(); if (K && K.S.ready) render(); }, 160); });
+})();
 </script>
 <script id="orderflow-landing-js">
 (function () {
@@ -28080,7 +28586,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
   $("#lp-theme").addEventListener("click", function () {
     var t = document.getElementById("theme-toggle");
-    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono", "rose", "aurora"], n = o[(o.indexOf(d.dataset.skin || d.dataset.theme) + 1) % 7]; d.dataset.theme = n === "aurora" ? "dark" : n; if (n === "aurora") d.dataset.skin = "aurora"; else delete d.dataset.skin; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono", "rose", "aurora", "editorial"], n = o[(o.indexOf(d.dataset.skin || d.dataset.theme) + 1) % 8]; d.dataset.theme = n === "aurora" ? "dark" : n; if (n === "aurora") d.dataset.skin = "aurora"; else delete d.dataset.skin; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
   });
 
   /* ---- nav shadow + scroll reveal + card spotlight ---- */
@@ -28118,14 +28624,16 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   /* ---- interactive "try it" (sample data, no network) ---- */
   var EX = {
     order: { text: "Hi! I want 2 black shirts size M, deliver to 12 Garden Rd please. Can I pay on delivery?", intent: "New order", risk: "low", conf: 96, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Hi! Two black Classic T-Shirts in size M are ready. We can deliver to 12 Garden Rd tomorrow and yes, cash on delivery is available. The total is $30.00. Shall I confirm your order?" },
+    spanish: { text: "¡Hola! Quiero 2 camisetas negras talla M, envío a Calle Jardín 12, por favor. ¿Puedo pagar al recibir?", intent: "New order · Spanish", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "¡Hola! Dos camisetas Classic negras en talla M están listas. Podemos enviarlas a Calle Jardín 12 mañana y sí, se puede pagar al recibir. El total es $30.00. ¿Confirmo tu pedido?" },
     refund: { text: "This is the second time my order arrived damaged. I want my money back now or I will dispute the payment.", intent: "Refund request", risk: "high", conf: 91, detect: "Damaged item · chargeback mention", route: "Needs human review", act: "Send to review", draft: "I'm so sorry your order arrived damaged again. A team member will review this right away and contact you with a refund or replacement. Thank you for your patience." },
-    delivery: { text: "Hello, where is my order #1038? It was supposed to arrive yesterday.", intent: "Delivery question", risk: "low", conf: 94, detect: "Order #1038 · delivery status", route: "Auto-draft", act: "Approve & send", draft: "Hi! Order #1038 is on its way and should reach you today by 6 PM. I'll message you the moment it is delivered. Sorry for the wait!" }
+    delivery: { text: "Hello, where is my order #OF-1038? It was supposed to arrive yesterday.", intent: "Delivery question", risk: "low", conf: 94, detect: "Order #OF-1038 · delivery status", route: "Auto-draft", act: "Approve & send", draft: "Hi! Order #OF-1038 is on its way and should reach you today by 6 PM. I'll message you the moment it is delivered. Sorry for the wait!" }
   };
   var msg = $("#lp-msg"), cnt = $("#lp-count"), out = $("#lp-out");
   function setCount() { cnt.textContent = msg.value.length + " / 280"; }
   function guess(t) {
     var s = t.toLowerCase();
-    if (/refund|money back|damag|broken|dispute|chargeback|scam|angry|complain|worst/.test(s)) return "refund";
+    if (/refund|money back|damag|broken|dispute|chargeback|scam|angry|complain|worst|reembols|devoluci|dañad|roto/.test(s)) return "refund";
+    if (/\b(hola|quiero|por favor|gracias|pedido|envío|camiseta|buenas)\b/.test(s)) return "spanish";
     if (/where|track|deliver|arriv|shipping|late|status/.test(s) && !/\b(i want|i need|order \d|buy)\b/.test(s)) return "delivery";
     return "order";
   }
@@ -28177,6 +28685,72 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     art.addEventListener("mouseleave", function () { win.style.removeProperty("--ry"); win.style.removeProperty("--rx"); });
   }
   L.querySelectorAll(".lp-card").forEach(function (c) { c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); }); });
+})();
+
+/* ---- pricing: optional own-key discount ---- */
+(function () {
+  var L = document.getElementById("of-landing"); if (!L) return;
+  var sw = L.querySelector("#lp-byok"); if (!sw) return;
+  function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+  function paint() {
+    var on = sw.getAttribute("aria-checked") === "true";
+    L.querySelectorAll(".lp-price b[data-base]").forEach(function (b) {
+      var base = parseFloat(b.getAttribute("data-base")) || 0;
+      b.textContent = money(on && base > 0 ? Math.round(base * 65) / 100 : base);
+      b.classList.toggle("disc", on && base > 0);
+    });
+  }
+  sw.addEventListener("click", function () { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); paint(); });
+})();
+
+/* ---- Terms of Service and Privacy Policy (opened from the footer, FAQ and sign-up form) ---- */
+(function () {
+  var DOCS = {
+    terms: { title: "Terms of Service", body: [
+      ["Using OrderFlow AI", "OrderFlow AI helps you manage customer conversations, orders and invoices. By creating an account you agree to these terms. You must provide accurate account details and keep your sign-in secure. You are responsible for activity in your workspace."],
+      ["Your content and your customers", "You own the messages, customer details, orders and invoices you bring into the service. You are responsible for having the right to use that information and for following the laws and platform rules that apply to your business and your customers."],
+      ["AI-generated content", "The AI drafts replies and extracts orders from messages. AI can make mistakes. You choose how much runs automatically in your settings, and you are responsible for the messages and orders that are sent or created under those settings. Refunds, damage and complaint cases are routed to you for review."],
+      ["Third-party services", "OrderFlow AI connects to services such as Gmail, WhatsApp, Instagram, AI providers and payment providers. Their own terms apply when you connect them, and their availability is outside our control."],
+      ["Plans and billing", "Paid plans are billed monthly. You can change or cancel your plan at any time and the change applies to the next billing period. Optional use of your own AI key may carry a discount where shown in the app."],
+      ["Ending your account", "You can stop using the service at any time. We may suspend accounts that break these terms or put the service or other users at risk."],
+      ["Liability", "The service is provided as is. To the extent the law allows, we are not liable for indirect losses, lost profits or losses caused by AI output, third-party services or interruptions."],
+      ["Changes", "We may update these terms. When changes are important we will tell you in the app or by email. Continuing to use the service means you accept the updated terms."]
+    ] },
+    privacy: { title: "Privacy Policy", body: [
+      ["What we collect", "Your account details, and the information you connect or enter: messages from your connected channels, customer details, orders, invoices and your Business Knowledge."],
+      ["How we use it", "We use it only to run your workspace: showing your inbox, drafting replies, extracting orders and producing invoices and analytics. To draft a reply, the text of the relevant conversation and your Business Knowledge are sent to the AI provider that powers your workspace."],
+      ["Who can see it", "Each workspace can only see its own data. We do not sell your data or your customers’ data. Service providers that host our infrastructure and provide AI processing handle data only to deliver the service."],
+      ["Your own AI key", "If you add your own AI key, it is encrypted on the server, is never shown again and is never stored in your browser."],
+      ["Keeping and deleting data", "We keep your data while your account is active. You can ask us to delete your workspace data, and we will remove it unless the law requires us to keep something."],
+      ["Security", "Access is limited by sign-in and workspace permissions, and sensitive values are encrypted. No system is perfectly secure, so we also encourage strong passwords and careful sharing of access."],
+      ["Questions", "For privacy questions or deletion requests, contact us through the support option in your account."]
+    ] }
+  };
+  var dlg = null, lastFocus = null;
+  function close() { if (dlg) { dlg.remove(); dlg = null; document.removeEventListener("keydown", onKey, true); if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (_) {} } }
+  function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+  function open(type) {
+    var doc = DOCS[type]; if (!doc) return; close(); lastFocus = document.activeElement;
+    dlg = document.createElement("div"); dlg.className = "lp-legal"; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-label", doc.title);
+    var card = document.createElement("div"); card.className = "lp-legal-card";
+    var head = document.createElement("div"); head.className = "lp-legal-head";
+    var h = document.createElement("h2"); h.textContent = doc.title;
+    var x = document.createElement("button"); x.type = "button"; x.className = "lp-legal-x"; x.setAttribute("aria-label", "Close"); x.textContent = "×"; x.addEventListener("click", close);
+    head.append(h, x); card.appendChild(head);
+    var body = document.createElement("div"); body.className = "lp-legal-body";
+    doc.body.forEach(function (sec) { var s = document.createElement("section"); var t = document.createElement("h3"); t.textContent = sec[0]; var p = document.createElement("p"); p.textContent = sec[1]; s.append(t, p); body.appendChild(s); });
+    var note = document.createElement("p"); note.className = "lp-legal-note"; note.textContent = "Last updated: December 2026.";
+    body.appendChild(note); card.appendChild(body); dlg.appendChild(card);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
+    document.body.appendChild(dlg); document.addEventListener("keydown", onKey, true); x.focus();
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-lp-legal]"); if (!a) return;
+    e.preventDefault(); open(a.getAttribute("data-lp-legal"));
+  });
+  /* sign-up form: turn the plain-text "Terms of Service and Privacy Policy" into live links */
+  var span = document.querySelector("label.auth-terms span");
+  if (span && !span.querySelector("a")) span.innerHTML = 'I agree to the <a href="#terms" data-lp-legal="terms">Terms of Service</a> and <a href="#privacy" data-lp-legal="privacy">Privacy Policy</a>.';
 })();
 
 </script>
