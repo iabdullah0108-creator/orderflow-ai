@@ -10645,6 +10645,47 @@ app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
   }
 });
 
+// Payment state of a set of orders (used to show Paid / Unpaid next to each order).
+app.post("/api/invoices/lookup", authenticateUser, async (req, res) => {
+  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
+
+  try {
+    const { workspace, error: workspaceError } = await getUserWorkspace(req.user.id);
+    if (workspaceError || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
+
+    const ids = Array.isArray((req.body || {}).order_ids)
+      ? [...new Set(req.body.order_ids.map(String))].filter(id => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 100)
+      : [];
+
+    if (!ids.length) return res.json({ success: true, invoices: [] });
+
+    const { data, error } = await supabase
+      .from("invoices")
+      .select("id, order_id, invoice_number, status, total_amount, currency, created_at")
+      .eq("workspace_id", workspace.id)
+      .in("order_id", ids)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Invoice lookup failed:", error.message);
+      return res.status(503).json({ error: "Could not load invoices." });
+    }
+
+    // One invoice per order is the normal case; if an order was edited and
+    // re-invoiced, the newest non-voided one wins.
+    const byOrder = new Map();
+    for (const inv of data || []) {
+      const current = byOrder.get(inv.order_id);
+      if (!current || (current.status === "voided" && inv.status !== "voided")) byOrder.set(inv.order_id, inv);
+    }
+
+    return res.json({ success: true, invoices: [...byOrder.values()] });
+  } catch (error) {
+    console.error("Invoice lookup endpoint failed:", error.message);
+    return res.status(500).json({ error: "Could not load invoices." });
+  }
+});
+
 // Public plan list for the marketing page, so the prices and limits it shows
 // are the real ones from the subscription_plans table.
 let publicPlansCache = { at: 0, body: null };
