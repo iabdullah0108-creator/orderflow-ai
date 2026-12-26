@@ -4722,6 +4722,100 @@ async function buildAssistantOverview(workspaceId) {
   return result;
 }
 
+// Platform facts the Smart Assistant can use to answer "how does OrderFlow work /
+// what does my plan include / what is switched on" questions with real data.
+async function buildAssistantPlatformContext(workspaceId) {
+  const safe = async fn => { try { return await fn(); } catch (_) { return null; } };
+  const out = {};
+
+  const [subRes, connRes, caseRes] = await Promise.all([
+    safe(() => supabase.from("workspace_subscriptions")
+      .select("plan_id, status, billing_period, current_period_start, current_period_end, cancel_at_period_end, is_unlimited")
+      .eq("workspace_id", workspaceId).maybeSingle()),
+    safe(() => supabase.from("provider_connections")
+      .select("channel, status, display_name, last_error, metadata")
+      .eq("workspace_id", workspaceId)),
+    safe(() => supabase.from("approval_cases")
+      .select("case_type, priority, reason, status, created_at")
+      .eq("workspace_id", workspaceId)
+      .in("status", ["pending", "in_review"])
+      .order("created_at", { ascending: false })
+      .limit(15))
+  ]);
+
+  const sub = subRes && subRes.data;
+  if (sub) {
+    const [planRes, usageRes, plansRes] = await Promise.all([
+      safe(() => supabase.from("subscription_plans")
+        .select("name, price_monthly, currency, monthly_ai_replies, monthly_orders, active_automations, connected_channels, team_members")
+        .eq("id", sub.plan_id).maybeSingle()),
+      safe(() => supabase.from("usage_counters")
+        .select("metric, used_count")
+        .eq("workspace_id", workspaceId)
+        .eq("period_start", sub.current_period_start)),
+      safe(() => supabase.from("subscription_plans")
+        .select("name, price_monthly, currency, monthly_ai_replies, monthly_orders, active_automations, connected_channels, team_members")
+        .eq("is_active", true).order("price_monthly", { ascending: true }))
+    ]);
+    const usage = { ai_replies: 0, orders: 0 };
+    for (const r of (usageRes && usageRes.data) || []) {
+      if (r.metric in usage) usage[r.metric] = Number(r.used_count) || 0;
+    }
+    out.subscription = {
+      status: sub.status,
+      billing_period: sub.billing_period,
+      period_start: sub.current_period_start,
+      period_end: sub.current_period_end,
+      cancels_at_period_end: !!sub.cancel_at_period_end,
+      unlimited_access: !!sub.is_unlimited,
+      current_plan: planRes && planRes.data || null,
+      usage_this_period: usage
+    };
+    out.available_plans = (plansRes && plansRes.data) || [];
+  }
+
+  const conns = (connRes && connRes.data) || [];
+  if (conns.length) {
+    const connected = conns.filter(c => c.status === "connected");
+    out.channels = conns.map(c => ({
+      channel: c.channel, status: c.status, account: c.display_name || null,
+      last_error: c.last_error ? String(c.last_error).slice(0, 160) : null
+    }));
+    let minConf = null;
+    try { minConf = Math.round(effectiveMinConfidence(conns) * 100); } catch (_) {}
+    out.automation_settings = {
+      auto_reply_to_faqs: connected.some(r => r.metadata && r.metadata.auto_reply_faqs === true),
+      auto_reply_min_confidence_percent: minConf,
+      auto_order_capture: connected.some(r => r.metadata && r.metadata.auto_order_capture === true),
+      customer_order_update_mode: readOrderUpdateMode(connected),
+      note: "order update mode: off = no customer message when an order is completed or cancelled, ask = a draft is prepared for the owner to send, auto = the message is sent automatically after the owner completes or cancels the order."
+    };
+  }
+
+  const cases = (caseRes && caseRes.data) || [];
+  out.approval_queue_open = {
+    count: cases.length,
+    latest: cases.slice(0, 10).map(c => ({
+      type: c.case_type, priority: c.priority, status: c.status,
+      reason: String(c.reason || "").slice(0, 160), created_at: c.created_at
+    }))
+  };
+
+  out.how_the_platform_works = [
+    "Channels: Gmail, WhatsApp and Instagram can be connected; Outlook is coming soon.",
+    "Replies: the AI drafts replies from the workspace's Business Knowledge. If automatic FAQ replies are on, a reply is sent by itself only when the question is a plain FAQ answered by the Business Knowledge and the AI's confidence is at or above the configured minimum. Otherwise it stays as a draft for a person.",
+    "Safety: refunds, damage, complaints, compensation, cancellations and any promise the AI is not sure about are never handled automatically. They go to the Approval Queue for a person to decide. The AI never approves them itself.",
+    "Orders: when automatic order capture is on, the AI collects the details it needs from the chat (items, name, phone, address), summarises the order and creates it only after the customer confirms. If anything is missing, unclear, ungrounded (for example a price or delivery fee that is not in the Business Knowledge) or a product is unknown, it hands the chat to a person and opens an approval case with the reason.",
+    "Order lifecycle: a new order shows as Processing until the owner marks it Completed (or Cancelled). Completing is always a manual action by the owner. Completing an order also marks its invoice Completed (paid, voided and already-completed invoices are left alone). The customer is told about completion or cancellation depending on the order update mode.",
+    "Customers: matched by name, phone and address together. If any differ, a new customer record is created.",
+    "Languages: the AI replies in the customer's language, guided by the Business Knowledge. No language is hard-coded in the platform.",
+    "AI key: the built-in AI works with no API key. Using your own key is optional.",
+    "Billing: plans are billed monthly through the subscription page, in the currency of the plan. Plan limits cover AI replies, orders, active automations, connected channels and team members.",
+    "Read-only: this assistant can read and explain data. It cannot change settings, send messages, approve cases or edit orders."
+  ];
+  return out;
+}
+
 app.post(
   "/api/smart-assistant/chat",
   authenticateUser,
@@ -4791,6 +4885,7 @@ app.post(
 
       // Start the broader business snapshot now; it loads alongside the searches below.
       const overviewPromise = buildAssistantOverview(workspaceId).catch(() => null);
+      const platformPromise = buildAssistantPlatformContext(workspaceId).catch(() => null);
 
       // Identify common order statuses mentioned by the user.
       const statusMatch = message.match(
@@ -5114,10 +5209,12 @@ app.post(
       const knowledge = knowledgeResult.data || {};
 
       const overview = await overviewPromise;
+      const platform = await platformPromise;
 
       const businessContext = {
         today: new Date().toISOString().slice(0, 10),
         overview: overview || "Overview data was unavailable for this request.",
+        platform: platform || "Platform settings were unavailable for this request.",
         dashboard: {
           total_orders: orderCountResult.count || 0,
           total_customers: customerCountResult.count || 0
@@ -5225,6 +5322,13 @@ IMPORTANT RULES:
 7. Use the overview section for analytics, trends, revenue, invoices
    and inbox questions. Do your own arithmetic carefully from the
    supplied numbers and show the key figures.
+
+7a. Use the platform section for questions about this workspace's plan,
+   limits and usage, switched-on automation settings, connected channels,
+   the open Approval Queue and how OrderFlow AI works (how_the_platform_works).
+   Describe the product only from that section. Do not promise features it
+   does not list, and say plainly when something is not available (for
+   example a channel that is coming soon).
 
 7b. If the supplied data does not contain the answer,
    clearly explain that the information is unavailable.
@@ -10443,6 +10547,57 @@ app.post("/api/integrations/n8n/delivery-status", async (req, res) => {
 
 
 
+// Public plan list for the marketing page, so the prices and limits it shows
+// are the real ones from the subscription_plans table.
+let publicPlansCache = { at: 0, body: null };
+
+app.get("/api/public/plans", async (req, res) => {
+  if (!supabase) return res.status(503).json({ success: false, error: "Not available." });
+
+  try {
+    if (publicPlansCache.body && Date.now() - publicPlansCache.at < 300000) {
+      res.set("Cache-Control", "public, max-age=300");
+      return res.json(publicPlansCache.body);
+    }
+
+    const { data, error } = await supabase
+      .from("subscription_plans")
+      .select("id, name, price_monthly, currency, monthly_ai_replies, monthly_orders, active_automations, connected_channels, team_members, is_active")
+      .eq("is_active", true)
+      .order("price_monthly", { ascending: true });
+
+    if (error) {
+      console.error("Public plans lookup failed:", error.message);
+      return res.status(503).json({ success: false, error: "Could not load plans." });
+    }
+
+    const pct = Number.parseFloat(process.env.BYOK_DISCOUNT_PERCENT || "0");
+
+    const body = {
+      success: true,
+      byok_discount_percent: Number.isFinite(pct) && pct > 0 && pct < 90 ? pct : 0,
+      plans: (data || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        price_monthly: Number(p.price_monthly) || 0,
+        currency: p.currency || "PKR",
+        monthly_ai_replies: p.monthly_ai_replies,
+        monthly_orders: p.monthly_orders,
+        active_automations: p.active_automations,
+        connected_channels: p.connected_channels,
+        team_members: p.team_members
+      }))
+    };
+
+    publicPlansCache = { at: Date.now(), body };
+    res.set("Cache-Control", "public, max-age=300");
+    return res.json(body);
+  } catch (error) {
+    console.error("Public plans endpoint failed:", error.message);
+    return res.status(500).json({ success: false, error: "Could not load plans." });
+  }
+});
+
 app.get("/api/invoices", authenticateUser, async (req, res) => {
   if (!supabase) {
     return res.status(503).json({
@@ -10500,7 +10655,7 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
       ? req.query.search.trim().slice(0, 200)
       : "";
 
-    const { data: searchResults, error: searchError } =
+    let { data: searchResults, error: searchError } =
       await supabase.rpc("search_workspace_invoices", {
         p_workspace_id: workspace.id,
         p_search: search,
@@ -10509,24 +10664,54 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
         p_offset: offset
       });
 
-    if (searchError) {
-      console.error("Invoice search failed:", searchError.message);
-
-      return res.status(503).json({
-        success: false,
-        error: "Could not load invoices."
-      });
-    }
-
-    const resultRow = Array.isArray(searchResults)
+    let resultRow = Array.isArray(searchResults)
       ? searchResults[0]
       : null;
 
-    const invoices = Array.isArray(resultRow?.invoices)
-      ? resultRow.invoices
-      : [];
+    // If the search function is missing or rejects a status it was written
+    // before (for example "completed"), read the table directly instead of
+    // showing an empty or broken list.
+    let directInvoices = null;
+    let directTotal = 0;
 
-    const totalCount = Number(resultRow?.total_count || 0);
+    if (searchError) {
+      console.error("Invoice search failed, using direct query:", searchError.message);
+
+      let query = supabase
+        .from("invoices")
+        .select("*", { count: "exact" })
+        .eq("workspace_id", workspace.id);
+
+      if (status !== "all") query = query.eq("status", status);
+
+      if (search) {
+        const safeSearch = search.replace(/[%,()*\\]/g, " ").trim();
+        if (safeSearch) query = query.ilike("invoice_number", `%${safeSearch}%`);
+      }
+
+      const direct = await query
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (direct.error) {
+        console.error("Invoice direct query failed:", direct.error.message);
+
+        return res.status(503).json({
+          success: false,
+          error: "Could not load invoices."
+        });
+      }
+
+      directInvoices = direct.data || [];
+      directTotal = Number(direct.count || directInvoices.length);
+      resultRow = null;
+    }
+
+    const invoices = directInvoices || (Array.isArray(resultRow?.invoices)
+      ? resultRow.invoices
+      : []);
+
+    const totalCount = directInvoices ? directTotal : Number(resultRow?.total_count || 0);
 
     // Retrieve order numbers only for invoices in this page.
     const orderIds = [
