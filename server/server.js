@@ -2696,15 +2696,59 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
       ? req.query.status.trim().toLowerCase()
       : "all";
 
-    // Search and paginate across the complete workspace dataset.
-    const { data: searchResults, error: searchError } =
-      await supabase.rpc("search_workspace_orders", {
-        p_workspace_id: workspaceId,
-        p_search: search,
-        p_status: status || "all",
-        p_limit: limit,
-        p_offset: offset
-      });
+    // Optional payment filter ("paid" / "unpaid"). Payment lives on the
+    // invoice, so it is applied after the search, over a bounded window.
+    const paymentFilter = ["paid", "unpaid"].includes(String(req.query.payment || "").toLowerCase())
+      ? String(req.query.payment).toLowerCase()
+      : "";
+
+    let searchResults, searchError;
+
+    if (paymentFilter) {
+      const collected = [];
+      for (let page = 0; page < 20; page++) {
+        const r = await supabase.rpc("search_workspace_orders", {
+          p_workspace_id: workspaceId,
+          p_search: search,
+          p_status: status || "all",
+          p_limit: 100,
+          p_offset: page * 100
+        });
+        if (r.error) { searchError = r.error; break; }
+        const row = Array.isArray(r.data) ? r.data[0] : null;
+        const chunk = Array.isArray(row?.orders) ? row.orders : [];
+        collected.push(...chunk);
+        if (chunk.length < 100) break;
+      }
+      if (!searchError) {
+        const ids = collected.map(o => o.id);
+        const invoices = [];
+        for (let i = 0; i < ids.length && !searchError; i += 200) {
+          const { data, error } = await supabase
+            .from("invoices")
+            .select("order_id, status, invoice_number, total_amount, currency, created_at")
+            .eq("workspace_id", workspaceId)
+            .in("order_id", ids.slice(i, i + 200))
+            .order("created_at", { ascending: false });
+          if (error) searchError = error; else invoices.push(...(data || []));
+        }
+        if (!searchError) {
+          const states = paymentStateFromInvoices(invoices);
+          const matching = collected.filter(o => states.get(o.id)?.payment_status === paymentFilter);
+          searchResults = [{ orders: matching.slice(offset, offset + limit), total_count: matching.length }];
+        }
+      }
+    } else {
+      // Search and paginate across the complete workspace dataset.
+      ({ data: searchResults, error: searchError } =
+        await supabase.rpc("search_workspace_orders", {
+          p_workspace_id: workspaceId,
+          p_search: search,
+          p_status: status || "all",
+          p_limit: limit,
+          p_offset: offset
+        }));
+    }
 
     if (searchError) {
       console.error("Orders search failed:", searchError.message);
