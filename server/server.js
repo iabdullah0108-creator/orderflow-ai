@@ -3524,6 +3524,12 @@ async function queueOrderUpdate(workspaceId, orderId, event) {
   }
 }
 
+// Postgres says 42703, PostgREST says PGRST204 when a column is missing from its schema cache.
+function isMissingColumnError(error) {
+  const text = String((error && (error.message || "")) || "");
+  return !!error && (error.code === "42703" || error.code === "PGRST204" || /paid_at|schema cache|column/i.test(text));
+}
+
 // Marks the open invoices of an order as paid. Never touches voided or already paid ones.
 async function setInvoicesPaidForOrder(workspaceId, orderId) {
   const run = async fields => supabase
@@ -3535,7 +3541,7 @@ async function setInvoicesPaidForOrder(workspaceId, orderId) {
     .select("id");
 
   let result = await run({ status: "paid", paid_at: new Date().toISOString() });
-  if (result.error && result.error.code === "42703") result = await run({ status: "paid" });
+  if (result.error && isMissingColumnError(result.error)) result = await run({ status: "paid" });
   if (result.error) throw new Error(result.error.message);
   return (result.data || []).length;
 }
@@ -10606,10 +10612,11 @@ app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
       .maybeSingle();
 
     let result = await run(paid ? { status: "paid", paid_at: new Date().toISOString() } : { status: "issued", paid_at: null });
-    if (result.error && result.error.code === "42703") result = await run({ status: paid ? "paid" : "issued" });
+    if (result.error && isMissingColumnError(result.error)) result = await run({ status: paid ? "paid" : "issued" });
     if (result.error || !result.data) {
-      console.error("Invoice payment update failed:", result.error && result.error.message);
-      return res.status(503).json({ error: "Could not update the invoice." });
+      const reason = result.error ? String(result.error.message || result.error.code || "").slice(0, 200) : "No matching invoice row was updated.";
+      console.error("Invoice payment update failed:", reason, result.error && result.error.code);
+      return res.status(503).json({ error: "Could not update the invoice. The database said: " + reason });
     }
 
     return res.json({ success: true, status: result.data.status });
