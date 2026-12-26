@@ -4639,6 +4639,31 @@ app.put(
 // Read-only business snapshot used by Smart Assistant: overview, analytics,
 // orders, customers, invoices and inbox. Every query is workspace-scoped and
 // any individual failure only removes that section.
+// Payment state per order from its invoices: the newest non-voided invoice decides.
+function paymentStateFromInvoices(invoices) {
+  const byOrder = new Map();
+  for (const inv of invoices || []) {
+    if (!inv || !inv.order_id) continue;
+    const current = byOrder.get(inv.order_id);
+    const isVoid = ["voided", "cancelled"].includes(String(inv.status || "").toLowerCase());
+    if (!current || (current.void && !isVoid)) {
+      byOrder.set(inv.order_id, { void: isVoid, inv });
+    }
+  }
+  const out = new Map();
+  for (const [orderId, { void: isVoid, inv }] of byOrder) {
+    const status = String(inv.status || "").toLowerCase();
+    out.set(orderId, {
+      payment_status: isVoid ? "voided" : status === "paid" ? "paid" : "unpaid",
+      invoice_number: inv.invoice_number || null,
+      invoice_status: inv.status || null,
+      invoice_total: inv.total_amount != null ? Number(inv.total_amount) : null,
+      currency: inv.currency || null
+    });
+  }
+  return out;
+}
+
 async function buildAssistantOverview(workspaceId) {
   const day = 86400000;
   const now = Date.now();
@@ -4651,7 +4676,7 @@ async function buildAssistantOverview(workspaceId) {
     return out;
   };
 
-  const [ordersRes, invoicesRes, convRes, customersRes] = await Promise.all([
+  const [ordersRes, invoicesRes, convRes, customersRes, payInvRes] = await Promise.all([
     safe(() => supabase.from("orders")
       .select("id, order_number, status, total, currency, created_at, customer_id")
       .eq("workspace_id", workspaceId)
@@ -4669,7 +4694,12 @@ async function buildAssistantOverview(workspaceId) {
       .select("id, name, email, phone, created_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
-      .limit(500))
+      .limit(500)),
+    safe(() => supabase.from("invoices")
+      .select("order_id, invoice_number, status, total_amount, currency, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(2000))
   ]);
 
   const result = { as_of: new Date(now).toISOString() };
@@ -4708,10 +4738,43 @@ async function buildAssistantOverview(workspaceId) {
         .sort((a, b) => b[1].spent - a[1].spent).slice(0, 8)
         .map(([id, v]) => ({ name: customerNames.get(id) || "Customer", orders: v.orders, spent: Math.round(v.spent * 100) / 100 }))
     };
+    const payStateRecent = paymentStateFromInvoices((payInvRes && payInvRes.data) || []);
     result.recent_orders = orders.slice(0, 15).map(o => ({
       order_number: o.order_number, status: o.status, total: o.total, currency: o.currency,
-      created_at: o.created_at, customer: customerNames.get(o.customer_id) || null
+      created_at: o.created_at, customer: customerNames.get(o.customer_id) || null,
+      payment_status: (payStateRecent.get(o.id) || {}).payment_status || null
     }));
+
+    // Payment picture: which orders are paid, owed or voided, joined from the invoices.
+    const payState = paymentStateFromInvoices((payInvRes && payInvRes.data) || []);
+    const round2 = n => Math.round(n * 100) / 100;
+    const owed = [];
+    let paidCount = 0, paidTotal = 0, owedProcessing = { count: 0, total: 0 };
+    orders.forEach(o => {
+      const st = String(o.status || "").toLowerCase();
+      const ps = payState.get(o.id);
+      if (!ps || st === "cancelled") return;
+      const amount = Number(o.total) || 0;
+      if (ps.payment_status === "paid") { paidCount += 1; paidTotal += amount; }
+      else if (ps.payment_status === "unpaid") {
+        if (st === "completed") owed.push({
+          order_number: o.order_number, customer: customerNames.get(o.customer_id) || null,
+          total: amount, currency: o.currency, invoice_number: ps.invoice_number, created_at: o.created_at
+        });
+        else { owedProcessing.count += 1; owedProcessing.total += amount; }
+      }
+    });
+    result.payments = {
+      meaning: "An order is 'paid' when its invoice is Paid, 'unpaid' when its invoice is Issued/Overdue (not paid and not voided), 'voided' when the invoice was voided. Completed does not mean paid.",
+      note: "Based on the latest 1000 orders and their invoices.",
+      completed_orders_unpaid: {
+        count: owed.length,
+        total: round2(owed.reduce((t, x) => t + x.total, 0)),
+        orders: owed.slice(0, 50)
+      },
+      processing_orders_unpaid: { count: owedProcessing.count, total: round2(owedProcessing.total) },
+      paid_orders: { count: paidCount, total: round2(paidTotal) }
+    };
 
     const topIds = orders.slice(0, 300).map(o => o.id);
     const itemsRes = await safe(() => supabase.from("order_items")
@@ -5232,12 +5295,26 @@ app.post(
         });
       }
 
+      let orderPayments = new Map();
+      if (orders.length) {
+        try {
+          const { data: payRows } = await supabase
+            .from("invoices")
+            .select("order_id, invoice_number, status, total_amount, currency, created_at")
+            .eq("workspace_id", workspaceId)
+            .in("order_id", orders.map(order => order.id))
+            .order("created_at", { ascending: false });
+          orderPayments = paymentStateFromInvoices(payRows || []);
+        } catch (_) { /* payment info is optional */ }
+      }
+
       const enrichedOrders = orders.map(order => {
         const customer = customerMap.get(order.customer_id);
 
         return {
           order_number: order.order_number,
           status: order.status,
+          payment: orderPayments.get(order.id) || { payment_status: "no invoice found" },
           total: order.total,
           currency: order.currency,
           created_at: order.created_at,
@@ -5376,6 +5453,12 @@ IMPORTANT RULES:
    Describe the product only from that section. Do not promise features it
    does not list, and say plainly when something is not available (for
    example a channel that is coming soon).
+
+7a-2. Payment questions (unpaid, paid, owed, "completed but not paid"): a
+   completed order is not necessarily paid. Use overview.payments for totals
+   and for the list of completed orders that are still unpaid, and the
+   payment field on each order in order_search for specific orders. Never
+   answer "none" for a payment question without checking overview.payments.
 
 7b. If the supplied data does not contain the answer,
    clearly explain that the information is unavailable.
