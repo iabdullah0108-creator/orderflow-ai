@@ -16461,6 +16461,8 @@ async function changeOrderStatus(order, newStatus) {
       try {
         const cu = result.customer_update && result.customer_update.mode;
         if (result.invoice && result.invoice.sync_failed) notify("The order was completed, but its invoice could not be updated. Please check the Invoices page.");
+        else if (result.invoice && !result.invoice.completed_count && result.invoice.linked_count === 0) notify("The order was completed, but no invoice is linked to this order.");
+        try { if (typeof fetchInvoicesPage === "function") fetchInvoicesPage(false); } catch (_) {}
         if (result.customer_update && result.customer_update.skipped === "no_chat") notify("Order updated. This order has no customer chat linked to it, so no update could be sent. Please contact the customer yourself.");
         else if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
         else if (cu === "auto") notify("Order updated. The customer is being notified.");
