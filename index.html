@@ -11792,6 +11792,19 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 
 :root[data-theme="editorial"] #view-overview .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 
+/* Approval Queue merged into Smart Inbox */
+:root[data-theme="editorial"] [data-view="approvals"] { display: none !important; }
+.ed-tabs { display: none; }
+:root[data-theme="editorial"] .ed-tabs { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--border); }
+.ed-tabs button { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 0; box-shadow: none; }
+.ed-tabs button:hover { color: var(--text); }
+.ed-tabs button.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
+.ed-tab-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11.5px; font-weight: 700; }
+:root[data-theme="editorial"] #view-inbox.ed-tab-appr > .inbox-layout { display: none; }
+:root[data-theme="editorial"] #view-approvals.ed-merged > .page-heading { display: none; }
+:root[data-theme="editorial"] #view-approvals.ed-merged { margin: 0; padding: 0; }
+:root[data-theme="editorial"] #view-inbox.ed-tab-appr > :is(.of-channel-connectors, .footer-note, .of-tool-toggle, .ai-order-panel, .of-tool-toggle-wrap, #ai-test-panel) { display: none !important; }
+
 /* ===== One logo everywhere: transparent mark (no tile), colour matched to the surface ===== */
 :root {
   --of-logo-cream: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f7f1df%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23d8cba4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a89a70%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%235fbf9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c4f2df%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E");
@@ -13179,6 +13192,11 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 @media (max-width: 900px) { .lp-bento .lp-card.span3 { grid-column: auto; } }
 .lp-card.span3 { flex-direction: row; align-items: center; gap: 28px; }
 @media (max-width: 640px) { .lp-card.span3 { flex-direction: column; align-items: stretch; gap: 10px; } }
+
+.lp-plan-f { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; flex: 1; font-size: 13.5px; color: var(--muted); }
+.lp-plan-f li::before { content: "\2713"; margin-right: 8px; color: var(--accent); font-weight: 700; }
+.lp-plans.live { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.lp-plans.live .lp-price { flex-wrap: wrap; } .lp-plans.live .lp-price b { font-size: 30px; white-space: nowrap; }
 
 </style>
 </head>
@@ -28507,6 +28525,67 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     ], d.step);
   }
 
+
+  /* ---- Approval Queue lives inside Smart Inbox (this theme only) ----
+     The Approval Queue section is moved into the inbox page while the theme is on and put back when it is not,
+     so its own code (which looks things up by id) keeps working untouched. */
+  var apprHome = null, apprTab = "conversations";
+  function apprCount() { var n = document.getElementById("approval-count"); return n ? n.textContent.trim() : ""; }
+  function syncTabs() {
+    var t = document.getElementById("ed-inbox-tabs"); if (!t) return;
+    var c = t.querySelector(".ed-tab-count"); if (c) { var v = apprCount(); c.textContent = v; c.hidden = !v || v === "0"; }
+    t.querySelectorAll("button").forEach(function (b) { var on = b.dataset.tab === apprTab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  }
+  function applyTab() {
+    var inbox = document.getElementById("view-inbox"), appr = document.getElementById("view-approvals");
+    if (!inbox || !appr || appr.parentNode !== inbox) return;
+    var on = apprTab === "approvals" && inbox.classList.contains("active");
+    inbox.classList.toggle("ed-tab-appr", on);
+    appr.classList.toggle("active", on);
+    syncTabs();
+    if (on && typeof window.renderApprovals === "function") { try { window.renderApprovals(); } catch (e) {} }
+  }
+  function mergeQueue() {
+    var inbox = document.getElementById("view-inbox"), appr = document.getElementById("view-approvals"); if (!inbox || !appr) return;
+    if (appr.parentNode !== inbox) { apprHome = { parent: appr.parentNode, next: appr.nextSibling }; inbox.appendChild(appr); }
+    appr.classList.add("ed-merged");
+    if (!document.getElementById("ed-inbox-tabs")) {
+      var t = el("div", "ed-tabs"); t.id = "ed-inbox-tabs"; t.setAttribute("role", "tablist");
+      [["conversations", "Conversations"], ["approvals", "Approvals"]].forEach(function (x) {
+        var b = el("button", "", x[1]); b.type = "button"; b.dataset.tab = x[0]; b.setAttribute("role", "tab");
+        if (x[0] === "approvals") { var c = el("span", "ed-tab-count"); c.hidden = true; b.append(c); }
+        b.addEventListener("click", function () { apprTab = x[0]; if (!inbox.classList.contains("active") && typeof window.showView === "function") window.showView("inbox"); applyTab(); });
+        t.append(b);
+      });
+      var head = inbox.querySelector(".page-heading");
+      if (head && head.nextSibling) inbox.insertBefore(t, head.nextSibling); else inbox.prepend(t);
+      var cnt = document.getElementById("approval-count");
+      if (cnt) new MutationObserver(syncTabs).observe(cnt, { childList: true, characterData: true, subtree: true });
+    }
+    syncTabs();
+  }
+  function splitQueue() {
+    var inbox = document.getElementById("view-inbox"), appr = document.getElementById("view-approvals");
+    inbox && inbox.classList.remove("ed-tab-appr");
+    if (appr && apprHome && appr.parentNode === inbox) {
+      appr.classList.remove("ed-merged", "active");
+      apprHome.parent.insertBefore(appr, apprHome.next && apprHome.next.parentNode === apprHome.parent ? apprHome.next : null);
+    }
+    apprTab = "conversations";
+  }
+  var origShow = window.showView;
+  if (typeof origShow === "function") {
+    window.showView = function (name) {
+      if (!isEd()) return origShow.apply(this, arguments);
+      var toAppr = name === "approvals";
+      if (toAppr) apprTab = "approvals"; else if (name === "inbox" && arguments[1] !== "keep") { /* plain Smart Inbox opens on conversations unless a tab was picked */ }
+      var r = origShow.call(this, toAppr ? "inbox" : name);
+      if (name !== "inbox" && !toAppr) { apprTab = "conversations"; }
+      mergeQueue(); applyTab();
+      return r;
+    };
+  }
+
   function render() {
     if (!isEd()) return;
     ensureFont();
@@ -28519,10 +28598,11 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var wasEd = isEd();
   new MutationObserver(function () {
     var now = isEd();
-    if (now && !wasEd) { ensureFont(); if (typeof window.ofRefreshInsights === "function") window.ofRefreshInsights(false); }
+    if (now && !wasEd) { ensureFont(); mergeQueue(); if (typeof window.ofRefreshInsights === "function") window.ofRefreshInsights(false); }
+    if (!now && wasEd) splitQueue();
     wasEd = now;
   }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-  if (wasEd) ensureFont();
+  if (wasEd) { ensureFont(); mergeQueue(); }
 
   var rt; window.addEventListener("resize", function () { if (!isEd()) return; clearTimeout(rt); rt = setTimeout(function () { var K = kit(); if (K && K.S.ready) render(); }, 160); });
 })();
@@ -28687,20 +28767,61 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   L.querySelectorAll(".lp-card").forEach(function (c) { c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); }); });
 })();
 
-/* ---- pricing: optional own-key discount ---- */
+/* ---- pricing: real plans from the server, plus the optional own-key discount ---- */
 (function () {
   var L = document.getElementById("of-landing"); if (!L) return;
   var sw = L.querySelector("#lp-byok"); if (!sw) return;
-  function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+  var cur = "$", pct = 35, grid = L.querySelector(".lp-plans");
+  function money(n) {
+    var v = n % 1 ? n.toFixed(2) : Math.round(n).toLocaleString();
+    return /^[A-Z]{3}$/.test(cur) ? cur + " " + v : cur + v;
+  }
   function paint() {
     var on = sw.getAttribute("aria-checked") === "true";
     L.querySelectorAll(".lp-price b[data-base]").forEach(function (b) {
       var base = parseFloat(b.getAttribute("data-base")) || 0;
-      b.textContent = money(on && base > 0 ? Math.round(base * 65) / 100 : base);
+      b.textContent = money(on && base > 0 ? Math.round(base * (100 - pct)) / 100 : base);
       b.classList.toggle("disc", on && base > 0);
     });
   }
   sw.addEventListener("click", function () { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); paint(); });
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function num(v) { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }
+  function renderLive(j) {
+    var plans = (j.plans || []).filter(function (p) { return p && p.name; });
+    if (!plans.length || !grid) return;
+    cur = plans[0].currency || "PKR";
+    pct = j.byok_discount_percent || 0;
+    var row = L.querySelector(".lp-byok");
+    if (row) row.style.display = pct ? "" : "none";
+    var lab = row && row.querySelector("label span"); if (lab && pct) lab.textContent = "Optional. Bring your own key and save " + pct + "% on any paid plan.";
+    var intro = L.querySelector("#lp-pricing .lp-head p");
+    if (intro) intro.textContent = pct ? "The AI is built in and works from day one with no API key. Prefer your own AI account? Switch it on below and save." : "The AI is built in and works from day one with no API key. You can also connect your own AI key in Settings.";
+    var faq = Array.prototype.find.call(L.querySelectorAll("details"), function (d) { return /api key/i.test(d.textContent); });
+    if (faq) faq.querySelector("p").textContent = "No. The AI works out of the box on every account. If you would rather use your own AI account, you can add your own key as an optional setting" + (pct ? " and get a " + pct + "% discount on paid plans." : ".");
+    var pop = plans.length >= 3 ? Math.floor(plans.length / 2) : -1;
+    grid.replaceChildren(); grid.classList.add("live");
+    plans.forEach(function (p, i) {
+      var a = el("article", "lp-plan" + (i === pop ? " pop" : ""));
+      if (i === pop) a.append(el("span", "lp-plan-tag", "Most popular"));
+      a.append(el("h3", "", p.name));
+      var feats = el("ul", "lp-plan-f");
+      [[num(p.monthly_ai_replies), "AI replies a month", "AI reply a month"], [num(p.monthly_orders), "orders a month", "order a month"], [num(p.connected_channels), "connected channels", "connected channel"], [num(p.active_automations), "active automations", "active automation"], [num(p.team_members), "team members", "team member"]].forEach(function (f) {
+        if (f[0]) feats.append(el("li", "", f[0].toLocaleString() + " " + (f[0] === 1 ? f[2] : f[1])));
+      });
+      var price = el("div", "lp-price"), b = el("b", "", ""); b.setAttribute("data-base", String(p.price_monthly || 0));
+      price.append(b, el("small", "", "/month"));
+      var btn = el("button", "lp-btn " + (i === pop ? "lp-primary" : "lp-soft"), p.price_monthly > 0 ? "Choose " + p.name : "Start free");
+      btn.type = "button"; btn.addEventListener("click", function () { var o = Array.prototype.find.call(L.querySelectorAll('[data-lp-auth="signup"]'), function (x) { return !grid.contains(x); }); if (o) o.click(); });
+      a.append(price, feats, btn); grid.append(a);
+    });
+    var note = L.querySelector(".lp-plan-note"); if (note) note.textContent = "All plans are billed monthly in " + cur + ". Limits shown are the limits in the app.";
+    paint();
+  }
+  try {
+    fetch("/api/public/plans", { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.success) renderLive(j); }).catch(function () {});
+  } catch (e) {}
 })();
 
 /* ---- Terms of Service and Privacy Policy (opened from the footer, FAQ and sign-up form) ---- */
