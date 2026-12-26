@@ -11826,11 +11826,16 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ed-pay.unpaid { background: #fef3c7; color: #92400e; }
 .ed-pay.paid { background: #ecfdf5; color: #166534; }
 .ed-pay.voided { background: #f3f2ee; color: #64748b; }
-:root[data-theme="editorial"] .of-order-total { display: flex; flex-direction: column; align-items: flex-start; }
-:root[data-theme="editorial"] .of-order-action.pay { color: #15803d !important; font-weight: 700; }
-:root[data-theme="editorial"] .of-order-action.pay:hover { background: #ecfdf5 !important; border-color: #bbf7d0 !important; }
+.of-order-total { display: flex; flex-direction: column; align-items: flex-start; }
+.of-order-action.pay { color: #15803d !important; font-weight: 700; }
+.of-order-action.pay:hover { background: #ecfdf5 !important; border-color: #bbf7d0 !important; }
+:root[data-theme="dark"] .ed-pay.unpaid, :root[data-skin="aurora"] .ed-pay.unpaid { background: rgba(251,191,36,.15); color: #fbbf24; }
+:root[data-theme="dark"] .ed-pay.paid, :root[data-skin="aurora"] .ed-pay.paid { background: rgba(74,222,128,.14); color: #4ade80; }
+:root[data-theme="dark"] .ed-pay.voided, :root[data-skin="aurora"] .ed-pay.voided { background: rgba(148,163,184,.16); color: #94a3b8; }
+:root[data-theme="dark"] .of-order-action.pay:hover, :root[data-skin="aurora"] .of-order-action.pay:hover { background: rgba(74,222,128,.14) !important; border-color: rgba(74,222,128,.4) !important; }
+:root[data-theme="dark"] .of-order-action.pay, :root[data-skin="aurora"] .of-order-action.pay { color: #4ade80 !important; }
 
-.ed-invoice { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #faf9f6; }
+.ed-invoice { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface2, #f6f6f4); }
 .ed-invoice h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .ed-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ed-inv-top > div { display: grid; gap: 2px; } .ed-inv-top b { font-variant-numeric: tabular-nums; }
@@ -11839,7 +11844,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ed-inv-actions .btn { border-radius: 8px; }
 @media (max-width: 640px) { .ed-inv-actions .btn { flex: 1 1 100%; } .ed-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; } .ed-chips button { flex: 0 0 auto; } }
 @media (min-width: 1101px) {
-  :root[data-theme="editorial"] .of-orders-list:not(.of-invoices-list) .of-order-row { grid-template-columns: minmax(150px, 1.3fr) 104px 74px minmax(185px, 1fr) 108px 150px !important; }
+   .of-orders-list:not(.of-invoices-list) .of-order-row { grid-template-columns: minmax(150px, 1.3fr) 104px 74px minmax(185px, 1fr) 108px 150px !important; }
 }
 
 /* ===== One logo everywhere: transparent mark (no tile), colour matched to the surface ===== */
@@ -28748,7 +28753,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     }
     apprTab = "conversations";
   }
-  /* ---- Orders and Invoices as one page (this theme only) ---- */
+  /* ---- Payment status on orders (all themes) + Orders/Invoices as one page (Editorial only) ---- */
   var ordTab = "orders", invHome = null, payMap = {}, payMapBusy = null;
   function session() {
     try { if (typeof supabaseClient === "undefined") return Promise.resolve(null); return supabaseClient.auth.getSession().then(function (r) { return r && r.data && r.data.session || null; }); } catch (e) { return Promise.resolve(null); }
@@ -28788,7 +28793,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   function money(inv) { return (inv.currency || "PKR") + " " + (Number(inv.total_amount) || 0).toLocaleString(); }
 
   function decorateRows() {
-    if (!isEd() || typeof databaseOrdersForCards === "undefined") return;
+    if (typeof databaseOrdersForCards === "undefined") return;
     var orders = databaseOrdersForCards, rows = document.querySelectorAll("#orders-card-list > .of-order-row");
     rows.forEach(function (row, i) {
       var o = orders[i]; if (!o) return;
@@ -28815,11 +28820,9 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   if (typeof origRC === "function") {
     window.renderOrderCards = function () {
       var r = origRC.apply(this, arguments);
-      if (isEd()) {
-        try { decorateRows(); } catch (e) {}
-        try { loadPayMap(databaseOrdersForCards).then(function () { if (isEd()) decorateRows(); }); } catch (e) {}
-        try { syncChips(); } catch (e) {}
-      }
+      try { decorateRows(); } catch (e) {}
+      try { loadPayMap(databaseOrdersForCards).then(function () { decorateRows(); }); } catch (e) {}
+      try { if (isEd()) syncChips(); } catch (e) {}
       return r;
     };
   }
@@ -28829,7 +28832,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   if (typeof origSOD === "function") {
     window.showOrderDetails = function (order) {
       var r = origSOD.apply(this, arguments);
-      if (!isEd() || !order) return r;
+      if (!order) return r;
       try {
         var host = document.querySelector("#of-order-dialog .of-order-details-content"); if (!host) return r;
         var sec = el("section", "ed-invoice"); sec.append(el("h3", "", "Invoice"), el("p", "ed-inv-muted", "Loading\u2026")); var grid = host.querySelector(".of-order-detail-grid"); if (grid && grid.nextSibling) host.insertBefore(sec, grid.nextSibling); else host.append(sec);
