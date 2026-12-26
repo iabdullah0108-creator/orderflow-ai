@@ -8096,12 +8096,14 @@ button.btn-approve {
   const clearFilters = (searchId, filterId, refetch) => () => {
     const s = $id(searchId), f = $id(filterId);
     if (s) s.value = ""; if (f) f.value = "all";
+    const pf = $id("orders-payment-filter"); if (pf && filterId === "orders-status-filter") pf.value = "all";
+    try { window.ofSyncChips && window.ofSyncChips(); } catch (_) {}
     try { refetch(); } catch (_) {}
   };
   const STATUS_WORDS = { pending: "processing", completed: "completed", cancelled: "cancelled", review: "in-review", issued: "issued", paid: "paid", overdue: "overdue", voided: "voided", draft: "draft" };
   window.ofEmptyFor = function (kind, ctx) {
     ctx = ctx || {};
-    const filtered = Boolean(ctx.search || (ctx.status && ctx.status !== "all"));
+    const filtered = Boolean(ctx.search || (ctx.status && ctx.status !== "all") || ctx.payment);
     if (kind === "orders") {
       if (!filtered && !ctx.total) return window.ofEmpty({ kind: "orders", title: "No orders yet", text: "Orders extracted from customer messages, or added by hand, show up here with live status tracking.",
         actions: [{ label: "Add an order", primary: true, onClick: () => $id("add-order-btn") && $id("add-order-btn").click() }, { label: "Open Smart Inbox", onClick: () => window.showView && window.showView("inbox") }] });
@@ -11813,13 +11815,14 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="editorial"] #view-orders.ed-tab-inv > :is(.of-orders-toolbar, #ed-ord-chips, #orders-card-list, #orders-pagination, .of-orders-pagination) { display: none !important; }
 :root[data-theme="editorial"] #view-invoices.ed-merged > .page-heading { display: none; }
 :root[data-theme="editorial"] #view-invoices.ed-merged { margin: 0; padding: 0; }
-:root[data-theme="editorial"] #ed-ord-chips + .of-orders-toolbar #orders-status-filter,
-:root[data-theme="editorial"] #ed-inv-chips + .of-orders-toolbar #invoices-status-filter { display: none; }
-.ed-chips { display: none; }
-:root[data-theme="editorial"] .ed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
-.ed-chips button { padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: none; }
-.ed-chips button:hover { color: var(--text); border-color: #cfcdc6; }
-.ed-chips button.on { background: var(--text); border-color: var(--text); color: #faf9f6; }
+.ed-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.ed-chips button { padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface, #fff); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: none; min-height: 0; transition: background .15s, color .15s, border-color .15s; }
+.ed-chips button:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 28%, var(--border)); }
+.ed-chips button.on { background: var(--text); border-color: var(--text); color: var(--surface, #faf9f6); }
+:root[data-theme="editorial"] .ed-chips button.on { color: #faf9f6; }
+.ed-chip-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.ed-chips + .of-orders-toolbar :is(#orders-status-filter, #orders-payment-filter, #invoices-status-filter) { display: none; }
+#orders-payment-filter { min-height: 42px; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border, #d8dee8); border-radius: 10px; background: var(--surface, #fff); color: inherit; font: inherit; }
 
 .ed-pay { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 2px 9px 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ed-pay i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -12869,6 +12872,21 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-pay-opt.on::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, var(--surface) 5px); }
 .of-pay-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ofv-btn.pay { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+
+/* ---------- Invoice sheet on phones: one scroll, sticky actions, swipe-to-close friendly ---------- */
+@media (max-width: 760px) {
+  #of-order-dialog:has(.ofv) .of-order-dialog-card { width: 100vw !important; max-width: 100vw !important; max-height: 94vh; max-height: 94dvh; border-radius: 22px 22px 0 0 !important; }
+  .ofv { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .ofv-hero { flex: none; padding: 16px 16px 14px; }
+  .ofv-scroll { overflow: visible; flex: none; padding: 14px 16px 12px; }
+  .ofv-foot { position: sticky; bottom: 0; z-index: 2; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 18px -12px rgba(0,0,0,.25); }
+  .ofv-foot .l { display: none; }
+  .ofv-foot .r { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .ofv-foot .r .ofv-btn { justify-content: center; min-height: 42px; padding: 9px 10px; white-space: nowrap; }
+  .ofv-foot .r .ofv-btn.primary, .ofv-foot .r .ofv-btn.pay { grid-column: 1 / -1; }
+  .ofv-foot .r .ofv-btn.pay + .ofv-btn.primary { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .ofv-foot .r .ofv-btn.primary:last-child:not(.pay) { display: none; } }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -14068,6 +14086,12 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
     <option value="completed">Completed</option>
     <option value="cancelled">Cancelled</option>
     <option value="review">Review</option>
+  </select>
+
+  <select id="orders-payment-filter" aria-label="Filter orders by payment">
+    <option value="all">All payments</option>
+    <option value="unpaid">Unpaid</option>
+    <option value="paid">Paid</option>
   </select>
 
   <span class="of-record-muted" id="orders-result-count"></span>
@@ -16615,7 +16639,8 @@ function renderOrderCards() {
       ? window.ofEmptyFor("orders", {
           total: ordersTotalCount,
           search: $("orders-search")?.value.trim() || "",
-          status: $("orders-status-filter")?.value || "all"
+          status: $("orders-status-filter")?.value || "all",
+          payment: ($("orders-payment-filter")?.value || "all") !== "all"
         })
       : make("div", "of-record-empty", "No orders found."));
   }
@@ -16830,6 +16855,7 @@ async function fetchOrdersPage(append = false) {
 
     const search = searchInput?.value.trim() || "";
     const status = statusFilter?.value || "all";
+    const payment = $("orders-payment-filter")?.value || "all";
 
     const limit = 25;
     const offset = append ? databaseOrdersForCards.length : 0;
@@ -16840,6 +16866,7 @@ async function fetchOrdersPage(append = false) {
       search,
       status
     });
+    if (payment !== "all") params.set("payment", payment);
 
     const response = await fetch(
       `/api/orders?${params.toString()}`,
@@ -16967,6 +16994,12 @@ async function renderOrders() {
     statusFilter.addEventListener("change", () => {
       fetchOrdersPage(false);
     });
+  }
+
+  const payFilter = $("orders-payment-filter");
+  if (payFilter && !payFilter.dataset.paginationBound) {
+    payFilter.dataset.paginationBound = "true";
+    payFilter.addEventListener("change", () => { fetchOrdersPage(false); });
   }
 
   await fetchOrdersPage(false);
@@ -28822,7 +28855,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       var r = origRC.apply(this, arguments);
       try { decorateRows(); } catch (e) {}
       try { loadPayMap(databaseOrdersForCards).then(function () { decorateRows(); }); } catch (e) {}
-      try { if (isEd()) syncChips(); } catch (e) {}
+      try { ensureChips(); } catch (e) {}
       return r;
     };
   }
@@ -28867,33 +28900,48 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   }
 
   /* status chips that drive the existing filter selects */
-  function chipRow(id, selectId, items) {
-    var sel = document.getElementById(selectId); if (!sel) return null;
+  var CHIP_SETS = [
+    ["ed-ord-chips", [["orders-status-filter", [["all", "All"], ["pending", "Processing"], ["completed", "Completed"], ["cancelled", "Cancelled"]]],
+                      ["orders-payment-filter", [["unpaid", "Unpaid"], ["paid", "Paid"]]]]],
+    ["ed-inv-chips", [["invoices-status-filter", [["all", "All"], ["issued", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["voided", "Voided"]]]]]
+  ];
+  function chipRow(id, groups) {
+    var first = document.getElementById(groups[0][0]); if (!first) return null;
     var row = document.getElementById(id);
     if (!row) {
       row = el("div", "ed-chips"); row.id = id;
-      items.forEach(function (it) {
-        var b = el("button", "", it[1]); b.type = "button"; b.dataset.v = it[0];
-        b.addEventListener("click", function () { sel.value = it[0]; sel.dispatchEvent(new Event("change", { bubbles: true })); syncChips(); });
-        row.append(b);
+      groups.forEach(function (g, gi) {
+        var sel = document.getElementById(g[0]); if (!sel) return;
+        if (gi) row.append(el("span", "ed-chip-sep"));
+        g[1].forEach(function (it) {
+          var b = el("button", "", it[1]); b.type = "button"; b.dataset.v = it[0]; b.dataset.sel = g[0];
+          b.addEventListener("click", function () {
+            /* clicking the active payment chip again clears it */
+            var v = (g[0] === "orders-payment-filter" && sel.value === it[0]) ? "all" : it[0];
+            sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); syncChips();
+          });
+          row.append(b);
+        });
       });
-      var bar = sel.closest(".of-orders-toolbar, .of-invoices-toolbar, .of-record-toolbar") || sel.parentNode;
+      var bar = first.closest(".of-orders-toolbar, .of-invoices-toolbar, .of-record-toolbar") || first.parentNode;
       bar.parentNode.insertBefore(row, bar);
     }
     return row;
   }
+  function ensureChips() { CHIP_SETS.forEach(function (c) { try { chipRow(c[0], c[1]); } catch (e) {} }); syncChips(); }
   function syncChips() {
-    [["ed-ord-chips", "orders-status-filter"], ["ed-inv-chips", "invoices-status-filter"]].forEach(function (x) {
-      var row = document.getElementById(x[0]), sel = document.getElementById(x[1]); if (!row || !sel) return;
-      row.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === sel.value); });
+    document.querySelectorAll(".ed-chips button").forEach(function (b) {
+      var sel = document.getElementById(b.dataset.sel); if (sel) b.classList.toggle("on", b.dataset.v === sel.value);
     });
   }
+  window.ofSyncChips = syncChips;
+  try { ensureChips(); } catch (e) {}
+  document.addEventListener("DOMContentLoaded", function () { try { ensureChips(); } catch (e) {} });
   function mergeInvoices() {
     var ord = document.getElementById("view-orders"), inv = document.getElementById("view-invoices"); if (!ord || !inv) return;
     if (inv.parentNode !== ord) { invHome = { parent: inv.parentNode, next: inv.nextSibling }; ord.appendChild(inv); }
     inv.classList.add("ed-merged");
-    chipRow("ed-ord-chips", "orders-status-filter", [["all", "All"], ["pending", "Processing"], ["completed", "Completed"], ["cancelled", "Cancelled"]]);
-    chipRow("ed-inv-chips", "invoices-status-filter", [["all", "All"], ["issued", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["voided", "Voided"]]);
+    ensureChips();
     if (!document.getElementById("ed-orders-tabs")) {
       var t = el("div", "ed-tabs"); t.id = "ed-orders-tabs"; t.setAttribute("role", "tablist");
       [["orders", "Orders"], ["invoices", "Invoices"]].forEach(function (x) {
@@ -28925,11 +28973,11 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     ordTab = "orders";
   }
 
-  /* in this theme an "Issued" invoice reads as "Unpaid", the way owners think about it */
+  /* an "Issued" invoice reads as "Unpaid", the way owners think about it */
   var origISL = window.invoiceStatusLabel;
   if (typeof origISL === "function") {
     window.invoiceStatusLabel = function (status) {
-      if (isEd() && String(status || "issued").toLowerCase() === "issued") return "Unpaid";
+      if (String(status || "issued").toLowerCase() === "issued") return "Unpaid";
       return origISL.apply(this, arguments);
     };
   }
@@ -28937,7 +28985,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var origShow = window.showView;
   if (typeof origShow === "function") {
     window.showView = function (name) {
-      if (!isEd()) return origShow.apply(this, arguments);
+      if (!isEd()) { var r0 = origShow.apply(this, arguments); try { ensureChips(); } catch (e) {} return r0; }
       var toAppr = name === "approvals", toInv = name === "invoices";
       if (toAppr) apprTab = "approvals";
       if (toInv) ordTab = "invoices"; else if (name === "orders" && arguments[1] !== "keep") ordTab = "orders";
