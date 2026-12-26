@@ -3661,10 +3661,34 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
       });
     }
 
+    // The order is done, so its open invoice is marked completed as well.
+    // Paid, voided and already-completed invoices are left exactly as they are.
+    let invoicesCompleted = 0;
+    let invoiceSyncFailed = false;
+    try {
+      const { data: doneInvoices, error: invoiceError } = await supabase
+        .from("invoices")
+        .update({ status: "completed" })
+        .eq("order_id", req.params.id)
+        .eq("workspace_id", workspace.id)
+        .in("status", ["draft", "issued", "overdue"])
+        .select("id");
+      if (invoiceError) {
+        invoiceSyncFailed = true;
+        console.error("Could not mark the invoice completed:", invoiceError.message);
+      } else {
+        invoicesCompleted = (doneInvoices || []).length;
+      }
+    } catch (invoiceException) {
+      invoiceSyncFailed = true;
+      console.error("Could not mark the invoice completed:", invoiceException.message);
+    }
+
     const completeUpdate = await queueOrderUpdate(workspace.id, req.params.id, "completed");
     return res.json({
       success: true,
       order: updated,
+      invoice: { completed_count: invoicesCompleted, sync_failed: invoiceSyncFailed },
       customer_update: { mode: completeUpdate.mode, skipped: completeUpdate.skipped || null }
     });
 
@@ -7431,6 +7455,61 @@ app.get("/api/inbox/channel-stats", authenticateUser, async (req, res) => {
   }
 });
 
+// Reply speed and how much the AI answered on its own, for the dashboard.
+// Looks at the latest messages only, so it stays fast on large workspaces.
+app.get("/api/inbox/reply-stats", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return;
+  try {
+    const days = Math.min(Math.max(Number.parseInt(req.query.days, 10) || 30, 1), 90);
+    const now = Date.now();
+    const curStart = now - days * 86400000, prevStart = now - 2 * days * 86400000;
+    const { data, error } = await supabase
+      .from("inbox_messages")
+      .select("conversation_id, direction, created_at, delivery_status, is_ai_draft, provider_payload")
+      .eq("workspace_id", workspace.id)
+      .gte("created_at", new Date(prevStart).toISOString())
+      .order("created_at", { ascending: true })
+      .limit(6000);
+    if (error) throw error;
+    const rows = (data || []).filter(m => !(m.is_ai_draft && m.delivery_status === "draft") && m.delivery_status !== "draft");
+    const empty = () => ({ replies: 0, auto: 0, gaps: [] });
+    const cur = empty(), prev = empty();
+    const waiting = new Map();
+    for (const m of rows) {
+      const t = new Date(m.created_at).getTime();
+      if (!Number.isFinite(t)) continue;
+      const bucket = t >= curStart ? cur : prev;
+      if (m.direction === "inbound") {
+        if (!waiting.has(m.conversation_id)) waiting.set(m.conversation_id, t);
+      } else if (m.direction === "outbound") {
+        bucket.replies++;
+        if (m.provider_payload && m.provider_payload.auto_replied === true) bucket.auto++;
+        const since = waiting.get(m.conversation_id);
+        if (since != null) {
+          const gap = t - since;
+          if (gap >= 0 && gap <= 7 * 86400000) bucket.gaps.push(gap);
+          waiting.delete(m.conversation_id);
+        }
+      }
+    }
+    const finish = b => {
+      const g = b.gaps.slice().sort((x, y) => x - y);
+      const median = g.length ? g[Math.floor(g.length / 2)] : null;
+      return {
+        replies: b.replies, auto_replies: b.auto,
+        auto_pct: b.replies ? Math.round(b.auto / b.replies * 1000) / 10 : null,
+        median_reply_minutes: median == null ? null : Math.round(median / 60000 * 10) / 10,
+        answered_conversations: g.length
+      };
+    };
+    return res.json({ success: true, days, current: finish(cur), previous: finish(prev), truncated: (data || []).length >= 6000 });
+  } catch (error) {
+    console.error("Reply stats failed:", error && error.message);
+    return res.status(500).json({ success: false, error: "Could not load reply statistics." });
+  }
+});
+
 // GET inbox conversations for the signed-in user's workspace.
 app.get("/api/inbox/conversations", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res);
@@ -10387,6 +10466,7 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
     const allowedStatuses = [
       "draft",
       "issued",
+      "completed",
       "paid",
       "overdue",
       "voided"
