@@ -3524,6 +3524,22 @@ async function queueOrderUpdate(workspaceId, orderId, event) {
   }
 }
 
+// Marks the open invoices of an order as paid. Never touches voided or already paid ones.
+async function setInvoicesPaidForOrder(workspaceId, orderId) {
+  const run = async fields => supabase
+    .from("invoices")
+    .update(fields)
+    .eq("order_id", orderId)
+    .eq("workspace_id", workspaceId)
+    .or("status.is.null,status.not.in.(paid,voided,cancelled)")
+    .select("id");
+
+  let result = await run({ status: "paid", paid_at: new Date().toISOString() });
+  if (result.error && result.error.code === "42703") result = await run({ status: "paid" });
+  if (result.error) throw new Error(result.error.message);
+  return (result.data || []).length;
+}
+
 app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
   if (!supabase) {
     return res.status(503).json({
@@ -3661,47 +3677,37 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
       });
     }
 
-    // The order is done, so its open invoice is marked completed as well.
-    // Paid, voided and already-completed invoices are left exactly as they are.
-    let invoicesCompleted = 0;
+    // Completing an order never changes its invoice by itself. The owner says
+    // whether the money has arrived: "paid" closes the invoice as paid, anything
+    // else leaves it as it is (still owed) so it can be marked paid later.
+    const markPaid = String((req.body || {}).payment || "").toLowerCase() === "paid";
+    let invoicesPaid = 0;
     let invoiceSyncFailed = false;
     let invoicesLinked = 0;
-    let invoiceStatusesLeft = [];
-    try {
-      const { data: doneInvoices, error: invoiceError } = await supabase
-        .from("invoices")
-        .update({ status: "completed" })
-        .eq("order_id", req.params.id)
-        .eq("workspace_id", workspace.id)
-        .or("status.is.null,status.not.in.(paid,voided,completed,cancelled)")
-        .select("id");
-      if (invoiceError) {
+
+    if (markPaid) {
+      try {
+        invoicesPaid = await setInvoicesPaidForOrder(workspace.id, req.params.id);
+        if (invoicesPaid === 0) {
+          const { data: linked } = await supabase
+            .from("invoices")
+            .select("id")
+            .eq("order_id", req.params.id)
+            .eq("workspace_id", workspace.id);
+          invoicesLinked = (linked || []).length;
+          if (!invoicesLinked) console.warn("Order " + req.params.id + " completed as paid but no invoice is linked to it (invoices.order_id).");
+        }
+      } catch (invoiceException) {
         invoiceSyncFailed = true;
-        console.error("Could not mark the invoice completed:", invoiceError.message);
-      } else {
-        invoicesCompleted = (doneInvoices || []).length;
+        console.error("Could not mark the invoice paid:", invoiceException.message);
       }
-      if (!invoiceError && invoicesCompleted === 0) {
-        // Say why nothing changed, so a missing link is not mistaken for success.
-        const { data: linked } = await supabase
-          .from("invoices")
-          .select("id, status")
-          .eq("order_id", req.params.id)
-          .eq("workspace_id", workspace.id);
-        invoicesLinked = (linked || []).length;
-        invoiceStatusesLeft = (linked || []).map(row => row.status || "none");
-        if (!invoicesLinked) console.warn("Order " + req.params.id + " completed but no invoice is linked to it (invoices.order_id).");
-      }
-    } catch (invoiceException) {
-      invoiceSyncFailed = true;
-      console.error("Could not mark the invoice completed:", invoiceException.message);
     }
 
     const completeUpdate = await queueOrderUpdate(workspace.id, req.params.id, "completed");
     return res.json({
       success: true,
       order: updated,
-      invoice: { completed_count: invoicesCompleted, sync_failed: invoiceSyncFailed, linked_count: invoicesLinked, statuses_left: invoiceStatusesLeft },
+      invoice: { requested_paid: markPaid, paid_count: invoicesPaid, sync_failed: invoiceSyncFailed, linked_count: invoicesLinked },
       customer_update: { mode: completeUpdate.mode, skipped: completeUpdate.skipped || null }
     });
 
@@ -4819,7 +4825,7 @@ async function buildAssistantPlatformContext(workspaceId) {
     "Replies: the AI drafts replies from the workspace's Business Knowledge. If automatic FAQ replies are on, a reply is sent by itself only when the question is a plain FAQ answered by the Business Knowledge and the AI's confidence is at or above the configured minimum. Otherwise it stays as a draft for a person.",
     "Safety: refunds, damage, complaints, compensation, cancellations and any promise the AI is not sure about are never handled automatically. They go to the Approval Queue for a person to decide. The AI never approves them itself.",
     "Orders: when automatic order capture is on, the AI collects the details it needs from the chat (items, name, phone, address), summarises the order and creates it only after the customer confirms. If anything is missing, unclear, ungrounded (for example a price or delivery fee that is not in the Business Knowledge) or a product is unknown, it hands the chat to a person and opens an approval case with the reason.",
-    "Order lifecycle: a new order shows as Processing until the owner marks it Completed (or Cancelled). Completing is always a manual action by the owner. Completing an order also marks its invoice Completed (paid, voided and already-completed invoices are left alone). The customer is told about completion or cancellation depending on the order update mode.",
+    "Order lifecycle: a new order shows as Processing until the owner marks it Completed (or Cancelled). Completing is always a manual action by the owner. When completing, the owner chooses whether payment has been received: if yes the invoice is marked Paid, if not it stays Issued until the owner marks it Paid from the invoice. Invoices can be set back to unpaid after a mistake. Cancelling an order voids its invoice. The customer is told about completion or cancellation depending on the order update mode.",
     "Customers: matched by name, phone and address together. If any differ, a new customer record is created.",
     "Languages: the AI replies in the customer's language, guided by the Business Knowledge. No language is hard-coded in the platform.",
     "AI key: the built-in AI works with no API key. Using your own key is optional.",
@@ -10562,6 +10568,56 @@ app.post("/api/integrations/n8n/delivery-status", async (req, res) => {
 
 
 
+
+// Owner marks an invoice paid, or puts it back to unpaid (issued) after a mistake.
+app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
+  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
+
+  try {
+    const { workspace, error: workspaceError } = await getUserWorkspace(req.user.id);
+    if (workspaceError || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
+
+    const paid = (req.body || {}).paid === true;
+
+    const { data: invoice, error: readError } = await supabase
+      .from("invoices")
+      .select("id, status")
+      .eq("id", req.params.id)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+
+    if (readError) return res.status(503).json({ error: "Could not load the invoice." });
+    if (!invoice) return res.status(404).json({ error: "Invoice not found." });
+
+    const current = String(invoice.status || "").toLowerCase();
+    if (current === "voided" || current === "cancelled") {
+      return res.status(409).json({ error: "A voided invoice cannot be changed." });
+    }
+    if (paid ? current === "paid" : current !== "paid") {
+      return res.json({ success: true, status: current, unchanged: true });
+    }
+
+    const run = async fields => supabase
+      .from("invoices")
+      .update(fields)
+      .eq("id", invoice.id)
+      .eq("workspace_id", workspace.id)
+      .select("id, status")
+      .maybeSingle();
+
+    let result = await run(paid ? { status: "paid", paid_at: new Date().toISOString() } : { status: "issued", paid_at: null });
+    if (result.error && result.error.code === "42703") result = await run({ status: paid ? "paid" : "issued" });
+    if (result.error || !result.data) {
+      console.error("Invoice payment update failed:", result.error && result.error.message);
+      return res.status(503).json({ error: "Could not update the invoice." });
+    }
+
+    return res.json({ success: true, status: result.data.status });
+  } catch (error) {
+    console.error("Invoice payment endpoint failed:", error.message);
+    return res.status(500).json({ error: "Could not update the invoice." });
+  }
+});
 
 // Public plan list for the marketing page, so the prices and limits it shows
 // are the real ones from the subscription_plans table.
