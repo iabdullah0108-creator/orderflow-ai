@@ -12818,6 +12818,18 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   .of-customer-dialog[data-pop="approve"] .of-dialog-actions button { width: 100%; min-height: 46px; }
 }
 @keyframes ofSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Complete-order: payment choice */
+.of-pay-choice { display: grid; gap: 8px; margin-top: 14px; }
+.of-pay-choice > small { font-size: 11.5px; font-weight: 650; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.of-pay-opt { display: grid; gap: 2px; text-align: left; padding: 11px 14px 11px 40px; position: relative; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+.of-pay-opt b { font-size: 14px; font-weight: 650; } .of-pay-opt span { font-size: 12.5px; color: var(--muted); }
+.of-pay-opt::before { content: ""; position: absolute; left: 14px; top: 15px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); box-sizing: border-box; transition: border-color .15s, background .15s; }
+.of-pay-opt:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.of-pay-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.of-pay-opt.on::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, var(--surface) 5px); }
+.of-pay-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ofv-btn.pay { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -13365,7 +13377,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
           <h3>AI replies and reads the order</h3><p>FAQs are answered for you. Orders are extracted and drafted, or sent automatically, based on the settings you choose. Refunds, damage and complaints always go to your Approval Queue.</p></article>
         <article class="lp-jstep lp-reveal" style="--d:.16s"><span class="lp-jn">3</span>
           <div class="lp-jvis"><div class="lp-life"><span class="st proc">Processing</span><i></i><span class="st done">Completed</span></div><div class="inv2"><span>INV-1042</span><b>Completed</b></div></div>
-          <h3>Processing, then Completed</h3><p>A confirmed order moves into Processing and stays there until you mark it Completed once it is paid. Its invoice is completed with it.</p></article>
+          <h3>Processing, then Completed</h3><p>A confirmed order moves into Processing and stays there until you mark it Completed. You choose whether it was paid: the invoice closes as Paid, or stays Issued until you mark it Paid.</p></article>
       </div>
     </section>
 
@@ -14218,7 +14230,6 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
       <option value="all">All statuses</option>
       <option value="draft">Draft</option>
       <option value="issued">Issued</option>
-      <option value="completed">Completed</option>
       <option value="paid">Paid</option>
       <option value="overdue">Overdue</option>
       <option value="voided">Voided</option>
@@ -16409,6 +16420,29 @@ async function changeOrderStatus(order, newStatus) {
     )
   );
 
+  let paymentChoice = "unpaid";
+  if (isCompleting) {
+    const group = make("div", "of-pay-choice");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", "Payment");
+    group.append(make("small", "", "Has the customer paid?"));
+    const opts = [
+      ["paid", "Payment received", "The invoice is marked Paid."],
+      ["unpaid", "Not paid yet", "The invoice stays Issued. Mark it Paid later."]
+    ].map(([val, title, hint]) => {
+      const b = make("button", "of-pay-opt" + (val === paymentChoice ? " on" : ""));
+      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", val === paymentChoice ? "true" : "false");
+      b.append(make("b", "", title), make("span", "", hint));
+      b.addEventListener("click", () => {
+        paymentChoice = val;
+        opts.forEach(o => { const on = o === b; o.classList.toggle("on", on); o.setAttribute("aria-checked", on ? "true" : "false"); });
+      });
+      return b;
+    });
+    group.append(...opts);
+    content.append(group);
+  }
+
   const footerButtons = [];
 
   const keepButton = make("button", "btn btn-secondary", "Keep order");
@@ -16444,7 +16478,7 @@ async function changeOrderStatus(order, newStatus) {
             "Content-Type": "application/json",
             Authorization: `Bearer ${sessionData.session.access_token}`
           },
-          body: JSON.stringify({ status: newStatus })
+          body: JSON.stringify(isCompleting ? { status: newStatus, payment: paymentChoice } : { status: newStatus })
         }
       );
 
@@ -16460,8 +16494,10 @@ async function changeOrderStatus(order, newStatus) {
       await Promise.all([renderOrders(), renderInvoices()]);
       try {
         const cu = result.customer_update && result.customer_update.mode;
-        if (result.invoice && result.invoice.sync_failed) notify("The order was completed, but its invoice could not be updated. Please check the Invoices page.");
-        else if (result.invoice && !result.invoice.completed_count && result.invoice.linked_count === 0) notify("The order was completed, but no invoice is linked to this order.");
+        const inv = result.invoice || {};
+        if (inv.sync_failed) notify("The order was completed, but its invoice could not be marked paid. Open the invoice and mark it paid there.");
+        else if (inv.requested_paid && !inv.paid_count && inv.linked_count === 0) notify("The order was completed, but no invoice is linked to this order.");
+        else if (inv.requested_paid && inv.paid_count) notify("Order completed and its invoice marked paid.");
         try { if (typeof fetchInvoicesPage === "function") fetchInvoicesPage(false); } catch (_) {}
         if (result.customer_update && result.customer_update.skipped === "no_chat") notify("Order updated. This order has no customer chat linked to it, so no update could be sent. Please contact the customer yourself.");
         else if (cu === "ask") notify("Order updated. A message for the customer was drafted in Smart Inbox for you to approve.");
@@ -17171,6 +17207,35 @@ function showInvoiceDetails(invoice) {
   done.type = "button";
   done.addEventListener("click", closeOrderDialog);
 
+  const payBtn = (status === "voided" || status === "cancelled" || !invoice.id) ? null : el("button", "ofv-btn " + (status === "paid" ? "" : "pay"));
+  if (payBtn) {
+    const wasPaid = status === "paid";
+    payBtn.type = "button";
+    payBtn.textContent = wasPaid ? "Mark as unpaid" : "Mark as paid";
+    payBtn.addEventListener("click", async () => {
+      payBtn.disabled = true; payBtn.textContent = "Saving\u2026";
+      try {
+        const { data: sd } = await supabaseClient.auth.getSession();
+        if (!sd || !sd.session) throw new Error("Please sign in again to continue.");
+        const r = await fetch("/api/invoices/" + encodeURIComponent(invoice.id) + "/payment", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + sd.session.access_token },
+          body: JSON.stringify({ paid: !wasPaid })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "Could not update the invoice.");
+        closeOrderDialog();
+        notify(wasPaid ? "Invoice marked as unpaid." : "Invoice marked as paid.");
+        try { fetchInvoicesPage(false); } catch (_) {}
+        try { if (window.ofRefreshInsights) window.ofRefreshInsights(false); } catch (_) {}
+      } catch (e) {
+        payBtn.disabled = false; payBtn.textContent = wasPaid ? "Mark as unpaid" : "Mark as paid";
+        notify(e.message || "Could not update the invoice.");
+      }
+    });
+  }
+
+  if (payBtn) actions.append(payBtn);
   actions.append(copy, print, done);
   foot.append(actions);
 
@@ -28533,7 +28598,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     strip.append(
       pill(" Needs review", review, "warn", function () { if (typeof window.showView === "function") window.showView("approvals"); }),
       pill(" Unpaid invoices", unpaid, "warn", function () {
-        var best = "all"; if (inv) { var mx = 0; if (inv.overdue > 0) best = "overdue"; else ["issued", "completed"].forEach(function (k) { if (inv[k] > mx) { mx = inv[k]; best = k; } }); }
+        var best = "all"; if (inv) { var mx = 0; if (inv.overdue > 0) best = "overdue"; else ["issued"].forEach(function (k) { if (inv[k] > mx) { mx = inv[k]; best = k; } }); }
         goFiltered("invoices", "invoices-status-filter", best);
       }),
       pill(" Orders processing", processing, "good", function () { goFiltered("orders", "orders-status-filter", "pending"); })
