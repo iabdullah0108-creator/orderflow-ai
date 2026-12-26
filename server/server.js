@@ -3665,19 +3665,32 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
     // Paid, voided and already-completed invoices are left exactly as they are.
     let invoicesCompleted = 0;
     let invoiceSyncFailed = false;
+    let invoicesLinked = 0;
+    let invoiceStatusesLeft = [];
     try {
       const { data: doneInvoices, error: invoiceError } = await supabase
         .from("invoices")
         .update({ status: "completed" })
         .eq("order_id", req.params.id)
         .eq("workspace_id", workspace.id)
-        .in("status", ["draft", "issued", "overdue"])
+        .or("status.is.null,status.not.in.(paid,voided,completed,cancelled)")
         .select("id");
       if (invoiceError) {
         invoiceSyncFailed = true;
         console.error("Could not mark the invoice completed:", invoiceError.message);
       } else {
         invoicesCompleted = (doneInvoices || []).length;
+      }
+      if (!invoiceError && invoicesCompleted === 0) {
+        // Say why nothing changed, so a missing link is not mistaken for success.
+        const { data: linked } = await supabase
+          .from("invoices")
+          .select("id, status")
+          .eq("order_id", req.params.id)
+          .eq("workspace_id", workspace.id);
+        invoicesLinked = (linked || []).length;
+        invoiceStatusesLeft = (linked || []).map(row => row.status || "none");
+        if (!invoicesLinked) console.warn("Order " + req.params.id + " completed but no invoice is linked to it (invoices.order_id).");
       }
     } catch (invoiceException) {
       invoiceSyncFailed = true;
@@ -3688,7 +3701,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
     return res.json({
       success: true,
       order: updated,
-      invoice: { completed_count: invoicesCompleted, sync_failed: invoiceSyncFailed },
+      invoice: { completed_count: invoicesCompleted, sync_failed: invoiceSyncFailed, linked_count: invoicesLinked, statuses_left: invoiceStatusesLeft },
       customer_update: { mode: completeUpdate.mode, skipped: completeUpdate.skipped || null }
     });
 
