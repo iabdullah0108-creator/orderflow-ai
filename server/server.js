@@ -3530,20 +3530,42 @@ function isMissingColumnError(error) {
   return !!error && (error.code === "42703" || error.code === "PGRST204" || /paid_at|schema cache|column/i.test(text));
 }
 
-// Marks the open invoices of an order as paid. Never touches voided or already paid ones.
-async function setInvoicesPaidForOrder(workspaceId, orderId) {
-  const run = async fields => supabase
-    .from("invoices")
-    .update(fields)
-    .eq("order_id", orderId)
-    .eq("workspace_id", workspaceId)
-    .or("status.is.null,status.not.in.(paid,voided,cancelled)")
-    .select("id");
+// Changes invoice payment state. The invoices table is write-protected for the
+// API (only database functions may change it), so this uses the
+// set_invoice_payment function and only falls back to a direct update when that
+// function has not been installed yet.
+async function setInvoicePayment({ workspaceId, invoiceId = null, orderId = null, paid }) {
+  const viaFunction = await supabase.rpc("set_invoice_payment", {
+    p_workspace_id: workspaceId,
+    p_invoice_id: invoiceId,
+    p_order_id: orderId,
+    p_paid: paid
+  });
 
-  let result = await run({ status: "paid", paid_at: new Date().toISOString() });
-  if (result.error && isMissingColumnError(result.error)) result = await run({ status: "paid" });
+  if (!viaFunction.error) return Number(viaFunction.data) || 0;
+
+  const missing = viaFunction.error.code === "PGRST202" || viaFunction.error.code === "42883" ||
+    /could not find the function|does not exist/i.test(String(viaFunction.error.message || ""));
+  if (!missing) throw new Error(viaFunction.error.message);
+
+  const run = async fields => {
+    let q = supabase.from("invoices").update(fields).eq("workspace_id", workspaceId);
+    q = invoiceId ? q.eq("id", invoiceId) : q.eq("order_id", orderId);
+    q = paid ? q.or("status.is.null,status.not.in.(paid,voided,cancelled)") : q.eq("status", "paid");
+    return q.select("id");
+  };
+
+  const fields = paid ? { status: "paid", paid_at: new Date().toISOString() } : { status: "issued", paid_at: null };
+  let result = await run(fields);
+  if (result.error && isMissingColumnError(result.error)) result = await run({ status: fields.status });
   if (result.error) throw new Error(result.error.message);
   return (result.data || []).length;
+}
+
+// Postgres says 42703, PostgREST says PGRST204 when a column is missing from its schema cache.
+function isMissingColumnError(error) {
+  const text = String((error && (error.message || "")) || "");
+  return !!error && (error.code === "42703" || error.code === "PGRST204" || /paid_at|schema cache|column/i.test(text));
 }
 
 app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
@@ -3693,7 +3715,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
 
     if (markPaid) {
       try {
-        invoicesPaid = await setInvoicesPaidForOrder(workspace.id, req.params.id);
+        invoicesPaid = await setInvoicePayment({ workspaceId: workspace.id, orderId: req.params.id, paid: true });
         if (invoicesPaid === 0) {
           const { data: linked } = await supabase
             .from("invoices")
@@ -10603,23 +10625,20 @@ app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
       return res.json({ success: true, status: current, unchanged: true });
     }
 
-    const run = async fields => supabase
-      .from("invoices")
-      .update(fields)
-      .eq("id", invoice.id)
-      .eq("workspace_id", workspace.id)
-      .select("id, status")
-      .maybeSingle();
-
-    let result = await run(paid ? { status: "paid", paid_at: new Date().toISOString() } : { status: "issued", paid_at: null });
-    if (result.error && isMissingColumnError(result.error)) result = await run({ status: paid ? "paid" : "issued" });
-    if (result.error || !result.data) {
-      const reason = result.error ? String(result.error.message || result.error.code || "").slice(0, 200) : "No matching invoice row was updated.";
-      console.error("Invoice payment update failed:", reason, result.error && result.error.code);
+    let changed = 0;
+    try {
+      changed = await setInvoicePayment({ workspaceId: workspace.id, invoiceId: invoice.id, paid });
+    } catch (updateError) {
+      const reason = String(updateError.message || "").slice(0, 200);
+      console.error("Invoice payment update failed:", reason);
       return res.status(503).json({ error: "Could not update the invoice. The database said: " + reason });
     }
 
-    return res.json({ success: true, status: result.data.status });
+    if (!changed) {
+      return res.status(409).json({ error: "The invoice could not be changed (it may be voided or already in that state)." });
+    }
+
+    return res.json({ success: true, status: paid ? "paid" : "issued" });
   } catch (error) {
     console.error("Invoice payment endpoint failed:", error.message);
     return res.status(500).json({ error: "Could not update the invoice." });
