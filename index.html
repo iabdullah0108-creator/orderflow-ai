@@ -8724,13 +8724,16 @@ button.btn-approve {
 
   window.ofConfirm = function (o) {
     return new Promise(resolve => {
-      const d = el("dialog", "of-customer-dialog"); d.dataset.pop = o.danger ? "delete" : "info";
+      const d = el("dialog", "of-customer-dialog"); d.dataset.pop = o.pop || (o.danger ? "delete" : "info");
       const actions = el("div", "of-dialog-actions"), no = btn(o.cancelText || "Cancel"), yes = btn(o.confirmText || "Confirm", o.danger ? "of-dialog-danger" : "of-dialog-primary");
       let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
       no.onclick = () => { fin(false); d.close(); }; yes.onclick = () => { fin(true); d.close(); };
       d.addEventListener("close", () => fin(false));
-      actions.append(no, yes); d.append(el("h2", "", o.title || "Are you sure?"), el("p", "of-dialog-description", o.message || ""), actions);
+      actions.append(no, yes); d.append(el("h2", "", o.title || "Are you sure?"), el("p", "of-dialog-description", o.message || ""));
+      if (o.quote) { const q = el("blockquote", "of-dialog-quote", o.quote); d.append(q); }
+      d.append(actions);
       mount(d);
+      setTimeout(() => { try { yes.focus(); } catch (_) {} }, 30);
     });
   };
 
@@ -12773,6 +12776,48 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-kb-tpl[hidden] { display:none; }
 .of-kb-tpl span { flex:1 1 220px; }
 @media (max-width:560px) { .of-kb-banner .btn, .of-kb-tpl .btn { width:100%; justify-content:center; } }
+/* Smart Assistant: rendered markdown */
+.of-ai-message.assistant .of-ai-message-bubble.of-md { white-space: normal; }
+.of-md > :first-child { margin-top: 0; } .of-md > :last-child { margin-bottom: 0; }
+.of-md p { margin: 0 0 8px; }
+.of-md .of-md-h { font-weight: 700; font-size: 1.05em; margin: 10px 0 6px; }
+.of-md strong { font-weight: 700; }
+.of-md ul, .of-md ol { margin: 4px 0 8px; padding-left: 20px; }
+.of-md li { margin: 3px 0; padding-left: 2px; } .of-md li::marker { color: var(--ai-accent, currentColor); }
+.of-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.of-md a { color: var(--ai-accent, inherit); text-decoration: underline; text-underline-offset: 2px; }
+.of-md hr { border: 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin: 10px 0; }
+.of-md-table { overflow-x: auto; margin: 6px 0 10px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; }
+.of-md table { border-collapse: collapse; width: 100%; font-size: .95em; }
+.of-md th, .of-md td { padding: 6px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.of-md th { font-weight: 700; background: color-mix(in srgb, currentColor 6%, transparent); } .of-md tr:last-child td { border-bottom: 0; }
+
+/* Approval Queue: the High priority badge is a solid red chip in every theme, so it stays visible on the red-tinted case header */
+.aq-badges .pill.red { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(185,28,28,.25); }
+.aq-badges .pill.red::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .9; }
+:root[data-theme="mono"] .aq-badges .pill.red { background: #9a2e2e !important; border-color: #9a2e2e !important; }
+:root[data-theme="forest"] .aq-badges .pill.red { background: #b53a3a !important; border-color: #b53a3a !important; }
+:root[data-theme="mint"] .aq-badges .pill.red { background: #c0413d !important; border-color: #c0413d !important; }
+:root[data-theme="dark"] .aq-badges .pill.red { background: #e5484d !important; border-color: #e5484d !important; box-shadow: none; }
+:root[data-skin="aurora"] .aq-badges .pill.red { background: #e11d48 !important; border-color: #e11d48 !important; box-shadow: 0 4px 14px -6px rgba(225,29,72,.7); }
+
+/* Approve confirmation popup */
+.of-customer-dialog[data-pop="approve"] { --pg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.of-customer-dialog[data-pop="approve"] h2::before { background: linear-gradient(145deg, #dcfce7, #bbf7d0); border-color: #86efac; box-shadow: 0 6px 14px -8px rgba(22,163,74,.6); }
+.of-customer-dialog[data-pop="approve"] h2::after { background: #15803d; }
+:root[data-theme="dark"] .of-customer-dialog[data-pop="approve"] h2::before { background: linear-gradient(145deg, #14532d, #0f3d22); border-color: #1f7a45; }
+:root[data-theme="dark"] .of-customer-dialog[data-pop="approve"] h2::after { background: #6ee7a0; }
+:root[data-skin="aurora"] .of-customer-dialog[data-pop="approve"] h2::before { background: rgba(110,231,160,.14); border-color: rgba(110,231,160,.4); }
+:root[data-theme="editorial"] .of-customer-dialog[data-pop="approve"] h2::before { background: #ecfdf5; border-color: #bbf7d0; box-shadow: none; }
+.of-dialog-quote { margin: -8px 0 4px 52px; padding: 10px 12px; max-height: 120px; overflow: auto; border-left: 3px solid var(--accent); border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--accent) 7%, var(--surface2, var(--surface))); color: var(--text); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .of-customer-dialog[data-pop="approve"] { position: fixed !important; inset: auto 0 0 0 !important; margin: 0 !important; width: 100vw !important; max-width: 100vw !important; border-radius: 22px 22px 0 0 !important; padding-bottom: calc(26px + env(safe-area-inset-bottom)) !important; animation: ofSheetUp .26s cubic-bezier(.2,.8,.2,1); }
+  .of-dialog-quote { margin-left: 0; }
+  .of-customer-dialog[data-pop="approve"] .of-dialog-description { margin-left: 0; }
+  .of-customer-dialog[data-pop="approve"] .of-dialog-actions { flex-direction: column-reverse; gap: 8px; margin-bottom: calc(-26px - env(safe-area-inset-bottom)) !important; padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+  .of-customer-dialog[data-pop="approve"] .of-dialog-actions button { width: 100%; min-height: 46px; }
+}
+@keyframes ofSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -13802,7 +13847,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
           <div class="chat-panel">
             <div class="chat-header">
               <div class="chat-person"><div class="person-avatar" id="selected-avatar">SA</div><div><strong id="selected-name">Sarah Ahmed</strong><small id="selected-channel">WhatsApp</small></div></div>
-              <div class="chat-actions"><button class="of-approve" id="quick-approve-btn" type="button" title="Approve and send the draft reply right now" aria-label="Approve and send reply"><span class="ico ico-check" aria-hidden="true"></span><span class="of-approve-label">Approve</span></button><button class="of-resolve" id="resolve-btn" type="button" title="Resolve this conversation" aria-label="Resolve conversation"><span class="ico ico-checks" aria-hidden="true"></span><span class="of-resolve-label">Resolve</span></button></div>
+              <div class="chat-actions"><button class="of-approve" id="quick-approve-btn" type="button" title="Approve this conversation (sends the draft if you wrote one)" aria-label="Approve and send reply"><span class="ico ico-check" aria-hidden="true"></span><span class="of-approve-label">Approve</span></button><button class="of-resolve" id="resolve-btn" type="button" title="Resolve this conversation" aria-label="Resolve conversation"><span class="ico ico-checks" aria-hidden="true"></span><span class="of-resolve-label">Resolve</span></button></div>
             </div>
             <div class="messages" id="messages"><div class="empty-state">Choose a conversation to view messages.</div></div>
             <div class="composer">
@@ -15653,10 +15698,10 @@ channelLabel.classList.remove(
   $("linked-order-amount").textContent = c.amount;
 
  $("approve-send-btn").textContent = reviewRequired
-  ? "Draft only · Review required"
+  ? "Approve case"
   : "Approve draft";
 
-$("approve-send-btn").disabled = reviewRequired || c.resolved;
+$("approve-send-btn").disabled = c.resolved;
 
 $("escalate-btn").textContent = c.approvalId
   ? "View in Approval Queue"
@@ -18956,13 +19001,18 @@ $("approve-send-btn").addEventListener("click", async (ev) => {
 
   if (!c || c.resolved) return;
 
+  if (!window.__ofQaSend && typeof window.ofQuickApprove === "function") {
+    window.ofQuickApprove();
+    return;
+  }
+
   if (c.review) {
-    notify("This case requires human review. Draft approval is disabled.");
+    notify("This case requires human review. Approve it first.");
     return;
   }
 
   if (!text) {
-    notify("Generate or write a draft first.");
+    notify("Write a reply to send, or approve without one.");
     return;
   }
 
@@ -23326,6 +23376,11 @@ try {
       const input = $("reply-draft");
       const body = input?.value.trim();
 
+      if (!window.__ofQaSend && typeof window.ofQuickApprove === "function") {
+        window.ofQuickApprove();
+        return;
+      }
+
       if (!body) {
         notifyUser("Write a reply before sending.");
         return;
@@ -24600,7 +24655,7 @@ function getFunnyErrorMessage() {
 
     const bubble = document.createElement("div");
     bubble.className = "of-ai-message-bubble";
-    bubble.textContent = text;
+    if (sender === "assistant" && text && window.ofMd) { try { window.ofMd(bubble, text); } catch (_) { bubble.textContent = text; } } else bubble.textContent = text;
 
     const time = document.createElement("div");
     time.className = "of-ai-message-time";
@@ -26184,7 +26239,7 @@ window.ofChooseWhatsAppMode = function () {
     setLabel(btn, busy ? (resolved ? "Resolving…" : "Reopening…") : label);
     btn.title = resolved ? "Resolved. Click to reopen this conversation." : (c && c.review ? "Resolve now and close its approval case" : "Mark this conversation as resolved");
     btn.setAttribute("aria-label", resolved ? "Reopen conversation" : "Resolve conversation");
-    var q = document.getElementById("quick-approve-btn"); if (q) { q.disabled = !c || resolved || qBusy; q.title = resolved ? "Reopen the conversation to reply" : "Approve and send the draft reply right now"; }
+    var q = document.getElementById("quick-approve-btn"); if (q) { q.disabled = !c || resolved || qBusy; q.title = resolved ? "Reopen the conversation to reply" : "Approve this conversation (sends the draft if you wrote one)"; }
   };
 
   async function token() {
@@ -26247,16 +26302,28 @@ window.ofChooseWhatsAppMode = function () {
     if (c.resolved) { notify("Reopen this conversation before replying."); return; }
     var input = document.getElementById("reply-draft");
     var text = (input && input.value || "").trim();
-    if (!text) { notify("Generate or write a draft first."); if (input) input.focus(); return; }
-    if (typeof c.id !== "string" || !["gmail", "instagram", "whatsapp"].includes(c.channel)) { notify("Quick approve is available for live Gmail, WhatsApp and Instagram conversations."); return; }
+    var live = typeof c.id === "string";
+    if (!live) { notify("Approve is available for live conversations."); return; }
     var sendBtn = document.getElementById("approve-send-btn");
     var needsReview = !!(c.review || c.approvalId || (sendBtn && sendBtn.disabled));
-    var preview = text.replace(/\s+/g, " "); if (preview.length > 140) preview = preview.slice(0, 140) + "\u2026";
-    var ok = await window.ofConfirm({
-      title: "Approve and send this reply?",
-      message: "\u201c" + preview + "\u201d will be sent to " + c.name + " now." + (needsReview ? " This approves the case on the spot, so it won\u2019t go to the Approval Queue." : ""),
-      confirmText: "Approve & send"
-    });
+    if (text && !["gmail", "instagram", "whatsapp"].includes(c.channel)) { notify("Native sending is not available for this channel yet."); return; }
+    var ok;
+    if (text) {
+      ok = await window.ofConfirm({
+        pop: "approve",
+        title: "Approve and send this reply?",
+        message: "This reply will be sent to " + c.name + " now." + (needsReview ? " It also approves the case on the spot, so it won\u2019t go to the Approval Queue." : ""),
+        quote: text.length > 220 ? text.slice(0, 220).trim() + "\u2026" : text,
+        confirmText: "Approve & send"
+      });
+    } else {
+      ok = await window.ofConfirm({
+        pop: "approve",
+        title: "Approve without a reply?",
+        message: (needsReview ? "This approves the case for " + c.name + " and closes its review." : "This marks the conversation with " + c.name + " as reviewed.") + " No message will be sent, and the conversation stays open.",
+        confirmText: "Approve"
+      });
+    }
     if (!ok) return;
     var btn = document.getElementById("quick-approve-btn");
     qBusy = true; if (btn) { btn.classList.add("is-busy"); btn.disabled = true; }
@@ -26280,8 +26347,15 @@ window.ofChooseWhatsAppMode = function () {
       return;
     }
     qBusy = false; if (btn) { btn.classList.remove("is-busy"); btn.disabled = false; }
-    var sb = document.getElementById("approve-send-btn");
-    if (sb && !sb.disabled) sb.click(); else notify("Approved, but the reply could not be sent. Try Approve draft.");
+    if (!text) {
+      if (!needsReview) { try { var t2 = await token(); if (t2) await fetch("/api/inbox/conversations/" + encodeURIComponent(c.id) + "/status", { method: "POST", headers: { Authorization: "Bearer " + t2, "Content-Type": "application/json" }, body: JSON.stringify({ status: "reviewed" }) }); c.unread = false; c.unread_count = 0; renderSelected(); renderInbox(); } catch (_) {} }
+      notify("Approved. No reply was sent.");
+    } else {
+      var sb = document.getElementById("approve-send-btn");
+      window.__ofQaSend = true;
+      if (sb && !sb.disabled) sb.click(); else notify("Approved, but the reply could not be sent. Try Approve draft.");
+      setTimeout(function () { window.__ofQaSend = false; }, 0);
+    }
     setTimeout(function () { try { updateCounts(); } catch (_) {} }, 1500);
   };
 })();
@@ -28605,6 +28679,60 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   if (wasEd) { ensureFont(); mergeQueue(); }
 
   var rt; window.addEventListener("resize", function () { if (!isEd()) return; clearTimeout(rt); rt = setTimeout(function () { var K = kit(); if (K && K.S.ready) render(); }, 160); });
+})();
+
+/* Safe, tiny markdown renderer for Smart Assistant replies (builds DOM nodes, never HTML strings). */
+(function () {
+  "use strict";
+  function node(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var INLINE = /(\*\*[^*\n]+?\*\*|__[^_\n]+?__|`[^`\n]+?`|\*[^*\s][^*\n]*?\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/;
+  function inline(parent, s) {
+    var parts = String(s).split(INLINE);
+    parts.forEach(function (p) {
+      if (!p) return;
+      var m;
+      if ((m = /^\*\*([^*\n]+?)\*\*$/.exec(p)) || (m = /^__([^_\n]+?)__$/.exec(p))) { var b = node("strong"); inline(b, m[1]); parent.append(b); }
+      else if ((m = /^`([^`\n]+?)`$/.exec(p))) parent.append(node("code", "", m[1]));
+      else if ((m = /^\*([^*\s][^*\n]*?)\*$/.exec(p))) { var i = node("em"); inline(i, m[1]); parent.append(i); }
+      else if ((m = /^\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(p))) { var a = node("a", "", m[1]); a.href = m[2]; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); }
+      else parent.append(document.createTextNode(p));
+    });
+  }
+  function cells(line) { return line.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); }); }
+  function render(container, text) {
+    container.replaceChildren();
+    container.classList.add("of-md");
+    var lines = String(text).replace(/\r/g, "").split("\n"), i = 0, para = null, list = null;
+    function flush() { para = null; list = null; }
+    while (i < lines.length) {
+      var ln = lines[i], m;
+      if (!ln.trim()) { flush(); i++; continue; }
+      if ((m = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(ln))) { flush(); var h = node("p", "of-md-h"); inline(h, m[2].replace(/\s*#+\s*$/, "")); container.append(h); i++; continue; }
+      if (/^\s*([-*_])\1{2,}\s*$/.test(ln)) { flush(); container.append(node("hr")); i++; continue; }
+      if (ln.indexOf("|") >= 0 && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+        flush();
+        var wrap = node("div", "of-md-table"), t = node("table"), head = node("thead"), hr = node("tr");
+        cells(ln).forEach(function (c) { var th = node("th"); inline(th, c); hr.append(th); }); head.append(hr); t.append(head);
+        var body = node("tbody"); i += 2;
+        while (i < lines.length && lines[i].indexOf("|") >= 0 && lines[i].trim()) {
+          var tr = node("tr"); cells(lines[i]).forEach(function (c) { var td = node("td"); inline(td, c); tr.append(td); }); body.append(tr); i++;
+        }
+        t.append(body); wrap.append(t); container.append(wrap); continue;
+      }
+      if ((m = /^\s*([-*\u2022])\s+(.*)$/.exec(ln))) {
+        if (!list || list.tagName !== "UL") { flush(); list = node("ul"); container.append(list); }
+        var li = node("li"); inline(li, m[2]); list.append(li); i++; continue;
+      }
+      if ((m = /^\s*(\d+)[.)]\s+(.*)$/.exec(ln))) {
+        if (!list || list.tagName !== "OL") { flush(); list = node("ol"); if (+m[1] > 1) list.start = +m[1]; container.append(list); }
+        var li2 = node("li"); inline(li2, m[2]); list.append(li2); i++; continue;
+      }
+      list = null;
+      if (!para) { para = node("p"); container.append(para); } else para.append(node("br"));
+      inline(para, ln.trim()); i++;
+    }
+  }
+  window.ofMd = render;
 })();
 </script>
 <script id="orderflow-landing-js">
