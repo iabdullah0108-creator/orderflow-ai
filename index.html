@@ -11838,8 +11838,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="dark"] .of-order-action.pay:hover, :root[data-skin="aurora"] .of-order-action.pay:hover { background: rgba(74,222,128,.14) !important; border-color: rgba(74,222,128,.4) !important; }
 :root[data-theme="dark"] .of-order-action.pay, :root[data-skin="aurora"] .of-order-action.pay { color: #4ade80 !important; }
 
-.ed-invoice { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface2, #f6f6f4); }
-.ed-invoice h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ed-invoice { margin: 0; }
 .ed-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ed-inv-top > div { display: grid; gap: 2px; } .ed-inv-top b { font-variant-numeric: tabular-nums; }
 .ed-inv-muted { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -12887,6 +12886,52 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   .ofv-foot .r .ofv-btn.pay + .ofv-btn.primary { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) { .ofv-foot .r .ofv-btn.primary:last-child:not(.pay) { display: none; } }
+
+/* ====== Invoice + order popups: one neutral, theme-aware palette inside (hero stays status-coloured) ====== */
+.ofv {
+  --pv-card: color-mix(in srgb, var(--text) 3.2%, var(--surface));
+  --pv-head: color-mix(in srgb, var(--text) 5.5%, var(--surface));
+  --pv-line: color-mix(in srgb, var(--text) 11%, var(--surface));
+  --pv-tile: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.ofv-party, .ofv-totals { background: var(--pv-card); border-color: var(--pv-line); }
+.ofv-table { border-color: var(--pv-line); background: var(--surface); }
+.ofv-th { background: var(--pv-head); }
+.ofv-tr + .ofv-tr { border-top-color: var(--pv-line); }
+.ofv-tr:nth-child(even):not(.ofv-th) { background: transparent; }
+.ofv-party small { color: var(--muted); }
+.ofv-qty { background: var(--pv-head); color: var(--text); border: 1px solid var(--pv-line); }
+.ofv-tl.grand { border-top-color: var(--pv-line); }
+.ofv-tl.grand b { color: var(--text); }
+.ofv-foot { border-top-color: var(--pv-line); }
+.ofv-btn { background: var(--pv-card); border-color: var(--pv-line); }
+.ofv-btn.primary, .ofv-btn.pay { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+/* avatars inside popups: one calm accent tile, not a per-name rainbow */
+.ofv .ofr-av, .ofv .ofr-av.doc { background: var(--pv-tile); color: var(--accent-ink, var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--pv-line)); box-shadow: none; }
+:root[data-theme="dark"] .ofv .ofr-av, :root[data-skin="aurora"] .ofv .ofr-av { color: var(--text); }
+/* order hero colours by status */
+.ofv-hero.ofo-pending { background: linear-gradient(135deg, #1e3a8a 0%, #2b59e8 55%, #6d4df2 120%); }
+.ofv-hero.ofo-review { background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 60%, #a78bfa 130%); }
+.ofv-hero.ofo-completed { background: linear-gradient(135deg, #065f46 0%, #059669 60%, #10b981 130%); }
+.ofv-hero.ofo-cancelled { background: linear-gradient(135deg, #1f2937 0%, #475569 90%); }
+/* order popup specifics */
+.ofo .ofv-parties { align-items: stretch; }
+.ofo .ofo-addr { display: block; }
+.ofo .ofo-pay-note { margin: 3px 0 0; }
+.ofo .ed-invoice .ed-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 0 10px; }
+.ofo .ed-invoice .ed-inv-top b { display: block; font-size: 14.5px; letter-spacing: -.01em; }
+.ofo .ed-invoice .ed-inv-muted { font-size: 12.5px; color: var(--muted); margin: 0; }
+.ofo .ed-invoice .ed-inv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ofo .ed-invoice .ofv-btn { padding: 7px 12px; }
+.ofo .ofv-foot .r .ofv-btn.primary { order: 9; }
+@media (max-width: 760px) {
+  .ofo .ofv-foot .r { grid-template-columns: 1fr 1fr; }
+  .ofo .ofv-foot .r .ofv-btn.pay { grid-column: 1 / -1; }
+  .ofo .ofv-foot .r .ofv-btn.primary:last-child { display: none; }
+}
+.ofo .ofo-pay-body { flex: 1; }
+.ofo .ofv-totals .ofv-tl.grand { border-top: 0; margin-top: 0; padding: 12px 0; }
+@media (max-width: 760px) { .ofo .ofv-foot:not(:has(.ofv-btn.pay)) { display: none; } }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -16001,166 +16046,141 @@ function orderDetail(label, value) {
 
 
 function showOrderDetails(order) {
-  const content = make("div", "of-order-details-content");
-  const details = make("div", "of-order-detail-grid");
-
+  const el = make;
   const items = Array.isArray(order.items) ? order.items : [];
   const status = normalizeOrderStatus(order.status);
-  const orderNumber =
-    order.order_number || String(order.id || "").slice(0, 8);
-
+  const orderNumber = order.order_number || String(order.id || "").slice(0, 8);
   const currency = order.currency || "PKR";
   const itemCount = orderItemsCount(order);
+  const fmt = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const customer = order.customers || {};
+  const customerName = customer.name || "Not linked";
 
-  // Compact order metadata
-  details.append(
-    orderDetail("Order number", orderNumber),
-    orderDetail("Customer", order.customers?.name || "Not linked"),
-    orderDetail("Date created", formatRecordDate(order.created_at))
+  const root = el("div", "ofv ofo of-order-details-content");
+
+  // ---- Hero (coloured by order status) ----
+  const hero = el("div", `ofv-hero ofo-${status}`);
+  const top = el("div", "ofv-top");
+  const id = el("div", "ofv-id");
+  const logo = el("span", "ofv-logo");
+  logo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>';
+  const idText = el("div");
+  idText.append(el("div", "ofv-eyebrow", "Order"), el("div", "ofv-number", orderNumber));
+  id.append(logo, idText);
+  const right = el("div", "ofv-top-r");
+  right.append(el("span", "ofv-pill", orderStatusLabel(status)));
+  const closeX = el("button", "ofv-x", "✕");
+  closeX.type = "button";
+  closeX.setAttribute("aria-label", "Close order");
+  closeX.addEventListener("click", closeOrderDialog);
+  right.append(closeX);
+  top.append(id, right);
+
+  const amount = el("div", "ofv-amount");
+  const amountBox = el("div");
+  const amountValue = el("div", "ofv-amount-value");
+  amountValue.append(el("small", "", String(currency).toUpperCase()), document.createTextNode(fmt(order.total)));
+  amountBox.append(el("div", "ofv-amount-label", "Order total"), amountValue);
+  const dates = el("div", "ofv-dates");
+  [
+    ["Created", formatRecordDate(order.created_at)],
+    ["Products", String(items.length)],
+    ["Units", String(itemCount)]
+  ].forEach(([label, value]) => {
+    const cell = el("div");
+    cell.append(el("span", "", label), el("b", "", value));
+    dates.append(cell);
+  });
+  amount.append(amountBox, dates);
+  hero.append(top, amount);
+
+  // ---- Body ----
+  const body = el("div", "ofv-scroll");
+
+  const parties = el("div", "ofv-parties");
+  const cust = el("div", "ofv-party");
+  const custText = el("div");
+  custText.style.minWidth = "0";
+  custText.append(
+    el("small", "", "Customer"),
+    el("b", "", customerName),
+    el("p", "", [customer.email, customer.phone].filter(Boolean).join("\n") || (order.customers ? "No contact details recorded." : "This order isn't linked to a customer."))
   );
+  cust.append(window.ofAvatar ? window.ofAvatar(customerName) : el("span"), custText);
 
-  // Status badge
-  const statusDetail = make("div", "of-order-detail");
-  statusDetail.append(make("small", "", "Status"));
+  const pay = el("div", "ofv-party ofo-pay");
+  const payText = el("div", "ofo-pay-body");
+  payText.style.minWidth = "0";
+  payText.append(el("small", "", "Payment"), el("p", "ofo-pay-note", "Checking invoice…"));
+  pay.append(window.ofAvatar ? window.ofAvatar("", "doc") : el("span"), payText);
+  parties.append(cust, pay);
+  body.append(parties);
 
-  const validStatuses = [
-    "pending",
-    "review",
-    "completed",
-    "cancelled"
-  ];
-
-  const statusClass = validStatuses.includes(status)
-    ? status
-    : "pending";
-
-  const statusBadge = make(
-    "span",
-    `of-order-status-badge status-${statusClass}`,
-    orderStatusLabel(status)
-  );
-
-  statusDetail.append(statusBadge);
-  details.append(statusDetail);
-
-  content.append(details);
-
-  // Order items heading
-  const itemsSection = make("section", "of-order-items-section");
-  const itemsHeading = make("div", "of-order-items-heading");
-
-  itemsHeading.append(make("h3", "", "Order items"));
-
-  itemsHeading.append(
-    make(
-      "span",
-      "of-order-items-count",
-      `${items.length} ${items.length === 1 ? "product" : "products"} · ${itemCount} ${itemCount === 1 ? "unit" : "units"}`
-    )
-  );
-
-  itemsSection.append(itemsHeading);
-
-  // Product rows
-  if (items.length === 0) {
-    const emptyState = make("div", "of-order-items-empty");
-
-    emptyState.append(
-      make("p", "", "No item details available for this order.")
-    );
-
-    itemsSection.append(emptyState);
-  } else {
-    const list = make("ul", "of-order-item-list");
-
-    items.forEach(item => {
-      const quantity = Number(item.quantity) || 0;
-      const unitPrice = Number(item.unit_price) || 0;
-      const lineTotal = quantity * unitPrice;
-
-      const itemCard = make("li", "of-order-item-card");
-      const itemInfo = make("div", "of-order-item-info");
-
-      itemInfo.append(
-        make(
-          "div",
-          "of-order-item-name",
-          item.product_name || "Product"
-        )
-      );
-
-      if (item.options) {
-        itemInfo.append(
-          make("div", "of-order-item-options", item.options)
-        );
-      }
-
-      itemInfo.append(
-        make(
-          "div",
-          "of-order-item-unit-price",
-          `${currency} ${unitPrice.toLocaleString()} each`
-        )
-      );
-
-      const priceInfo = make("div", "of-order-item-price-info");
-
-      priceInfo.append(
-        make(
-          "span",
-          "of-order-quantity-badge",
-          `Qty ${quantity}`
-        )
-      );
-
-      priceInfo.append(
-        make(
-          "div",
-          "of-order-item-line-total",
-          `${currency} ${lineTotal.toLocaleString()}`
-        )
-      );
-
-      itemCard.append(itemInfo, priceInfo);
-      list.append(itemCard);
-    });
-
-    itemsSection.append(list);
+  if (order.shipping_address) {
+    const addr = el("div", "ofv-party ofo-addr");
+    const at = el("div");
+    at.style.minWidth = "0";
+    at.append(el("small", "", "Delivery address"), el("p", "", order.shipping_address));
+    addr.append(at);
+    body.append(addr);
   }
 
-  content.append(itemsSection);
+  body.append(el("div", "ofv-sec", "Items"));
+  const table = el("div", "ofv-table");
+  const head = el("div", "ofv-tr ofv-th");
+  head.append(el("div", "", "Item"), el("div", "n", "Qty"), el("div", "m", "Unit price"), el("div", "m", "Amount"));
+  table.append(head);
+  if (!items.length) {
+    const row = el("div", "ofv-tr");
+    row.append(el("div", "ofv-item-desc", "No item details available for this order."));
+    row.style.gridTemplateColumns = "1fr";
+    table.append(row);
+  } else {
+    items.forEach(item => {
+      const qty = Number(item.quantity) || 0;
+      const unit = Number(item.unit_price) || 0;
+      const row = el("div", "ofv-tr");
+      const name = el("div");
+      name.append(el("div", "ofv-item-name", item.product_name || "Product"));
+      if (item.options) name.append(el("span", "ofv-item-desc", item.options));
+      const q = el("div", "n");
+      q.append(el("span", "ofv-qty", String(qty)));
+      row.append(name, q, el("div", "m", fmt(unit)), el("div", "m strong", fmt(qty * unit)));
+      table.append(row);
+    });
+  }
+  body.append(table);
 
-  // Prominent total
-  const totalPanel = make("div", "of-order-total-panel");
-  const totalLabel = make("div", "of-order-total-label");
+  const totals = el("div", "ofv-totals");
+  const grand = el("div", "ofv-tl grand");
+  grand.append(el("span", "", "Order total"), el("b", "", `${currency} ${fmt(order.total)}`));
+  totals.append(grand);
+  body.append(totals);
 
-  totalLabel.append(make("span", "", "Order total"));
+  // ---- Footer ----
+  const foot = el("div", "ofv-foot");
+  foot.append(el("div", "l", `${itemCount} ${itemCount === 1 ? "unit" : "units"} · ${items.length} ${items.length === 1 ? "product" : "products"}`));
+  const actions = el("div", "r");
+  const canChange = ["pending", "review"].includes(status);
+  if (canChange) {
+    const edit = el("button", "ofv-btn", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => showOrderEdit(order));
+    const complete = el("button", "ofv-btn pay", "Complete order");
+    complete.type = "button";
+    complete.addEventListener("click", () => changeOrderStatus(order, "completed"));
+    actions.append(edit, complete);
+  }
+  const done = el("button", "ofv-btn primary", "Done");
+  done.type = "button";
+  done.addEventListener("click", closeOrderDialog);
+  actions.append(done);
+  foot.append(actions);
 
-  totalLabel.append(
-    make(
-      "span",
-      "of-order-total-quantity",
-      `${itemCount} ${itemCount === 1 ? "unit" : "units"} in this order`
-    )
-  );
-
-  totalPanel.append(
-    totalLabel,
-    make("div", "of-order-total-amount", orderMoney(order))
-  );
-
-  content.append(totalPanel);
-
-  // Keep the existing dialog mechanism
-  showOrderDialog(`Order ${orderNumber}`, content);
+  root.append(hero, body, foot);
+  showOrderDialog(`Order ${orderNumber}`, root);
 }
 
-
-
-
-
-
-  
 async function showOrderEdit(order) {
   const status = normalizeOrderStatus(order.status);
 
@@ -24936,7 +24956,8 @@ if (!navigator.onLine) {
         },
         body: JSON.stringify({
           message: cleanMessage,
-          history: conversationHistory.slice(-8)
+          history: conversationHistory.slice(-8),
+          timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_) { return "UTC"; } })()
         })
       });
 
@@ -28868,9 +28889,10 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       if (!order) return r;
       try {
         var host = document.querySelector("#of-order-dialog .of-order-details-content"); if (!host) return r;
-        var sec = el("section", "ed-invoice"); sec.append(el("h3", "", "Invoice"), el("p", "ed-inv-muted", "Loading\u2026")); var grid = host.querySelector(".of-order-detail-grid"); if (grid && grid.nextSibling) host.insertBefore(sec, grid.nextSibling); else host.append(sec);
+        var slot = host.querySelector(".ofo-pay-body"); if (!slot) return r;
+        var sec = el("section", "ed-invoice"); sec.append(el("p", "ed-inv-muted", "Loading\u2026")); slot.replaceChildren(el("small", "", "Payment"), sec);
         loadPayMap([order]).then(function () {
-          var inv = payMap[order.id]; sec.replaceChildren(el("h3", "", "Invoice"));
+          var inv = payMap[order.id]; sec.replaceChildren();
           if (!inv) { sec.append(el("p", "ed-inv-muted", "No invoice is linked to this order.")); return; }
           var st = payState(inv), top = el("div", "ed-inv-top");
           var num = el("div"); num.append(el("b", "", inv.invoice_number || "Invoice"), el("span", "ed-inv-muted", money(inv)));
@@ -28878,11 +28900,11 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
           top.append(num, chip); sec.append(top);
           var acts = el("div", "ed-inv-actions");
           if (st !== "voided") {
-            var pay = el("button", "btn " + (st === "paid" ? "btn-secondary" : "btn-primary"), st === "paid" ? "Mark as unpaid" : "Mark as paid"); pay.type = "button";
+            var pay = el("button", "ofv-btn " + (st === "paid" ? "" : "pay"), st === "paid" ? "Mark as unpaid" : "Mark as paid"); pay.type = "button";
             pay.addEventListener("click", function () { pay.disabled = true; pay.textContent = "Saving\u2026"; setPaid(inv, st !== "paid"); });
             acts.append(pay);
           }
-          var view = el("button", "btn btn-secondary", "View invoice"); view.type = "button";
+          var view = el("button", "ofv-btn", "View invoice"); view.type = "button";
           view.addEventListener("click", function () {
             view.disabled = true;
             call("GET", "/api/invoices?search=" + encodeURIComponent(inv.invoice_number || "") + "&limit=5").then(function (j) {
