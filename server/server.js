@@ -2705,37 +2705,55 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
     let searchResults, searchError;
 
     if (paymentFilter) {
-      const collected = [];
-      for (let page = 0; page < 20; page++) {
-        const r = await supabase.rpc("search_workspace_orders", {
-          p_workspace_id: workspaceId,
-          p_search: search,
-          p_status: status || "all",
-          p_limit: 100,
-          p_offset: page * 100
-        });
-        if (r.error) { searchError = r.error; break; }
-        const row = Array.isArray(r.data) ? r.data[0] : null;
-        const chunk = Array.isArray(row?.orders) ? row.orders : [];
-        collected.push(...chunk);
-        if (chunk.length < 100) break;
-      }
-      if (!searchError) {
-        const ids = collected.map(o => o.id);
-        const invoices = [];
-        for (let i = 0; i < ids.length && !searchError; i += 200) {
-          const { data, error } = await supabase
-            .from("invoices")
-            .select("order_id, status, invoice_number, total_amount, currency, created_at")
-            .eq("workspace_id", workspaceId)
-            .in("order_id", ids.slice(i, i + 200))
-            .order("created_at", { ascending: false });
-          if (error) searchError = error; else invoices.push(...(data || []));
+      // Preferred: the database does search + status + payment + paging (db_scale.sql).
+      const viaDb = await supabase.rpc("search_workspace_orders_by_payment", {
+        p_workspace_id: workspaceId,
+        p_search: search,
+        p_status: status || "all",
+        p_payment: paymentFilter,
+        p_limit: limit,
+        p_offset: offset
+      });
+
+      if (!viaDb.error && viaDb.data) {
+        searchResults = [viaDb.data];
+      } else {
+        if (viaDb.error && !isMissingFunctionError(viaDb.error)) {
+          console.error("Orders payment filter failed:", viaDb.error.message);
+        }
+        // Fallback while db_scale.sql has not been run: bounded scan of the newest orders.
+        const collected = [];
+        for (let page = 0; page < 20; page++) {
+          const r = await supabase.rpc("search_workspace_orders", {
+            p_workspace_id: workspaceId,
+            p_search: search,
+            p_status: status || "all",
+            p_limit: 100,
+            p_offset: page * 100
+          });
+          if (r.error) { searchError = r.error; break; }
+          const row = Array.isArray(r.data) ? r.data[0] : null;
+          const chunk = Array.isArray(row?.orders) ? row.orders : [];
+          collected.push(...chunk);
+          if (chunk.length < 100) break;
         }
         if (!searchError) {
-          const states = paymentStateFromInvoices(invoices);
-          const matching = collected.filter(o => states.get(o.id)?.payment_status === paymentFilter);
-          searchResults = [{ orders: matching.slice(offset, offset + limit), total_count: matching.length }];
+          const ids = collected.map(o => o.id);
+          const invoices = [];
+          for (let i = 0; i < ids.length && !searchError; i += 200) {
+            const { data, error } = await supabase
+              .from("invoices")
+              .select("order_id, status, invoice_number, total_amount, currency, created_at")
+              .eq("workspace_id", workspaceId)
+              .in("order_id", ids.slice(i, i + 200))
+              .order("created_at", { ascending: false });
+            if (error) searchError = error; else invoices.push(...(data || []));
+          }
+          if (!searchError) {
+            const states = paymentStateFromInvoices(invoices);
+            const matching = collected.filter(o => states.get(o.id)?.payment_status === paymentFilter);
+            searchResults = [{ orders: matching.slice(offset, offset + limit), total_count: matching.length }];
+          }
         }
       }
     } else {
@@ -4685,6 +4703,12 @@ app.put(
 // orders, customers, invoices and inbox. Every query is workspace-scoped and
 // any individual failure only removes that section.
 // Payment state per order from its invoices: the newest non-voided invoice decides.
+function isMissingFunctionError(error) {
+  const code = String((error && error.code) || "");
+  const msg = String((error && error.message) || "").toLowerCase();
+  return code === "PGRST202" || code === "42883" || msg.includes("could not find the function") || msg.includes("does not exist");
+}
+
 function paymentStateFromInvoices(invoices) {
   const byOrder = new Map();
   for (const inv of invoices || []) {
@@ -4754,14 +4778,23 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
     return f ? f(q) : q;
   };
 
+  // Preferred path: the database computes every figure (db_scale.sql). Works at any size.
+  const dbStatsRes = await safe(() => supabase.rpc("assistant_business_stats", {
+    p_workspace_id: workspaceId, p_tz: tz, p_currency: wsCurrency
+  }));
+  const dbStats = dbStatsRes && !dbStatsRes.error && dbStatsRes.data && typeof dbStatsRes.data === "object" ? dbStatsRes.data : null;
+  if (dbStatsRes && dbStatsRes.error && !isMissingFunctionError(dbStatsRes.error)) {
+    console.error("assistant_business_stats failed:", dbStatsRes.error.message);
+  }
+
   const [orders, invoices, statusCountsArr, invStatusArr, convRows, convTotals, custCountRes, custNew] = await Promise.all([
-    safe(() => loadAll(() => supabase.from("orders")
+    dbStats ? Promise.resolve(null) : safe(() => loadAll(() => supabase.from("orders")
       .select("id, order_number, status, total, currency, created_at, customer_id")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }))),
     safe(() => loadAll(() => supabase.from("invoices")
       .select("order_id, invoice_number, status, total_amount, currency, created_at")
-      .eq("workspace_id", workspaceId).order("created_at", { ascending: false }))),
-    Promise.all(["pending", "review", "completed", "cancelled"].map(st =>
+      .eq("workspace_id", workspaceId).order("created_at", { ascending: false }), dbStats ? 1 : 10)),
+    dbStats ? Promise.resolve(null) : Promise.all(["pending", "review", "completed", "cancelled"].map(st =>
       safe(() => count(head("orders", q => q.eq("status", st)))))),
     Promise.all(["draft", "issued", "paid", "overdue", "voided", "completed"].map(st =>
       safe(() => count(head("invoices", q => q.eq("status", st)))))),
@@ -4815,7 +4848,70 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
     created_at: o.created_at, customer: who(o), payment_status: (payState.get(o.id) || {}).payment_status || "no invoice"
   });
 
-  if (rows.length) {
+  if (dbStats) {
+    const S = dbStats;
+    const stat = k => (S.status && S.status[k]) || { count: 0, total_value: 0 };
+    const cur = S.currency;
+    result.analytics = {
+      definitions: "Same as the dashboard. Revenue = completed orders only. Orders counts include cancelled. Average order value = all non-cancelled orders. Periods are whole calendar days in the user's timezone ending today (today counts as day 1).",
+      currency: cur,
+      orders_analysed: S.total_orders, total_orders_in_database: S.total_orders,
+      other_currency_orders: S.other_currency_orders,
+      orders_by_status_exact: { Processing: stat("pending").count, "In review": stat("review").count, Completed: stat("completed").count, Cancelled: stat("cancelled").count },
+      revenue_all_time_completed: round2(Number(S.revenue_all_time_completed) || 0),
+      open_pipeline_value_not_yet_completed: round2(Number(S.open_pipeline_value) || 0),
+      average_order_value_non_cancelled: Number(S.average_order_value_non_cancelled) || 0,
+      today: S.today, this_calendar_month: S.this_calendar_month,
+      last_7_days: S.last_7_days, last_30_days: S.last_30_days, last_90_days: S.last_90_days,
+      daily_last_14_days: S.daily_last_14_days,
+      top_customers_by_spend_non_cancelled: (S.top_customers || []).map(c => ({ name: c.name, orders: c.orders, spent: round2(Number(c.spent) || 0) }))
+    };
+
+    // Newest 10 per status (and the 5 oldest waiting), fetched with small bounded queries.
+    const listQ = (st, asc, n) => safe(() => supabase.from("orders")
+      .select("id, order_number, status, total, currency, created_at, customer_id")
+      .eq("workspace_id", workspaceId).eq("status", st).order("created_at", { ascending: asc }).limit(n));
+    const keys = ["pending", "review", "completed", "cancelled"];
+    const [newest, oldestP, oldestR] = await Promise.all([
+      Promise.all(keys.map(k => listQ(k, false, 10))),
+      listQ("pending", true, 5), listQ("review", true, 5)
+    ]);
+    const lists = { newest: {}, oldest: { pending: ((oldestP && oldestP.data) || []).slice().reverse(), review: ((oldestR && oldestR.data) || []).slice().reverse() } };
+    keys.forEach((k, n) => { lists.newest[k] = (newest[n] && newest[n].data) || []; });
+    const allListed = [...keys.flatMap(k => lists.newest[k]), ...lists.oldest.pending, ...lists.oldest.review];
+    const idsL = [...new Set(allListed.map(o => o.id))];
+    const custIds = [...new Set(allListed.map(o => o.customer_id).filter(Boolean))];
+    const [nameRows, payRows] = await Promise.all([
+      custIds.length ? safe(() => supabase.from("customers").select("id, name").eq("workspace_id", workspaceId).in("id", custIds)) : null,
+      idsL.length ? safe(() => supabase.from("invoices").select("order_id, invoice_number, status, total_amount, currency, created_at")
+        .eq("workspace_id", workspaceId).in("order_id", idsL).order("created_at", { ascending: false })) : null
+    ]);
+    const nameMap = new Map(((nameRows && nameRows.data) || []).map(c => [c.id, c.name]));
+    const payMap = paymentStateFromInvoices((payRows && payRows.data) || []);
+    const briefDb = o => ({
+      order_number: o.order_number, status: statusLabel[normStatus(o.status)], total: Number(o.total) || 0, currency: o.currency,
+      created_at: o.created_at, customer: nameMap.get(o.customer_id) || null,
+      payment_status: (payMap.get(o.id) || {}).payment_status || "no invoice"
+    });
+    result.orders_by_status = {};
+    keys.forEach(k => {
+      const entry = { count: stat(k).count, total_value: round2(Number(stat(k).total_value) || 0), newest: lists.newest[k].map(briefDb) };
+      if (k === "pending" || k === "review") entry.oldest_waiting = lists.oldest[k].map(briefDb);
+      result.orders_by_status[statusLabel[k]] = entry;
+    });
+
+    const P = S.payments || {};
+    result.payments = {
+      meaning: "An order is 'paid' when its invoice is Paid, 'unpaid' when its invoice is Issued/Overdue (not paid and not voided), 'voided' when the invoice was voided. Completed does not mean paid.",
+      completed_orders_unpaid: { count: P.completed_unpaid_count || 0, total: round2(Number(P.completed_unpaid_total) || 0), orders: P.completed_unpaid_orders || [] },
+      processing_orders_unpaid: { count: P.processing_unpaid_count || 0, total: round2(Number(P.processing_unpaid_total) || 0) },
+      paid_orders: { count: P.paid_count || 0, total: round2(Number(P.paid_total) || 0) }
+    };
+    result.top_products = {
+      note: "Ranked from all non-cancelled orders.",
+      ranking: (S.top_products || []).map(p => ({ product: p.product, units_sold: Number(p.units_sold) || 0, revenue: round2(Number(p.revenue) || 0) }))
+    };
+  } else if (rows.length) {
     const cur = wsCurrency || (() => { const c = {}; rows.forEach(o => { const k = o.currency || "PKR"; c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; })();
     const sameCur = o => (o.currency || "PKR").toUpperCase() === String(cur).toUpperCase();
     const withDay = rows.map(o => ({ o, k: dayKey(new Date(o.created_at).getTime()), st: normStatus(o.status), amt: Number(o.total) || 0 }));
@@ -4904,7 +5000,7 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
       ranking: [...products.entries()].sort((a, b) => b[1].units - a[1].units).slice(0, 10)
         .map(([name, v]) => ({ product: name, units_sold: v.units, revenue: round2(v.revenue) }))
     };
-  } else {
+  } else if (orders) {
     result.analytics = { note: "There are no orders in this workspace yet.", total_orders_in_database: 0 };
   }
 
@@ -4915,7 +5011,7 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
     const list = invoices || [];
     result.invoices = {
       counts_by_status_exact: counts,
-      total_invoices: list.length,
+      total_invoices: invStatusArr.reduce((t, n) => t + (n || 0), 0) || list.length,
       latest: list.slice(0, 15).map(i => ({ invoice_number: i.invoice_number, status: i.status === "issued" ? "unpaid (issued)" : i.status, total: i.total_amount, currency: i.currency, created_at: i.created_at }))
     };
   }
@@ -5116,15 +5212,13 @@ app.post(
       const [
         orderCountResult,
         customerCountResult,
-        knowledgeResult,
-        customerNamesResult
+        knowledgeResult
       ] = await Promise.all([
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
         supabase.from("business_knowledge")
           .select("about_business, products_pricing, delivery_returns, faqs")
-          .eq("workspace_id", workspaceId).maybeSingle(),
-        supabase.from("customers").select("name").eq("workspace_id", workspaceId).limit(5000)
+          .eq("workspace_id", workspaceId).maybeSingle()
       ]);
 
       if (orderCountResult.error) throw orderCountResult.error;
@@ -5168,10 +5262,20 @@ app.post(
         return { terms: words, kind: "words" };
       }
 
-      const { terms: searchTerms, kind: searchKind } = extractSearchTerms(
-        message,
-        (customerNamesResult.data || []).map(c => c.name)
-      );
+      // Customer names mentioned in the message: matched inside the database so it
+      // works for any number of customers and any language.
+      let mentionedNames = [];
+      {
+        const nm = await supabase.rpc("match_customer_names", { p_workspace_id: workspaceId, p_text: message, p_limit: 3 });
+        if (!nm.error && Array.isArray(nm.data)) {
+          mentionedNames = nm.data.map(r => r.name).filter(Boolean);
+        } else {
+          const fb = await supabase.from("customers").select("name").eq("workspace_id", workspaceId).limit(5000);
+          mentionedNames = (fb.data || []).map(c => c.name);
+        }
+      }
+
+      const { terms: searchTerms, kind: searchKind } = extractSearchTerms(message, mentionedNames);
       const searchTerm = searchTerms.join(" | ");
 
       // Run every term as its own workspace-wide search, in parallel.
@@ -5351,7 +5455,7 @@ app.post(
           "order_search/customer_search return at most 25 records found by identifier, name or distinctive word anywhere in the workspace; matching_* is the number of matches.",
           "Order items are included for the returned matching orders, with a maximum of 250 item records.",
           "overview.orders_by_status lists the newest 10 orders per status (and the 5 oldest waiting ones) with exact counts; for a longer list say how many more exist.",
-          "Product ranking uses the latest 600 non-cancelled orders; say so when it matters.",
+          "Product ranking covers all non-cancelled orders when the database functions are installed, otherwise the latest 600; overview.top_products.note says which.",
           "Amounts use the currency shown in each record."
         ]
       };
