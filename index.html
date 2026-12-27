@@ -37,7 +37,7 @@ html.of-boot #of-splash { display: flex; }
 <script>
 (function () {
   var d = document.documentElement;
-  try { var t = localStorage.getItem("orderflow-theme"); if (t === "ember" || t === "citrus") t = "rose"; if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "rose" || t === "editorial" || t === "aurora") d.dataset.theme = t === "aurora" ? "dark" : t; if (t === "aurora") d.dataset.skin = "aurora"; } catch (e) {}
+  try { var t = localStorage.getItem("orderflow-theme"); if (t === "ember" || t === "citrus") t = "rose"; if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "rose" || t === "editorial" || t === "aurora" || t === "studio") d.dataset.theme = t === "aurora" ? "dark" : t === "studio" ? "editorial" : t; if (t === "aurora" || t === "studio") d.dataset.skin = t; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
   window.ofAuthReady = function (showAuth) {
@@ -11751,9 +11751,9 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 :root[data-theme="editorial"] .ed-area svg { display: block; width: 100%; height: 260px; overflow: visible; }
 :root[data-theme="editorial"] .ed-area .ed-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
 :root[data-theme="editorial"] .ed-area text { fill: var(--muted); font-size: 11px; font-family: inherit; }
-:root[data-theme="editorial"] .ed-area .ed-rev { fill: url(#ed-g); stroke: #15803d; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-theme="editorial"] .ed-area .ed-rev { fill: url(#ed-g); stroke: var(--ed-rev, #15803d); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 :root[data-theme="editorial"] .ed-area .ed-ord { fill: none; stroke: #18181b; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1 0; }
-:root[data-theme="editorial"] .ed-area .ed-dot { fill: #fff; stroke: #15803d; stroke-width: 2; }
+:root[data-theme="editorial"] .ed-area .ed-dot { fill: #fff; stroke: var(--ed-rev, #15803d); stroke-width: 2; }
 .ed-tip { position: absolute; pointer-events: none; transform: translate(-50%, -100%); padding: 8px 11px; border-radius: 10px; background: #18181b; color: #fff; font-size: 12px; line-height: 1.45; white-space: nowrap; opacity: 0; transition: opacity .12s; z-index: 3; }
 .ed-tip b { display: block; font-size: 12.5px; }
 .ed-hbars { display: grid; gap: 14px; }
@@ -11880,6 +11880,127 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ed-bub-legend b { color: var(--text); font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .ed-bub-c, :root[data-skin="aurora"] .ed-bub-c { background: color-mix(in srgb, var(--c) 42%, var(--surface, #14181f)); color: color-mix(in srgb, var(--c) 30%, #fff); }
 @media (prefers-reduced-motion: reduce) { .ed-bub-c { animation: none; } }
+
+/* order status: orders by channel */
+.ed-och { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+.ed-och-h { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+.ed-och-row { display: grid; gap: 4px; }
+.ed-och-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.ed-och-top b { font-weight: 600; color: color-mix(in srgb, var(--c) 40%, var(--text)); }
+.ed-och-top em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ed-och-bar { display: block; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); overflow: hidden; }
+.ed-och-bar i { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--c) 62%, var(--surface)); }
+.ed-och-row small { color: var(--muted); font-size: 11.5px; }
+.ofx-legend + .ofx-note { margin-top: 14px; }
+/* ===== Studio (9th theme): a skin on Editorial. Floating rounded shell, near-black sidebar, soft grey canvas,
+   white pill-radius cards. Black / white / grey only; status, channel and payment colours are left alone. ===== */
+:root[data-theme="editorial"][data-skin="studio"] {
+  color-scheme: light;
+  --bg: #e9e9e9; --surface: #ffffff; --surface2: #f1f1f1; --panel: #ffffff;
+  --text: #151515; --muted: #6f6f6f; --border: #e6e6e6;
+  --accent: #151515; --accent-ink: #151515; --accent-soft: #efefef; --on-accent: #ffffff;
+  --badge: #151515; --ring: rgba(21,21,21,.22);
+  --ok: #15803d; --ok-ink: #0f5132; --ok-soft: #ecfdf5; --ok-line: #a7f3d0;
+  --shadow: 0 1px 2px rgb(0 0 0 / .04); --shadow-lg: 0 18px 40px -18px rgb(0 0 0 / .28);
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
+  --sb: #151515; --ed-rev: #8c8c8c; --ed-ord: #151515;
+  --forest-ink: #151515; --mint: #e6e6e6; --mint-2: #d4d4d4; --cream: #f1f1f1;
+  --of-spark: linear-gradient(135deg, #d4d4d4, #151515); --of-spark-glow: rgba(0,0,0,.35);
+  --st-sb-text: #a9a9a9;
+}
+:is(html,body):has(> .app), :root[data-theme="editorial"][data-skin="studio"] body { background: #d9d9d9; }
+:root[data-theme="editorial"][data-skin="studio"] body { background: #d9d9d9; }
+
+/* shell: one big rounded sheet with the sidebar inset inside it */
+:root[data-theme="editorial"][data-skin="studio"] .app { margin: 16px; min-height: calc(100vh - 32px); border-radius: 30px; background: var(--bg); box-shadow: 0 24px 60px -28px rgb(0 0 0 / .35); grid-template-columns: 246px minmax(0, 1fr); overflow: clip; }
+:root[data-theme="editorial"][data-skin="studio"] .sidebar { background: #151515; border: 0; border-radius: 30px; margin: 10px 0 10px 10px; height: calc(100vh - 52px); top: 26px; padding: 24px 14px 18px; color: #fff; box-shadow: none; }
+:root[data-theme="editorial"][data-skin="studio"] .brand-name, :root[data-theme="editorial"][data-skin="studio"] .brand-name .bn-flow { color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .brand-sub, :root[data-theme="editorial"][data-skin="studio"] .nav-label { color: #8d8d8d; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button { color: #b4b4b4; border-radius: 14px; padding: 10px 14px; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button:hover { background: rgba(255,255,255,.07); color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button.active { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; font-weight: 600; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button.active .nav-icon { color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button.active::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-left: auto; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button.active:has(.nav-count)::after { display: none; }
+:root[data-theme="editorial"][data-skin="studio"] .nav-count, :root[data-theme="editorial"][data-skin="studio"] .nav button.active .nav-count { background: #fff; color: #151515; border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .plan-card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; box-shadow: none; color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .plan-card p { color: #a3a3a3; }
+:root[data-theme="editorial"][data-skin="studio"] .plan-card strong, :root[data-theme="editorial"][data-skin="studio"] .plan-card h3, :root[data-theme="editorial"][data-skin="studio"] .plan-card b { color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .plan-card .pill, :root[data-theme="editorial"][data-skin="studio"] .plan-card .pill.green { background: #fff; color: #151515; border-color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .plan-card .btn { background: #fff; color: #151515; border-color: #fff; border-radius: 99px; }
+
+/* top bar: pill search on the left, dark pill with the controls on the right */
+:root[data-theme="editorial"][data-skin="studio"] .main { background: transparent; }
+:root[data-theme="editorial"][data-skin="studio"] .topbar { background: var(--bg) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 22px; height: 78px; }
+:root[data-theme="editorial"][data-skin="studio"] .content { padding: 4px 22px 60px; }
+:root[data-theme="editorial"][data-skin="studio"] .topbar :is(.global-search, .ofh-search, .of-search, [class*="search"]) { border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .topbar :is(input[type="search"], input[type="text"]) { border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .ofh-ws { background: #fff; border: 0; border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .breadcrumb strong { font-weight: 650; }
+:root[data-theme="editorial"][data-skin="studio"] .theme-toggle, :root[data-theme="editorial"][data-skin="studio"] .icon-btn, :root[data-theme="editorial"][data-skin="studio"] .avatar.ofh-profile { background: #151515; color: #fff; border: 0; border-radius: 99px; box-shadow: none; }
+:root[data-theme="editorial"][data-skin="studio"] .theme-toggle:hover, :root[data-theme="editorial"][data-skin="studio"] .icon-btn:hover { background: #2a2a2a; }
+:root[data-theme="editorial"][data-skin="studio"] .avatar.ofh-profile .ofh-av { background: #fff; color: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .avatar.ofh-profile * { color: inherit; }
+:root[data-theme="editorial"][data-skin="studio"] .ofh-who small { color: #b4b4b4; }
+
+/* cards */
+:root[data-theme="editorial"][data-skin="studio"] .panel, :root[data-theme="editorial"][data-skin="studio"] .metric { background: #fff; border: 0; border-radius: 22px; box-shadow: none; }
+:root[data-theme="editorial"][data-skin="studio"] .metric::before { display: none; }
+:root[data-theme="editorial"][data-skin="studio"] .of-order-row, :root[data-theme="editorial"][data-skin="studio"] .of-customer-card { border: 0 !important; border-radius: 18px !important; background: #fff !important; box-shadow: none !important; }
+:root[data-theme="editorial"][data-skin="studio"] .of-order-row:hover { background: #f6f6f6 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .eyebrow { color: var(--muted); }
+:root[data-theme="editorial"][data-skin="studio"] .mi, :root[data-theme="editorial"][data-skin="studio"] .avatar { background: #efefef; color: #151515; border: 0; }
+:root[data-theme="editorial"][data-skin="studio"] .pill.green { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+:root[data-theme="editorial"][data-skin="studio"] .demo-note { background: #fff !important; border: 0 !important; border-radius: 18px !important; }
+
+
+/* buttons: black pills */
+:root[data-theme="editorial"][data-skin="studio"] .btn { border-radius: 99px; background: #fff; border-color: transparent; box-shadow: none; }
+:root[data-theme="editorial"][data-skin="studio"] .btn:not(:disabled):hover { background: #f1f1f1; border-color: transparent; }
+:root[data-theme="editorial"][data-skin="studio"] .btn-primary { background: #151515; border-color: #151515; color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .btn-primary:not(:disabled):hover { background: #333; border-color: #333; }
+:root[data-theme="editorial"][data-skin="studio"] .btn-primary:not(:disabled):active { background: #000; border-color: #000; }
+:root[data-theme="editorial"][data-skin="studio"] .btn-soft, :root[data-theme="editorial"][data-skin="studio"] .btn-secondary { background: #efefef; }
+:root[data-theme="editorial"][data-skin="studio"] .btn-danger { background: #dc2626; border-color: #dc2626; }
+:root[data-theme="editorial"][data-skin="studio"] .ofx-seg { background: #efefef; border-radius: 99px; padding: 3px; }
+:root[data-theme="editorial"][data-skin="studio"] .ofx-seg button, :root[data-theme="editorial"][data-skin="studio"] #an-range button { border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .ofx-seg button.active, :root[data-theme="editorial"][data-skin="studio"] #an-range button.active { background: #151515; color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), :root[data-theme="editorial"][data-skin="studio"] select, :root[data-theme="editorial"][data-skin="studio"] textarea { border-radius: 14px; }
+:root[data-theme="editorial"][data-skin="studio"] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):focus, :root[data-theme="editorial"][data-skin="studio"] textarea:focus, :root[data-theme="editorial"][data-skin="studio"] select:focus { border-color: #151515; box-shadow: 0 0 0 3px rgba(21,21,21,.12); }
+:root[data-theme="editorial"][data-skin="studio"] .btn:focus-visible { border-color: #151515; box-shadow: 0 0 0 3px rgba(21,21,21,.18); }
+
+/* the Editorial pieces (strip, chips, tabs, charts) */
+:root[data-theme="editorial"][data-skin="studio"] .ed-pill { background: #fff; border-color: transparent; }
+:root[data-theme="editorial"][data-skin="studio"] .ed-chip, :root[data-theme="editorial"][data-skin="studio"] .ed-tab { border-radius: 99px; }
+:root[data-theme="editorial"][data-skin="studio"] .ed-chip.on, :root[data-theme="editorial"][data-skin="studio"] .ed-chip.active, :root[data-theme="editorial"][data-skin="studio"] .ed-chip[aria-pressed="true"] { background: #151515; color: #fff; border-color: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .ed-och-bar i { background: color-mix(in srgb, var(--c) 62%, #fff); }
+:root[data-theme="editorial"][data-skin="studio"] .ed-bub-wrap { background: transparent; }
+
+/* assistant widget: monochrome */
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-launcher { background: #151515; box-shadow: 0 12px 28px -8px rgba(0,0,0,.5); }
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-launcher::after { border-color: rgba(0,0,0,.25); }
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-header { background: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-send, :root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-message.user .of-ai-message-bubble { background: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-suggestion:nth-child(n) .of-ai-sug-ico { background: linear-gradient(135deg, #4a4a4a, #151515); }
+:root[data-theme="editorial"][data-skin="studio"] .of-ai-widget .of-ai-welcome h3 { background: linear-gradient(90deg, #151515, #6f6f6f); -webkit-background-clip: text; background-clip: text; }
+
+/* leftovers from Editorial that were green */
+:root[data-theme="editorial"][data-skin="studio"] #approve-send-btn.btn.btn-primary { background: #151515 !important; border-color: #151515 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .ofu-opt.on { background: #151515; color: #fff; }
+:root[data-theme="editorial"][data-skin="studio"] .ofa-badge { background: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .sy-plan { background: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .of-order-action.complete { color: #151515 !important; }
+
+/* phones: no outer margin, the sidebar is the usual drawer */
+@media (max-width: 900px) {
+  :root[data-theme="editorial"][data-skin="studio"] .app { margin: 0; border-radius: 0; min-height: 100vh; box-shadow: none; overflow: visible; }
+  :root[data-theme="editorial"][data-skin="studio"] body { background: var(--bg); }
+  :root[data-theme="editorial"][data-skin="studio"] .sidebar { margin: 0; border-radius: 0 28px 28px 0; height: 100vh; top: 0; }
+  :root[data-theme="editorial"][data-skin="studio"] .content { padding: 4px 14px 80px; }
+  :root[data-theme="editorial"][data-skin="studio"] .topbar { padding: 0 14px; }
+}
+:root[data-theme="editorial"][data-skin="studio"] #add-order-btn.btn.btn-primary, :root[data-theme="editorial"][data-skin="studio"] #ai-save-settings-btn.ai-provider-primary { background: #151515 !important; border-color: #151515 !important; color: #fff !important; }
+:root[data-theme="editorial"][data-skin="studio"] .of-customer-contact-icon, :root[data-theme="editorial"][data-skin="studio"] .ofa-val, :root[data-theme="editorial"][data-skin="studio"] .ofa-lab { color: #151515 !important; }
 
 /* ===== One logo everywhere: transparent mark (no tile), colour matched to the surface ===== */
 :root {
@@ -19861,11 +19982,11 @@ const response = await fetch("/api/orders", {
 
 
 function setTheme(theme) {
-  const skin = theme === "aurora";
-  document.documentElement.dataset.theme = skin ? "dark" : theme;
-  if (skin) document.documentElement.dataset.skin = "aurora"; else delete document.documentElement.dataset.skin;
-  const dark = theme === "dark" || skin;
-  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono", rose: "Rose", editorial: "Editorial", aurora: "Aurora" };
+  const skin = theme === "aurora" || theme === "studio";
+  document.documentElement.dataset.theme = theme === "aurora" ? "dark" : theme === "studio" ? "editorial" : theme;
+  if (skin) document.documentElement.dataset.skin = theme; else delete document.documentElement.dataset.skin;
+  const dark = theme === "dark" || theme === "aurora";
+  const THEME_NAMES = { light: "Light", dark: "Dark", forest: "Forest", mint: "Mint", mono: "Mono", rose: "Rose", editorial: "Editorial", aurora: "Aurora", studio: "Studio" };
   $("theme-icon").textContent = dark ? "☀" : "☾";
   $("theme-label").textContent = (THEME_NAMES[theme] || "Light") + " theme";
   $("theme-toggle").setAttribute("aria-pressed",String(dark));
@@ -19875,12 +19996,12 @@ function setTheme(theme) {
 let initialTheme = "light";
 try {
   const savedTheme = localStorage.getItem("orderflow-theme");
-  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono" || savedTheme === "rose" || savedTheme === "editorial" || savedTheme === "aurora") initialTheme = savedTheme;
+  if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "forest" || savedTheme === "mint" || savedTheme === "mono" || savedTheme === "rose" || savedTheme === "editorial" || savedTheme === "aurora" || savedTheme === "studio") initialTheme = savedTheme;
 } catch (_) {}
 setTheme(initialTheme);
 
 $("theme-toggle").addEventListener("click",() => {
-  const order = ["light", "dark", "forest", "mint", "mono", "rose", "editorial", "aurora"], cur = document.documentElement.dataset.skin || document.documentElement.dataset.theme;
+  const order = ["light", "dark", "forest", "mint", "mono", "rose", "editorial", "studio", "aurora"], cur = document.documentElement.dataset.skin || document.documentElement.dataset.theme;
   setTheme(order[(order.indexOf(cur) + 1) % order.length]);
 });
 window.ofSetTheme = setTheme;
@@ -27450,6 +27571,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     { id: "mono", name: "Mono", sub: "Black and white, smooth", s: ["#0a0a0a", "#ffffff", "#e6e6e6", "#8c8c8c"] },
     { id: "rose", name: "Rose", sub: "Crisp zinc surfaces, rose accent", s: ["#18181b", "#e11d48", "#e4e4e7", "#fafafa"] },
     { id: "editorial", name: "Editorial", sub: "Warm alabaster, forest emerald", s: ["#18181b", "#15803d", "#e6e4df", "#faf9f6"] },
+    { id: "studio", name: "Studio", sub: "Soft greys, black pills, rounded", s: ["#151515", "#ffffff", "#e9e9e9", "#8c8c8c"] },
     { id: "aurora", name: "Aurora", sub: "Glass, glow and a living sky", s: ["#7c5cff", "#2fb8ff", "#5ef0d0", "#ff5fd2"] }
   ];
   function init() {
@@ -27468,12 +27590,12 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       THEMES.forEach(function (th) {
         var b = document.createElement("button"); b.type = "button"; b.className = "ofth-opt" + (th.id === cur ? " on" : ""); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(th.id === cur));
         var sw = document.createElement("span"); sw.className = "ofth-sw";
-        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : th.id === "rose" ? "#ffffff" : th.id === "editorial" ? "#faf9f6" : th.id === "aurora" ? "linear-gradient(135deg,#0a0b1c,#1d1650 55%,#0a2a4a)" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
+        sw.style.cssText = "background:" + (th.id === "dark" ? "#191e2a" : th.id === "forest" ? "#f1f3ed" : th.id === "mint" ? "#ffffff" : th.id === "mono" ? "#f4f4f4" : th.id === "rose" ? "#ffffff" : th.id === "editorial" ? "#faf9f6" : th.id === "studio" ? "#e9e9e9" : th.id === "aurora" ? "linear-gradient(135deg,#0a0b1c,#1d1650 55%,#0a2a4a)" : "#f5f6f8") + ";--s1:" + th.s[0] + ";--s3:" + th.s[1] + ";--s4:" + th.s[3];
         sw.innerHTML = "<i></i><i></i>";
         var txt = document.createElement("span"); txt.innerHTML = "<span></span><small></small>"; txt.firstChild.textContent = th.name; txt.lastChild.textContent = th.sub;
         var ck = document.createElement("span"); ck.className = "ofth-check"; ck.textContent = "✓";
         b.append(sw, txt, ck);
-        b.addEventListener("click", function () { if (window.ofSetTheme) window.ofSetTheme(th.id); else { d.setAttribute("data-theme", th.id === "aurora" ? "dark" : th.id); try { localStorage.setItem("orderflow-theme", th.id); } catch (_) {} } close(); });
+        b.addEventListener("click", function () { if (window.ofSetTheme) window.ofSetTheme(th.id); else { d.setAttribute("data-theme", th.id === "aurora" ? "dark" : th.id === "studio" ? "editorial" : th.id); try { localStorage.setItem("orderflow-theme", th.id); } catch (_) {} } close(); });
         menu.appendChild(b);
       });
       wrap.appendChild(menu); t.setAttribute("aria-expanded", "true");
@@ -27832,9 +27954,9 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var d = document.documentElement;
   var THEMES = [
     ["light", "Light", "#ffffff", "#2b59e8"], ["dark", "Dark", "#161a24", "#7b9cff"], ["forest", "Forest", "#0f2c1e", "#7fd9a2"],
-    ["mint", "Mint", "#f3f5f2", "#a1efb0"], ["mono", "Mono", "#0a0a0a", "#ffffff"], ["rose", "Rose", "#ffffff", "#e11d48"], ["editorial", "Editorial", "#faf9f6", "#15803d"], ["aurora", "Aurora", "linear-gradient(135deg,#7c5cff,#2fb8ff 55%,#5ef0d0)", "#ffffff"]
+    ["mint", "Mint", "#f3f5f2", "#a1efb0"], ["mono", "Mono", "#0a0a0a", "#ffffff"], ["rose", "Rose", "#ffffff", "#e11d48"], ["editorial", "Editorial", "#faf9f6", "#15803d"], ["studio", "Studio", "#e9e9e9", "#151515"], ["aurora", "Aurora", "linear-gradient(135deg,#7c5cff,#2fb8ff 55%,#5ef0d0)", "#ffffff"]
   ];
-  var DESC = { light: "Clean and bright", dark: "Easy on the eyes at night", forest: "Calm, natural greens", mint: "Fresh, minimal and crisp", mono: "Pure black and white", rose: "Crisp, minimal, rose accent", editorial: "Warm paper, calm emerald", aurora: "Glowing, modern and alive" };
+  var DESC = { light: "Clean and bright", dark: "Easy on the eyes at night", forest: "Calm, natural greens", mint: "Fresh, minimal and crisp", mono: "Pure black and white", rose: "Crisp, minimal, rose accent", editorial: "Warm paper, calm emerald", aurora: "Glowing, modern and alive", studio: "Soft greys, black pills" };
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   function initials(name, email) {
     var p = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -28651,7 +28773,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     var iw = W - m.l - m.r, ih = H - m.t - m.b, n = labels.length;
     var s = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": series.map(function (x) { return x.name; }).join(" and ") + " over time" });
     var defs = sv("defs", {}), g = sv("linearGradient", { id: "ed-g" + (host.id || ""), x1: "0", y1: "0", x2: "0", y2: "1" });
-    g.append(sv("stop", { offset: "0%", "stop-color": "#15803d", "stop-opacity": ".28" }), sv("stop", { offset: "100%", "stop-color": "#15803d", "stop-opacity": "0" }));
+    g.append(sv("stop", { offset: "0%", style: "stop-color:var(--ed-rev,#15803d)", "stop-opacity": ".28" }), sv("stop", { offset: "100%", style: "stop-color:var(--ed-rev,#15803d)", "stop-opacity": "0" }));
     defs.append(g); s.append(defs);
     var x = function (i) { return m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)); };
     var maxes = series.map(function (se) { return niceMax(Math.max.apply(null, se.values.concat([0]))); });
@@ -28675,7 +28797,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       if (se.fill) s.append(sv("path", { d: line + " L" + x(n - 1).toFixed(1) + "," + (m.t + ih) + " L" + x(0).toFixed(1) + "," + (m.t + ih) + " Z", fill: "url(#ed-g" + (host.id || "") + ")", stroke: "none" }));
       s.append(sv("path", { d: line, class: se.fill ? "ed-rev" : "ed-ord", fill: "none", style: se.fill ? "fill:none" : "" }));
     });
-    var dots = series.map(function (se, k) { var c = sv("circle", { r: 4, class: "ed-dot", style: "display:none", stroke: k ? "#18181b" : "#15803d" }); s.append(c); return c; });
+    var dots = series.map(function (se, k) { var c = sv("circle", { r: 4, class: "ed-dot", style: "display:none;stroke:" + (k ? "var(--ed-ord,#18181b)" : "var(--ed-rev,#15803d)") }); s.append(c); return c; });
     var guide = sv("line", { y1: m.t, y2: m.t + ih, stroke: "var(--border)", "stroke-width": 1, style: "display:none" }); s.insertBefore(guide, s.querySelector(".ed-rev,.ed-ord"));
     host.append(s);
     var tip = el("div", "ed-tip"); host.append(tip);
@@ -28705,7 +28827,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       wrap.append(el("div", "ed-strip"), el("div", "ed-kpis"), (function () {
         var p = el("div", "panel ed-panel");
         var h = el("div", "panel-heading"); h.append(el("h2", "", "Orders & revenue"));
-        var lg = el("div", "ed-legend"); lg.innerHTML = '<span><i style="background:#15803d"></i>Revenue</span><span><i style="background:#18181b"></i>Orders</span>'; h.append(lg);
+        var lg = el("div", "ed-legend"); lg.innerHTML = '<span><i style="background:var(--ed-rev,#15803d)"></i>Revenue</span><span><i style="background:var(--ed-ord,#18181b)"></i>Orders</span>'; h.append(lg);
         p.append(h, (function () { var c = el("div"); c.id = "ed-chart"; return c; })()); return p;
       })(), (function () {
         var p = el("div", "panel ed-panel"); p.id = "ed-channels";
@@ -28872,6 +28994,35 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       else Object.keys(d.channels || {}).forEach(function (k) { add(k, d.channels[k]); });
       var rows = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).map(function (k) { return [k, cnt[k]]; });
       chHost.replaceChildren(); bubbleChart(chHost, rows, K);
+    }
+
+    /* order status: how the orders split by channel (only orders linked to a conversation can be placed) */
+    var stHost = document.getElementById("an-status");
+    if (stHost) {
+      var old = stHost.querySelector(".ed-och"); if (old) old.remove();
+      var cm = {}; (S.convs || []).forEach(function (c) { cm[c.id] = c; });
+      var per = {}, linkedN = 0, labelsSt = { pending: "processing", review: "in review", completed: "completed", cancelled: "cancelled" };
+      (S.orders || []).forEach(function (o) {
+        var c = o.conversation_id && cm[o.conversation_id]; if (!c) return;
+        var k = normChannel(c.channel), st = K.normStatus(o.status);
+        var r = per[k] || (per[k] = { n: 0, st: {} }); r.n++; r.st[st] = (r.st[st] || 0) + 1; linkedN++;
+      });
+      if (linkedN) {
+        var box2 = el("div", "ed-och"), keys2 = Object.keys(per).sort(function (a, b) { return per[b].n - per[a].n; }), mx = per[keys2[0]].n;
+        box2.append(el("h3", "ed-och-h", "Orders by channel"));
+        keys2.forEach(function (k) {
+          var r = per[k], row = el("div", "ed-och-row"); row.style.setProperty("--c", channelColor(k, K));
+          var det = Object.keys(labelsSt).filter(function (x) { return r.st[x]; }).map(function (x) { return r.st[x] + " " + labelsSt[x]; }).join(" \u00b7 ");
+          var bar = el("span", "ed-och-bar"), fill = el("i"); fill.style.width = Math.max(6, Math.round(r.n / mx * 100)) + "%"; bar.append(fill);
+          var top = el("div", "ed-och-top"); top.append(el("b", "", channelName(k, K)), el("em", "", String(r.n)));
+          row.title = channelName(k, K) + ": " + r.n + " order" + (r.n === 1 ? "" : "s") + (det ? " (" + det + ")" : "");
+          row.append(top, bar, el("small", "", det));
+          box2.append(row);
+        });
+        var unl = (S.orders || []).length - linkedN;
+        if (unl > 0) box2.append(el("p", "ofx-note", unl + " order" + (unl === 1 ? " is" : "s are") + " not linked to a conversation."));
+        stHost.append(box2);
+      }
     }
   }
 
@@ -29269,7 +29420,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   /* ---- theme: reuse the app's own toggle so the choice is saved the same way ---- */
   $("#lp-theme").addEventListener("click", function () {
     var t = document.getElementById("theme-toggle");
-    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono", "rose", "aurora", "editorial"], n = o[(o.indexOf(d.dataset.skin || d.dataset.theme) + 1) % 8]; d.dataset.theme = n === "aurora" ? "dark" : n; if (n === "aurora") d.dataset.skin = "aurora"; else delete d.dataset.skin; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
+    if (t) t.click(); else { var o = ["light", "dark", "forest", "mint", "mono", "rose", "aurora", "editorial", "studio"], n = o[(o.indexOf(d.dataset.skin || d.dataset.theme) + 1) % 9]; d.dataset.theme = n === "aurora" ? "dark" : n === "studio" ? "editorial" : n; if (n === "aurora" || n === "studio") d.dataset.skin = n; else delete d.dataset.skin; try { localStorage.setItem("orderflow-theme", n); } catch (_) {} }
   });
 
   /* ---- nav shadow + scroll reveal + card spotlight ---- */
