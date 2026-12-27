@@ -4834,7 +4834,10 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
     list.slice(0, 10).forEach(o => o.customer_id && needNames.add(o.customer_id));
     if (OLDEST.includes(st)) list.slice(-5).forEach(o => o.customer_id && needNames.add(o.customer_id));
   });
-  rows.forEach(o => { const ps = payState.get(o.id); if (ps && ps.payment_status === "unpaid" && normStatus(o.status) === "completed" && o.customer_id) needNames.add(o.customer_id); });
+  rows.forEach(o => {
+    const ps = payState.get(o.id), st = normStatus(o.status);
+    if (ps && o.customer_id && ((ps.payment_status === "unpaid" && st === "completed") || ((st === "pending" || st === "review") && (ps.payment_status === "paid" || ps.payment_status === "unpaid")))) needNames.add(o.customer_id);
+  });
   const nameRes = needNames.size ? await safe(async () => {
     const ids = [...needNames];
     const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 150) }, (_, k) =>
@@ -4905,7 +4908,12 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
       meaning: "An order is 'paid' when its invoice is Paid, 'unpaid' when its invoice is Issued/Overdue (not paid and not voided), 'voided' when the invoice was voided. Completed does not mean paid.",
       completed_orders_unpaid: { count: P.completed_unpaid_count || 0, total: round2(Number(P.completed_unpaid_total) || 0), orders: P.completed_unpaid_orders || [] },
       processing_orders_unpaid: { count: P.processing_unpaid_count || 0, total: round2(Number(P.processing_unpaid_total) || 0) },
-      paid_orders: { count: P.paid_count || 0, total: round2(Number(P.paid_total) || 0) }
+      paid_orders: { count: P.paid_count || 0, total: round2(Number(P.paid_total) || 0) },
+      payment_by_status: Object.fromEntries(Object.entries(P.payment_by_status || {}).map(([k, m]) => [statusLabel[k] || k, {
+        paid: m.paid || 0, unpaid: m.unpaid || 0, invoice_voided: m.voided || 0, no_invoice: m.no_invoice || 0
+      }])),
+      open_orders_paid: { note: "Orders still Processing or In review whose invoice is already Paid.", count: (P.open_paid || {}).count || 0, total: round2(Number((P.open_paid || {}).total) || 0), orders: ((P.open_paid || {}).orders || []).map(x => ({ ...x, status: statusLabel[x.status] || x.status })) },
+      open_orders_unpaid: { note: "Orders still Processing or In review whose invoice is not paid.", count: (P.open_unpaid || {}).count || 0, total: round2(Number((P.open_unpaid || {}).total) || 0), orders: ((P.open_unpaid || {}).orders || []).map(x => ({ ...x, status: statusLabel[x.status] || x.status })) }
     };
     result.top_products = {
       note: "Ranked from all non-cancelled orders.",
@@ -4967,6 +4975,15 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
 
     const owed = [];
     let paidCount = 0, paidTotal = 0, owedProcessing = { count: 0, total: 0 };
+    const byStatusPay = {}, openPaid = [], openUnpaid = [];
+    rows.forEach(o => {
+      const st0 = normStatus(o.status), ps0 = payState.get(o.id);
+      const bucket = byStatusPay[statusLabel[st0]] = byStatusPay[statusLabel[st0]] || { paid: 0, unpaid: 0, invoice_voided: 0, no_invoice: 0 };
+      bucket[!ps0 ? "no_invoice" : ps0.payment_status === "voided" ? "invoice_voided" : ps0.payment_status] += 1;
+      if (ps0 && (st0 === "pending" || st0 === "review") && (ps0.payment_status === "paid" || ps0.payment_status === "unpaid")) {
+        (ps0.payment_status === "paid" ? openPaid : openUnpaid).push({ order_number: o.order_number, customer: who(o), status: statusLabel[st0], total: Number(o.total) || 0, currency: o.currency, invoice_number: ps0.invoice_number, created_at: o.created_at });
+      }
+    });
     rows.forEach(o => {
       const st = normStatus(o.status), ps = payState.get(o.id);
       if (!ps || st === "cancelled") return;
@@ -4981,7 +4998,10 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
       meaning: "An order is 'paid' when its invoice is Paid, 'unpaid' when its invoice is Issued/Overdue (not paid and not voided), 'voided' when the invoice was voided. Completed does not mean paid.",
       completed_orders_unpaid: { count: owed.length, total: round2(owed.reduce((t, x) => t + x.total, 0)), orders: owed.slice(0, 50) },
       processing_orders_unpaid: { count: owedProcessing.count, total: round2(owedProcessing.total) },
-      paid_orders: { count: paidCount, total: round2(paidTotal) }
+      paid_orders: { count: paidCount, total: round2(paidTotal) },
+      payment_by_status: byStatusPay,
+      open_orders_paid: { note: "Orders still Processing or In review whose invoice is already Paid.", count: openPaid.length, total: round2(openPaid.reduce((t, x) => t + x.total, 0)), orders: openPaid.slice(0, 50) },
+      open_orders_unpaid: { note: "Orders still Processing or In review whose invoice is not paid.", count: openUnpaid.length, total: round2(openUnpaid.reduce((t, x) => t + x.total, 0)), orders: openUnpaid.slice(0, 50) }
     };
 
     // Product ranking from the latest non-cancelled orders (bounded).
@@ -5545,6 +5565,13 @@ IMPORTANT RULES:
    and for the list of completed orders that are still unpaid, and the
    payment field on each order in order_search for specific orders. Never
    answer "none" for a payment question without checking overview.payments.
+   For paid or unpaid questions about orders that are still Processing or In
+   review, use overview.payments.payment_by_status (exact counts per status:
+   paid, unpaid, invoice_voided, no_invoice) and open_orders_paid /
+   open_orders_unpaid (complete lists with customer names). Those lists are
+   complete up to 50 orders, so never say orders are "not displayed" when the
+   count is within the list. Do not use the 10-newest/5-oldest lists in
+   orders_by_status to count payments.
 
 7b. If the supplied data does not contain the answer,
    clearly explain that the information is unavailable.
