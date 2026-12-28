@@ -13637,12 +13637,17 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
         <div class="lp-try-in">
           <div class="lp-tabs" role="tablist" aria-label="Example messages">
             <button type="button" class="on" data-ex="order">New order</button>
-            <button type="button" data-ex="spanish">Spanish chat</button>
+            <button type="button" data-ex="spanish">Spanish</button>
+            <button type="button" data-ex="romanurdu">Roman Urdu</button>
+            <button type="button" data-ex="arabic">Arabic</button>
+            <button type="button" data-ex="french">French</button>
+            <button type="button" data-ex="portuguese">Portuguese</button>
+            <button type="button" data-ex="turkish">Turkish</button>
             <button type="button" data-ex="refund">Refund escalation</button>
             <button type="button" data-ex="delivery">Delivery</button>
           </div>
           <label for="lp-msg" class="sr">Customer message</label>
-          <textarea id="lp-msg" rows="4" maxlength="280" spellcheck="false"></textarea>
+          <textarea id="lp-msg" dir="auto" rows="4" maxlength="280" spellcheck="false"></textarea>
           <div class="lp-try-foot"><small id="lp-count">0 / 280</small><button class="lp-btn lp-primary" id="lp-analyze" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Analyze</button></div>
         </div>
         <div class="lp-try-out" id="lp-out" aria-live="polite">
@@ -13653,7 +13658,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
             <div><dt>Confidence</dt><dd><span class="lp-meter"><i id="lp-conf" style="--w:96%;--wn:96"></i></span><b id="lp-conf-t">96%</b></dd></div>
             <div><dt>Detected</dt><dd id="lp-detect">2 × Classic T-Shirt, size M</dd></div>
           </dl>
-          <div class="lp-draft"><small>Suggested reply</small><p id="lp-draft"></p></div>
+          <div class="lp-draft"><small>Suggested reply</small><p id="lp-draft" dir="auto"></p></div>
           <div class="lp-actions"><span class="lp-pill" id="lp-act">Approve &amp; send</span><span class="lp-pill ghost">Edit</span></div>
         </div>
       </div>
@@ -13696,7 +13701,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
         </article>
         <article class="lp-card lp-reveal" style="--d:.14s">
           <span class="lp-ic ic4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6M8 15h4"/></svg></span>
-          <h3>Write it once, in any language</h3><p>Save your products, prices, delivery rules and FAQs once. The AI answers and extracts orders in your customer’s own language, so a Spanish message gets a Spanish reply.</p>
+          <h3>Write it once, in any language</h3><p>Save your products, prices, delivery rules and FAQs once. The AI answers and extracts orders in your customer’s own language, so a Roman Urdu message gets a Roman Urdu reply, Arabic gets Arabic, Spanish gets Spanish, and so on for almost any language.</p>
           <div class="lp-vis vis-know"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:84%"></i></div>
         </article>
         <article class="lp-card lp-reveal" style="--d:.16s">
@@ -29486,6 +29491,11 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   var EX = {
     order: { text: "Hi! I want 2 black shirts size M, deliver to 12 Garden Rd please. Can I pay on delivery?", intent: "New order", risk: "low", conf: 96, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Hi! Two black Classic T-Shirts in size M are ready. We can deliver to 12 Garden Rd tomorrow and yes, cash on delivery is available. The total is $30.00. Shall I confirm your order?" },
     spanish: { text: "¡Hola! Quiero 2 camisetas negras talla M, envío a Calle Jardín 12, por favor. ¿Puedo pagar al recibir?", intent: "New order · Spanish", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "¡Hola! Dos camisetas Classic negras en talla M están listas. Podemos enviarlas a Calle Jardín 12 mañana y sí, se puede pagar al recibir. El total es $30.00. ¿Confirmo tu pedido?" },
+    romanurdu: { text: "Salam! Mujhe 2 black shirts chahiye size M mein, 12 Garden Road par deliver kar dein please. Kya cash on delivery ho sakti hai?", intent: "New order · Roman Urdu", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Walaikum Assalam! 2 black Classic T-Shirts size M tayar hain. Hum kal 12 Garden Road par deliver kar sakte hain aur haan, cash on delivery available hai. Total $30.00 hai. Kya main order confirm kar doon?" },
+    arabic: { text: "مرحباً! أريد قميصين أسودين مقاس M، التوصيل إلى 12 شارع الحديقة من فضلك. هل يمكنني الدفع عند الاستلام؟", intent: "New order · Arabic", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "مرحباً! قميصان Classic أسودان بمقاس M جاهزان. يمكننا التوصيل إلى 12 شارع الحديقة غداً، والدفع عند الاستلام متاح. الإجمالي 30.00 دولاراً. هل أؤكد الطلب؟" },
+    french: { text: "Bonjour ! Je voudrais 2 t-shirts noirs taille M, livraison au 12 rue du Jardin, s'il vous plaît. Puis-je payer à la livraison ?", intent: "New order · French", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Bonjour ! Deux t-shirts Classic noirs en taille M sont prêts. Nous pouvons livrer au 12 rue du Jardin demain et le paiement à la livraison est possible. Le total est de 30,00 $. Je confirme la commande ?" },
+    turkish: { text: "Merhaba! 2 siyah tişört istiyorum, M beden, Bahçe Caddesi 12'ye teslimat lütfen. Kapıda ödeme yapabilir miyim?", intent: "New order · Turkish", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Merhaba! M beden iki siyah Classic tişört hazır. Yarın Bahçe Caddesi 12'ye teslim edebiliriz ve kapıda ödeme mümkün. Toplam $30,00. Siparişi onaylayayım mı?" },
+    portuguese: { text: "Olá! Quero 2 camisetas pretas tamanho M, entrega na Rua do Jardim 12, por favor. Posso pagar na entrega?", intent: "New order · Portuguese", risk: "low", conf: 95, detect: "2 × Classic T-Shirt · Black · M", route: "Auto-draft", act: "Approve & send", draft: "Olá! Duas camisetas Classic pretas tamanho M estão prontas. Podemos entregar na Rua do Jardim 12 amanhã e o pagamento na entrega está disponível. O total é $30,00. Posso confirmar o pedido?" },
     refund: { text: "This is the second time my order arrived damaged. I want my money back now or I will dispute the payment.", intent: "Refund request", risk: "high", conf: 91, detect: "Damaged item · chargeback mention", route: "Needs human review", act: "Send to review", draft: "I'm so sorry your order arrived damaged again. A team member will review this right away and contact you with a refund or replacement. Thank you for your patience." },
     delivery: { text: "Hello, where is my order #OF-1038? It was supposed to arrive yesterday.", intent: "Delivery question", risk: "low", conf: 94, detect: "Order #OF-1038 · delivery status", route: "Auto-draft", act: "Approve & send", draft: "Hi! Order #OF-1038 is on its way and should reach you today by 6 PM. I'll message you the moment it is delivered. Sorry for the wait!" }
   };
@@ -29494,6 +29504,11 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   function guess(t) {
     var s = t.toLowerCase();
     if (/refund|money back|damag|broken|dispute|chargeback|scam|angry|complain|worst|reembols|devoluci|dañad|roto/.test(s)) return "refund";
+    if (/[\u0600-\u06FF]/.test(t)) return "arabic";
+    if (/(merhaba|istiyorum|lütfen|teşekkür|sipariş|kapıda)/.test(s)) return "turkish";
+    if (/\b(mujhe|chahiye|kya|karein|kar dein|salam|aap|hai)\b/.test(s)) return "romanurdu";
+    if (/\b(bonjour|je voudrais|s'il vous|livraison|merci)\b/.test(s)) return "french";
+    if (/\b(olá|quero|obrigad[oa]|por favor, entrega)\b/.test(s) && !/\b(hola)\b/.test(s)) return "portuguese";
     if (/\b(hola|quiero|por favor|gracias|pedido|envío|camiseta|buenas)\b/.test(s)) return "spanish";
     if (/where|track|deliver|arriv|shipping|late|status/.test(s) && !/\b(i want|i need|order \d|buy)\b/.test(s)) return "delivery";
     return "order";
