@@ -11892,6 +11892,11 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ed-och-bar i { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--c) 62%, var(--surface)); }
 .ed-och-row small { color: var(--muted); font-size: 11.5px; }
 .ofx-legend + .ofx-note { margin-top: 14px; }
+/* reserve the space of the Conversations/Approvals tabs until they are inserted, so the inbox doesn't jump on load */
+:root[data-theme="editorial"] #view-inbox:not(:has(#ed-inbox-tabs)) > .page-heading { padding-bottom: 59px; }
+/* same for the channel strip that is added under the heading (all themes) */
+#view-inbox:not(:has(#of-m-strip)) > .page-heading { margin-bottom: 72px; }
+@media (max-width: 760px) { #view-inbox:not(:has(#of-m-strip)) > .page-heading { margin-bottom: 74px; } }
 /* ===== Studio (9th theme): a skin on Editorial. Floating rounded shell, near-black sidebar, soft grey canvas,
    white pill-radius cards. Black / white / grey only; status, channel and payment colours are left alone. ===== */
 :root[data-theme="editorial"][data-skin="studio"] {
@@ -11908,7 +11913,6 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
   --of-spark: linear-gradient(135deg, #d4d4d4, #151515); --of-spark-glow: rgba(0,0,0,.35);
   --st-sb-text: #a9a9a9;
 }
-:is(html,body):has(> .app), :root[data-theme="editorial"][data-skin="studio"] body { background: #d9d9d9; }
 :root[data-theme="editorial"][data-skin="studio"] body { background: #d9d9d9; }
 
 /* shell: one big rounded sheet with the sidebar inset inside it */
@@ -11931,7 +11935,7 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 
 /* top bar: pill search on the left, dark pill with the controls on the right */
 :root[data-theme="editorial"][data-skin="studio"] .main { background: transparent; }
-:root[data-theme="editorial"][data-skin="studio"] .topbar { background: var(--bg) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 22px; height: 78px; }
+:root[data-theme="editorial"][data-skin="studio"] .topbar { background: var(--bg) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 22px; }
 :root[data-theme="editorial"][data-skin="studio"] .content { padding: 4px 22px 60px; }
 :root[data-theme="editorial"][data-skin="studio"] .topbar :is(.global-search, .ofh-search, .of-search, [class*="search"]) { border-radius: 99px; }
 :root[data-theme="editorial"][data-skin="studio"] .topbar :is(input[type="search"], input[type="text"]) { border-radius: 99px; }
@@ -12001,6 +12005,23 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 }
 :root[data-theme="editorial"][data-skin="studio"] #add-order-btn.btn.btn-primary, :root[data-theme="editorial"][data-skin="studio"] #ai-save-settings-btn.ai-provider-primary { background: #151515 !important; border-color: #151515 !important; color: #fff !important; }
 :root[data-theme="editorial"][data-skin="studio"] .of-customer-contact-icon, :root[data-theme="editorial"][data-skin="studio"] .ofa-val, :root[data-theme="editorial"][data-skin="studio"] .ofa-lab { color: #151515 !important; }
+
+/* logo: monochrome, light mark on the dark sidebar, ink mark on the light top bar */
+:root[data-theme="editorial"][data-skin="studio"] { --of-logo-side: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%226%22 y1=%226%22 x2=%2258%22 y2=%2258%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffffff%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23cfcfcf%22/%3E%3Cstop offset=%221%22 stop-color=%22%238a8a8a%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m%22 x1=%2230%22 y1=%2258%22 x2=%2262%22 y2=%2220%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23bdbdbd%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ffffff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M45 15C33 8.500 16 13 12.500 29.500 10 43 21 54 35 50%22 stroke=%22url(%23c)%22 stroke-width=%229%22/%3E%3Cpath d=%22M27 49C42 45.500 52 33 58 13.500%22 stroke=%22url(%23c)%22 stroke-width=%226%22/%3E%3Cpath d=%22M38 55C51 51 59 41 62 27%22 stroke=%22url(%23m)%22 stroke-width=%224.500%22/%3E%3C/svg%3E"); --of-logo-top: var(--of-logo-ink); }
+/* top bar height only on desktop; phones keep the normal bar */
+@media (max-width: 900px) { :root[data-theme="editorial"][data-skin="studio"] .topbar { height: 58px; padding: 0 14px; } }
+/* sliders and leftover greens inside Settings */
+:root[data-theme="editorial"][data-skin="studio"] input[type=range] { accent-color: #151515; }
+:root[data-theme="editorial"][data-skin="studio"] .of-approve { border-radius: 99px !important; }
+@media (max-width: 760px) { :root[data-theme="editorial"][data-skin="studio"] .chat-actions .of-approve, :root:root[data-theme="editorial"][data-skin="studio"] .chat-actions button.of-approve { border-radius: 99px !important; } }
+/* notices and toggle rows are white, not the page grey */
+:root[data-theme="editorial"][data-skin="studio"] .of-kb-banner, :root[data-theme="editorial"][data-skin="studio"] .ofk-toggle, :root[data-theme="editorial"][data-skin="studio"] .of-tool-toggle, :root[data-theme="editorial"][data-skin="studio"] .of-tool-toggle.on { background: #fff !important; border-color: #e2e2e2 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .of-kb-banner { border-radius: 20px; }
+/* monochrome details */
+:root[data-theme="editorial"][data-skin="studio"] .of-customer-card::before, :root[data-theme="editorial"][data-skin="studio"] .of-record-card::before { background: #d4d4d4 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .knowledge-section > h3 { color: #151515 !important; border-left-color: #151515 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .knowledge-section > h3::before { background: #151515 !important; }
+:root[data-theme="editorial"][data-skin="studio"] .nav button { gap: 11px; white-space: nowrap; padding: 10px 12px; }
 
 /* ===== One logo everywhere: transparent mark (no tile), colour matched to the surface ===== */
 :root {
@@ -12986,14 +13007,17 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-md th, .of-md td { padding: 6px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .of-md th { font-weight: 700; background: color-mix(in srgb, currentColor 6%, transparent); } .of-md tr:last-child td { border-bottom: 0; }
 
-/* Approval Queue: the High priority badge is a solid red chip in every theme, so it stays visible on the red-tinted case header */
-.aq-badges .pill.red { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(185,28,28,.25); }
-.aq-badges .pill.red::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .9; }
-:root[data-theme="mono"] .aq-badges .pill.red { background: #9a2e2e !important; border-color: #9a2e2e !important; }
-:root[data-theme="forest"] .aq-badges .pill.red { background: #b53a3a !important; border-color: #b53a3a !important; }
-:root[data-theme="mint"] .aq-badges .pill.red { background: #c0413d !important; border-color: #c0413d !important; }
-:root[data-theme="dark"] .aq-badges .pill.red { background: #e5484d !important; border-color: #e5484d !important; box-shadow: none; }
-:root[data-skin="aurora"] .aq-badges .pill.red { background: #e11d48 !important; border-color: #e11d48 !important; box-shadow: 0 4px 14px -6px rgba(225,29,72,.7); }
+/* Approval Queue: the High priority badge matches the "Pending review" badge, in red (soft red fill, dark red text) */
+.aq-badges .pill.red { background: #fdeaea !important; border: 1px solid #f5c2c2 !important; color: #b42318 !important; font-weight: 650; }
+:root[data-theme="mono"] .aq-badges .pill.red { background: #f7e6e6 !important; border-color: #e4c4c4 !important; color: #8c2a2a !important; }
+:root[data-theme="dark"] .aq-badges .pill.red { background: #3a1619 !important; border-color: #6e2a30 !important; color: #ff9ba0 !important; }
+:root[data-skin="aurora"] .aq-badges .pill.red { background: rgba(225,29,72,.16) !important; border-color: rgba(251,113,133,.4) !important; color: #fda4af !important; box-shadow: none; }
+
+/* Analytics: Order status and Human review use the same colours as the status badges (light, dark and aurora keep their own) */
+:root { --an-done: var(--ok); --an-proc: var(--accent); --an-review: var(--violet); --an-cancel: var(--rose); --an-wait: var(--amber); --an-ok: var(--ok); --an-rej: var(--rose); }
+:root[data-theme="forest"], :root[data-theme="mint"], :root[data-theme="mono"], :root[data-theme="rose"], :root[data-theme="editorial"] {
+  --an-done: #16a34a; --an-proc: #2563eb; --an-review: #8b5cf6; --an-cancel: #e5484d; --an-wait: #f59e0b; --an-ok: #16a34a; --an-rej: #e5484d;
+}
 
 /* Approve confirmation popup */
 .of-customer-dialog[data-pop="approve"] { --pg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
@@ -13085,6 +13109,19 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ofo .ofo-pay-body { flex: 1; }
 .ofo .ofv-totals .ofv-tl.grand { border-top: 0; margin-top: 0; padding: 12px 0; }
 @media (max-width: 760px) { .ofo .ofv-foot:not(:has(.ofv-btn.pay)) { display: none; } }
+
+/* Smart Inbox: the Resolve button follows the theme colour (light, dark and aurora keep their green) */
+:root[data-theme="forest"] .of-resolve, :root[data-theme="mint"] .of-resolve, :root[data-theme="mono"] .of-resolve, :root[data-theme="rose"] .of-resolve, :root[data-theme="editorial"] .of-resolve {
+  --rc: var(--accent); --rs: var(--accent-soft); --rl: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: none; }
+:root[data-theme="forest"] .of-resolve.is-resolved, :root[data-theme="mint"] .of-resolve.is-resolved, :root[data-theme="mono"] .of-resolve.is-resolved, :root[data-theme="rose"] .of-resolve.is-resolved, :root[data-theme="editorial"] .of-resolve.is-resolved { color: var(--on-accent, #fff); }
+/* Smart Inbox: the Approve button follows the theme colour too */
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) .of-approve:not(:disabled):not(:hover) { background: var(--accent-soft) !important; color: var(--accent-ink, var(--accent)) !important; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)) !important; }
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) .of-approve:disabled { background: var(--accent-soft) !important; color: var(--accent-ink, var(--accent)) !important; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)) !important; }
+:root:is([data-theme="forest"],[data-theme="mint"],[data-theme="mono"],[data-theme="rose"],[data-theme="editorial"]) .of-approve:hover:not(:disabled) { background: var(--accent) !important; color: var(--on-accent, #fff) !important; border-color: var(--accent) !important; }
+
+/* Mono: notices and toggle rows are white so they stand apart from the grey page */
+:root[data-theme="mono"] .demo-note, :root[data-theme="mono"] .of-kb-banner, :root[data-theme="mono"] .ofk-toggle, :root[data-theme="mono"] .of-tool-toggle, :root[data-theme="mono"] .of-tool-toggle.on { background: #fff !important; border-color: #dcdcdc !important; }
+:root[data-theme="mono"] .details-title h3, :root[data-theme="mono"] h2[data-ofico="chat"], :root[data-theme="editorial"][data-skin="studio"] .details-title h3, :root[data-theme="editorial"][data-skin="studio"] h2[data-ofico="chat"] { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--text) !important; }
 </style>
 <style id="orderflow-landing">
 /* ===== Marketing / landing screen (signed-out only) ===== */
@@ -26470,7 +26507,7 @@ window.ofChooseWhatsAppMode = function () {
     const tot = Object.values(stCounts).reduce((a, b) => a + b, 0);
     if (!tot) st.append(el("div", "ofx-empty", "No orders yet."));
     else {
-      const colors = { completed: "var(--ok)", pending: "var(--accent)", review: "var(--violet)", cancelled: "var(--rose)" };
+      const colors = { completed: "var(--an-done)", pending: "var(--an-proc)", review: "var(--an-review)", cancelled: "var(--an-cancel)" };
       const labels = { completed: "Completed", pending: "Processing", review: "In review", cancelled: "Cancelled" };
       const stack = el("div", "ofx-stack");
       Object.keys(labels).forEach(key => { if (stCounts[key]) { const s = el("span"); s.style.flex = stCounts[key]; s.style.background = colors[key]; s.title = `${labels[key]}: ${stCounts[key]}`; stack.append(s); } });
@@ -26486,7 +26523,7 @@ window.ofChooseWhatsAppMode = function () {
     if (!all) rv.append(el("div", "ofx-empty", "No requests have needed human review yet. Sensitive cases will appear here."));
     else {
       const grid = el("div", "ofx-mini");
-      [["Waiting", awaiting, "var(--amber)"], ["Approved", S.appr.approved, "var(--ok)"], ["Rejected", S.appr.rejected, "var(--rose)"]].forEach(([l, v, c]) => { const b = el("div", "ofx-mini-item"); b.style.setProperty("--c", c); b.append(el("strong", "", String(v)), el("span", "", l)); grid.append(b); });
+      [["Waiting", awaiting, "var(--an-wait)"], ["Approved", S.appr.approved, "var(--an-ok)"], ["Rejected", S.appr.rejected, "var(--an-rej)"]].forEach(([l, v, c]) => { const b = el("div", "ofx-mini-item"); b.style.setProperty("--c", c); b.append(el("strong", "", String(v)), el("span", "", l)); grid.append(b); });
       rv.append(grid);
       rv.append(el("p", "ofx-note", `${all} request${all === 1 ? "" : "s"} were flagged for a person to check. ${decided ? Math.round(S.appr.approved / decided * 100) + "% of decided cases were approved." : "None decided yet."}`));
     }
@@ -28829,9 +28866,6 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
         var h = el("div", "panel-heading"); h.append(el("h2", "", "Orders & revenue"));
         var lg = el("div", "ed-legend"); lg.innerHTML = '<span><i style="background:var(--ed-rev,#15803d)"></i>Revenue</span><span><i style="background:var(--ed-ord,#18181b)"></i>Orders</span>'; h.append(lg);
         p.append(h, (function () { var c = el("div"); c.id = "ed-chart"; return c; })()); return p;
-      })(), (function () {
-        var p = el("div", "panel ed-panel"); p.id = "ed-channels";
-        return p;
       })());
       anchor.parentNode.insertBefore(wrap, anchor);
     }
@@ -28868,7 +28902,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     ], 1);
 
     /* orders by channel — horizontal bars with exact counts and percentages */
-    var box = document.getElementById("ed-channels"); box.replaceChildren();
+    var box = document.getElementById("ed-channels"); if (!box) return; box.replaceChildren();
     var convCh = {}; (S.convs || []).forEach(function (c) { convCh[c.id] = c; });
     /* channels are read from the data, so a new channel appears on its own */
     var chanOf = function (v) {
@@ -28985,16 +29019,6 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     areaChart(host, d.buckets.map(function (b) { return new Date(b.t); }), [
       { name: key === "revenue" ? "Revenue" : key === "orders" ? "Orders" : "Conversations", fill: true, values: d.buckets.map(function (b) { return b[key]; }), fmt: fmt }
     ], d.step);
-
-    /* the channel donut becomes the same bubble chart as the Overview */
-    var chHost = document.getElementById("an-channels");
-    if (chHost) {
-      var cnt = {}, add = function (k, n) { k = normChannel(k); cnt[k] = (cnt[k] || 0) + (Number(n) || 0); };
-      if (S.chStats && S.chStats.channels) S.chStats.channels.forEach(function (r) { add(r.channel, r.count); });
-      else Object.keys(d.channels || {}).forEach(function (k) { add(k, d.channels[k]); });
-      var rows = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).map(function (k) { return [k, cnt[k]]; });
-      chHost.replaceChildren(); bubbleChart(chHost, rows, K);
-    }
 
     /* order status: how the orders split by channel (only orders linked to a conversation can be placed) */
     var stHost = document.getElementById("an-status");
