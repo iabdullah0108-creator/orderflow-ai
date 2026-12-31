@@ -13029,6 +13029,13 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-md p { margin: 0 0 8px; }
 .of-md .of-md-h { font-weight: 700; font-size: 1.05em; margin: 10px 0 6px; }
 .of-md strong { font-weight: 700; }
+.of-md .of-st { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 700; font-size: .88em; line-height: 1.55; white-space: nowrap; vertical-align: baseline; border: 1px solid transparent; }
+.of-md .of-st-green { background: color-mix(in srgb, #16a34a 17%, transparent); border-color: color-mix(in srgb, #16a34a 30%, transparent); color: color-mix(in srgb, #15803d 78%, currentColor); }
+.of-md .of-st-red { background: color-mix(in srgb, #dc2626 15%, transparent); border-color: color-mix(in srgb, #dc2626 30%, transparent); color: color-mix(in srgb, #b91c1c 78%, currentColor); }
+.of-md .of-st-amber { background: color-mix(in srgb, #d97706 17%, transparent); border-color: color-mix(in srgb, #d97706 32%, transparent); color: color-mix(in srgb, #b45309 78%, currentColor); }
+.of-md .of-st-blue { background: color-mix(in srgb, #2563eb 15%, transparent); border-color: color-mix(in srgb, #2563eb 30%, transparent); color: color-mix(in srgb, #1d4ed8 78%, currentColor); }
+.of-md .of-st-grey { background: color-mix(in srgb, #64748b 16%, transparent); border-color: color-mix(in srgb, #64748b 30%, transparent); color: color-mix(in srgb, #475569 78%, currentColor); }
+
 .of-md ul, .of-md ol { margin: 4px 0 8px; padding-left: 20px; }
 .of-md li { margin: 3px 0; padding-left: 2px; } .of-md li::marker { color: var(--ai-accent, currentColor); }
 .of-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, currentColor 10%, transparent); }
@@ -25201,9 +25208,11 @@ if (!navigator.onLine) {
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok || result.success === false) {
-        throw new Error(
+        const failure = new Error(
           result.error || "Smart Assistant could not process your request."
         );
+        if (result.code === "plan_feature") failure.planBlock = true;
+        throw failure;
       }
 
       if (
@@ -25231,7 +25240,7 @@ if (!navigator.onLine) {
   typingIndicator.remove();
 
   addMessage(
-    getFunnyErrorMessage(),
+    error && error.planBlock ? error.message : getFunnyErrorMessage(),
     "assistant"
   );
 
@@ -29422,7 +29431,41 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       inline(para, ln.trim()); i++;
     }
   }
-  window.ofMd = render;
+  /* Status words (Paid, Overdue, Cancelled ...) become small coloured badges, the way they look in the app.
+     Only a whole table cell, a whole **bold** span, or a status at the end of a "label: status" line is
+     changed, so ordinary sentences are never touched. Words in other languages stay plain text. */
+  var TONES = {
+    green: ["paid", "completed", "complete", "approved", "resolved", "delivered"],
+    red: ["overdue", "cancelled", "canceled", "voided", "rejected", "failed"],
+    amber: ["unpaid", "issued", "waiting", "awaiting review", "partially paid", "partial", "refunded"],
+    blue: ["processing", "pending", "in progress"],
+    grey: ["draft"]
+  };
+  var TONE_OF = {};
+  Object.keys(TONES).forEach(function (t) { TONES[t].forEach(function (w) { TONE_OF[w] = t; }); });
+  function toneFor(text) { return TONE_OF[String(text || "").trim().toLowerCase().replace(/[.!,;:]+$/, "")] || ""; }
+  function badge(text, tone) { var b = node("span", "of-st of-st-" + tone, text.trim().replace(/[.!,;:]+$/, "")); return b; }
+  function decorate(container) {
+    Array.prototype.forEach.call(container.querySelectorAll("td, th, strong"), function (el) {
+      if (el.children.length && el.tagName !== "TD" && el.tagName !== "TH") return;
+      var txt = el.textContent, tone = toneFor(txt);
+      if (!tone) return;
+      if (el.tagName === "STRONG") { el.replaceWith(badge(txt, tone)); return; }
+      el.replaceChildren(badge(txt, tone));
+    });
+    Array.prototype.forEach.call(container.querySelectorAll("li, p"), function (el) {
+      var last = el.lastChild;
+      if (!last || last.nodeType !== 3) return;
+      var m = /^([\s\S]*[:\u2013\u2014-]\s+)([A-Za-z][A-Za-z ]{2,18}[A-Za-z])[.!]?\s*$/.exec(last.nodeValue);
+      if (!m) return;
+      var tone = toneFor(m[2]);
+      if (!tone) return;
+      last.nodeValue = m[1];
+      el.append(badge(m[2], tone));
+    });
+  }
+  var baseRender = render;
+  window.ofMd = function (container, text) { baseRender(container, text); try { decorate(container); } catch (_) {} };
 })();
 </script>
 <script id="orderflow-landing-js">
