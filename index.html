@@ -11858,6 +11858,17 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .ed-pay.unpaid { background: #fef3c7; color: #92400e; }
 .ed-pay.paid { background: #ecfdf5; color: #166534; }
 .ed-pay.voided { background: #f3f2ee; color: #64748b; }
+.ed-pay.overdue { background: #fde8e8; color: #b42323; }
+:root[data-theme="dark"] .ed-pay.overdue, :root[data-skin="aurora"] .ed-pay.overdue { background: rgba(248,113,113,.16); color: #f87171; }
+.ed-inv-due { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 2px; font-size: 12.5px; color: var(--muted); }
+.ed-inv-link { border: 0; background: none; padding: 2px 4px; font: inherit; font-weight: 650; color: var(--accent-ink, var(--accent)); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ofv-due-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface2); }
+.ofv-due-edit label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.ofv-due-edit input[type="date"] { font: inherit; font-size: 13.5px; letter-spacing: 0; text-transform: none; font-weight: 550; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; }
+.ofv-due-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ofv-due-err { flex-basis: 100%; min-height: 0; color: var(--red, #c93a3a); font-size: 12px; }
+.ofv-due-err:empty { display: none; }
+
 .of-order-total { display: flex; flex-direction: column; align-items: flex-start; }
 .of-order-action.pay { color: #15803d !important; font-weight: 700; }
 .of-order-action.pay:hover { background: #ecfdf5 !important; border-color: #bbf7d0 !important; }
@@ -13029,17 +13040,18 @@ html #of-order-dialog .btn:disabled { opacity: .65; }
 .of-md p { margin: 0 0 8px; }
 .of-md .of-md-h { font-weight: 700; font-size: 1.05em; margin: 10px 0 6px; }
 .of-md strong { font-weight: 700; }
-.of-md .of-st { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 700; font-size: .88em; line-height: 1.55; white-space: nowrap; vertical-align: baseline; border: 1px solid transparent; }
-.of-md .of-st-green { background: color-mix(in srgb, #16a34a 17%, transparent); border-color: color-mix(in srgb, #16a34a 30%, transparent); color: color-mix(in srgb, #15803d 78%, currentColor); }
-.of-md .of-st-red { background: color-mix(in srgb, #dc2626 15%, transparent); border-color: color-mix(in srgb, #dc2626 30%, transparent); color: color-mix(in srgb, #b91c1c 78%, currentColor); }
-.of-md .of-st-amber { background: color-mix(in srgb, #d97706 17%, transparent); border-color: color-mix(in srgb, #d97706 32%, transparent); color: color-mix(in srgb, #b45309 78%, currentColor); }
-.of-md .of-st-blue { background: color-mix(in srgb, #2563eb 15%, transparent); border-color: color-mix(in srgb, #2563eb 30%, transparent); color: color-mix(in srgb, #1d4ed8 78%, currentColor); }
-.of-md .of-st-grey { background: color-mix(in srgb, #64748b 16%, transparent); border-color: color-mix(in srgb, #64748b 30%, transparent); color: color-mix(in srgb, #475569 78%, currentColor); }
-:root[data-theme="dark"] .of-md .of-st-green, :root[data-skin="aurora"] .of-md .of-st-green { color: color-mix(in srgb, #4ade80 80%, #fff); }
-:root[data-theme="dark"] .of-md .of-st-red, :root[data-skin="aurora"] .of-md .of-st-red { color: color-mix(in srgb, #f87171 80%, #fff); }
-:root[data-theme="dark"] .of-md .of-st-amber, :root[data-skin="aurora"] .of-md .of-st-amber { color: color-mix(in srgb, #fbbf24 80%, #fff); }
-:root[data-theme="dark"] .of-md .of-st-blue, :root[data-skin="aurora"] .of-md .of-st-blue { color: color-mix(in srgb, #60a5fa 80%, #fff); }
-:root[data-theme="dark"] .of-md .of-st-grey, :root[data-skin="aurora"] .of-md .of-st-grey { color: color-mix(in srgb, #cbd5e1 85%, #fff); }
+/* Assistant status words: plain coloured text, with a shade picked per theme so it stays easy on the eyes. */
+.of-md .of-st { font-weight: 700; white-space: nowrap; }
+.of-md .of-st-green { color: var(--st-g); } .of-md .of-st-red { color: var(--st-r); } .of-md .of-st-amber { color: var(--st-a); } .of-md .of-st-blue { color: var(--st-b); } .of-md .of-st-grey { color: var(--st-n); }
+:root .of-md { --st-g: #12805c; --st-r: #c93a3a; --st-a: #a85a08; --st-b: #2b59e8; --st-n: #667085; }
+:root[data-theme="dark"] .of-md { --st-g: #4fd1a1; --st-r: #ff8f8f; --st-a: #f2b45a; --st-b: #7b9cff; --st-n: #8d95a9; }
+:root[data-theme="forest"] .of-md { --st-g: #1d7a4c; --st-r: #b83e3e; --st-a: #9a5c12; --st-b: #2a6a92; --st-n: #5c6f64; }
+:root[data-theme="mint"] .of-md { --st-g: #2a7f4f; --st-r: #bc4444; --st-a: #a2610f; --st-b: #2c669c; --st-n: #63695f; }
+:root[data-theme="mono"] .of-md { --st-g: #1f7a46; --st-r: #9a2e2e; --st-a: #7a5410; --st-b: #34558b; --st-n: #555555; }
+:root[data-theme="rose"] .of-md { --st-g: #15803d; --st-r: #c81e3a; --st-a: #a8510a; --st-b: #3b5bdb; --st-n: #6b6b75; }
+:root[data-theme="editorial"] .of-md { --st-g: #15803d; --st-r: #c62828; --st-a: #a8500a; --st-b: #1d5fb8; --st-n: #5f6b7c; }
+:root[data-theme="editorial"][data-skin="studio"] .of-md { --st-g: #15803d; --st-r: #c62828; --st-a: #a8500a; --st-b: #2257b8; --st-n: #5f5f5f; }
+:root[data-skin="aurora"] .of-md { --st-g: #6ff0d4; --st-r: #ff8fa3; --st-a: #ffc27a; --st-b: #8fb4ff; --st-n: #8f96bd; }
 
 .of-md ul, .of-md ol { margin: 4px 0 8px; padding-left: 20px; }
 .of-md li { margin: 3px 0; padding-left: 2px; } .of-md li::marker { color: var(--ai-accent, currentColor); }
@@ -17395,6 +17407,61 @@ function printInvoice(invoice) {
   }, 250);
 }
 
+/* ---- Invoice due dates: wording and the small editor used by the invoice and order popups ---- */
+window.ofDueText = function (inv) {
+  if (!inv || !inv.due_at) return "On receipt";
+  var d = new Date(inv.due_at);
+  if (Number.isNaN(d.getTime())) return "On receipt";
+  var base = d.toLocaleDateString();
+  var st = String(inv.status || "").toLowerCase();
+  if (st === "paid" || st === "voided" || st === "cancelled" || st === "draft") return base;
+  var days = Math.ceil((d.getTime() - Date.now()) / 86400000);
+  if (days < 0) { var n = -days; return base + " \u00b7 " + n + (n === 1 ? " day" : " days") + " overdue"; }
+  if (days === 0) return base + " \u00b7 due today";
+  if (days <= 14) return base + " \u00b7 in " + days + (days === 1 ? " day" : " days");
+  return base;
+};
+window.ofDueEditor = function (inv, done) {
+  var box = document.createElement("div"); box.className = "ofv-due-edit";
+  var lab = document.createElement("label"); lab.textContent = "Due date";
+  var inp = document.createElement("input"); inp.type = "date";
+  if (inv.due_at) {
+    var cur = new Date(inv.due_at);
+    if (!Number.isNaN(cur.getTime())) inp.value = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0");
+  }
+  lab.append(inp);
+  var err = document.createElement("small"); err.className = "ofv-due-err"; err.setAttribute("role", "alert");
+  function btn(text, cls) { var b = document.createElement("button"); b.type = "button"; b.className = "ofv-btn " + (cls || ""); b.textContent = text; return b; }
+  var save = btn("Save", "primary"), clear = btn("No due date"), cancel = btn("Cancel");
+  var row = document.createElement("div"); row.className = "ofv-due-btns"; row.append(save, clear, cancel);
+  box.append(lab, row, err);
+  async function send(iso) {
+    err.textContent = ""; save.disabled = clear.disabled = true;
+    try {
+      var sd = await supabaseClient.auth.getSession();
+      if (!sd || !sd.data || !sd.data.session) throw new Error("Please sign in again to continue.");
+      var r = await fetch("/api/invoices/" + encodeURIComponent(inv.id) + "/due", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sd.data.session.access_token },
+        body: JSON.stringify({ due_at: iso })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(j.error || "Could not update the due date.");
+      inv.due_at = j.due_at || iso; if (j.status) inv.status = j.status;
+      done(inv, false);
+    } catch (e) { err.textContent = e.message || "Could not update the due date."; save.disabled = clear.disabled = false; }
+  }
+  save.addEventListener("click", function () {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value || "");
+    if (!m) { err.textContent = "Pick a date, or choose No due date."; return; }
+    send(new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).toISOString());
+  });
+  clear.addEventListener("click", function () { send(null); });
+  cancel.addEventListener("click", function () { done(inv, true); });
+  setTimeout(function () { try { inp.focus(); } catch (_) {} }, 30);
+  return box;
+};
+
 function showInvoiceDetails(invoice) {
   const currency = String(invoice.currency || "PKR").toUpperCase();
   const status = String(invoice.status || "issued").toLowerCase();
@@ -17438,14 +17505,17 @@ function showInvoiceDetails(invoice) {
   ));
   amountBox.append(el("div", "ofv-amount-label", amountLabel), amountValue);
 
+  let dueValueEl = null;
   const dates = el("div", "ofv-dates");
   [
     ["Issued", formatRecordDate(invoice.issued_at || invoice.created_at)],
-    ["Due", invoice.due_at ? formatRecordDate(invoice.due_at) : "On receipt"],
+    ["Due", window.ofDueText(invoice)],
     ["Order", invoice.order_number || "—"]
   ].forEach(([label, value]) => {
     const cell = el("div");
-    cell.append(el("span", "", label), el("b", "", value));
+    const valueEl = el("b", "", value);
+    if (label === "Due") dueValueEl = valueEl;
+    cell.append(el("span", "", label), valueEl);
     dates.append(cell);
   });
   amount.append(amountBox, dates);
@@ -17572,7 +17642,28 @@ function showInvoiceDetails(invoice) {
     });
   }
 
+  let dueBtn = null;
+  if (invoice.id && status !== "voided" && status !== "cancelled" && status !== "paid") {
+    dueBtn = el("button", "ofv-btn", "Due date");
+    dueBtn.type = "button";
+    dueBtn.addEventListener("click", () => {
+      const open = body.querySelector(".ofv-due-edit");
+      if (open) { open.remove(); return; }
+      const editor = window.ofDueEditor(invoice, (updated, cancelled) => {
+        editor.remove();
+        if (cancelled) return;
+        if (dueValueEl) dueValueEl.textContent = window.ofDueText(updated);
+        notify(updated.due_at ? "Due date saved." : "Due date removed.");
+        try { fetchInvoicesPage(false); } catch (_) {}
+        try { if (typeof window.renderOrderCards === "function") window.renderOrderCards(); } catch (_) {}
+        try { if (window.ofRefreshInsights) window.ofRefreshInsights(false); } catch (_) {}
+      });
+      body.prepend(editor);
+    });
+  }
+
   if (payBtn) actions.append(payBtn);
+  if (dueBtn) actions.append(dueBtn);
   actions.append(copy, print, done);
   foot.append(actions);
 
@@ -27897,7 +27988,18 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     ddCur.disable(!canEdit); S.widgets.currency = ddCur;
     var fCur = field("Business currency", ddCur.el, { help: "Used for new orders and invoices. Existing records keep the currency they were created in." });
 
-    bizGrid.append(fName, fType, fCountry, fPhone, fCur); biz.append(bizGrid);
+    bizGrid.append(fName, fType, fCountry, fPhone, fCur);
+
+    // payment terms: the due date new invoices get; any single invoice can still be changed
+    var ddDue = null, dueNow = ws.default_due_days == null ? "" : String(ws.default_due_days);
+    if (ws.due_days_supported) {
+      var dueOpts = [{ value: "", label: "No due date (on receipt)" }].concat([3, 7, 14, 15, 30, 45, 60].map(function (n) { return { value: String(n), label: n + " days after issue" }; }));
+      if (dueNow && !dueOpts.some(function (o) { return o.value === dueNow; })) dueOpts.push({ value: dueNow, label: dueNow + " days after issue" });
+      ddDue = dropdown({ options: dueOpts, value: dueNow, placeholder: "Choose payment terms", onChange: function (v) { mark("default_due_days", v !== dueNow); } });
+      ddDue.disable(!canEdit); S.widgets.due = ddDue;
+      bizGrid.append(field("Payment terms", ddDue.el, { help: "New invoices get this due date automatically, and unpaid ones turn Overdue after it. You can change the date on any single invoice." }));
+    }
+    biz.append(bizGrid);
 
     // Profile + workspace
     var side = el("div", "ofac-side");
@@ -27976,6 +28078,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
           if (!okc) { ddCur.set(ws.currency); S.mark("currency", false); delete body.currency; if (!Object.keys(body).length) return; }
           else body.currency = nc;
         }
+        if (S.dirty.default_due_days && ddDue) { var dv = ddDue.get(); body.default_due_days = dv === "" ? null : Number(dv); }
         if (S.dirty.country) { if (!ddCountry.get()) { setErr(fCountry, "Choose a country."); bad = true; } else body.country = ddCountry.get(); }
         if (S.dirty.phone) { if (!checkPhone(true)) bad = true; else body.phone = currentPhone(); }
       }
@@ -29202,7 +29305,8 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       if (!inv || st === null) { if (oStatus === "cancelled") { /* nothing owed */ } return; }
       var cell = row.querySelector(".of-order-total");
       if (cell) {
-        var c = el("span", "ed-pay " + st); c.append(el("i"), document.createTextNode((st === "paid" ? "Paid" : st === "voided" ? "Voided" : "Unpaid") + " \u00b7 " + (inv.invoice_number || "Invoice")));
+        var overRow = st === "unpaid" && String(inv.status || "").toLowerCase() === "overdue";
+        var c = el("span", "ed-pay " + (overRow ? "overdue" : st)); c.append(el("i"), document.createTextNode((st === "paid" ? "Paid" : st === "voided" ? "Voided" : overRow ? "Overdue" : "Unpaid") + " \u00b7 " + (inv.invoice_number || "Invoice")));
         cell.append(c);
       }
       if (st === "unpaid" && oStatus !== "cancelled") {
@@ -29240,9 +29344,33 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
           var inv = payMap[order.id]; sec.replaceChildren();
           if (!inv) { sec.append(el("p", "ed-inv-muted", "No invoice is linked to this order.")); return; }
           var st = payState(inv), top = el("div", "ed-inv-top");
+          var over = st === "unpaid" && String(inv.status || "").toLowerCase() === "overdue";
           var num = el("div"); num.append(el("b", "", inv.invoice_number || "Invoice"), el("span", "ed-inv-muted", money(inv)));
-          var chip = el("span", "ed-pay " + st); chip.append(el("i"), document.createTextNode(st === "paid" ? "Paid" : st === "voided" ? "Voided" : "Unpaid"));
+          var chip = el("span", "ed-pay " + (over ? "overdue" : st)); chip.append(el("i"), document.createTextNode(st === "paid" ? "Paid" : st === "voided" ? "Voided" : over ? "Overdue" : "Unpaid"));
           top.append(num, chip); sec.append(top);
+          if (st !== "voided") {
+            var dueRow = el("div", "ed-inv-due");
+            var dueTxt = el("span", "", "Due: " + window.ofDueText(inv));
+            dueRow.append(dueTxt);
+            if (st === "unpaid") {
+              var chg = el("button", "ed-inv-link", "Change"); chg.type = "button";
+              chg.addEventListener("click", function () {
+                var openEd = sec.querySelector(".ofv-due-edit");
+                if (openEd) { openEd.remove(); return; }
+                var ed = window.ofDueEditor(inv, function (u, cancelled) {
+                  ed.remove(); if (cancelled) return;
+                  payMap = {}; dueTxt.textContent = "Due: " + window.ofDueText(u);
+                  if (typeof window.notify === "function") window.notify(u.due_at ? "Due date saved." : "Due date removed.");
+                  try { if (typeof window.renderOrderCards === "function") window.renderOrderCards(); } catch (e) {}
+                  try { if (typeof window.fetchInvoicesPage === "function") window.fetchInvoicesPage(false); } catch (e) {}
+                  try { if (window.ofRefreshInsights) window.ofRefreshInsights(false); } catch (e) {}
+                });
+                dueRow.after(ed);
+              });
+              dueRow.append(chg);
+            }
+            sec.append(dueRow);
+          }
           var acts = el("div", "ed-inv-actions");
           if (st !== "voided") {
             var pay = el("button", "ofv-btn " + (st === "paid" ? "" : "pay"), st === "paid" ? "Mark as unpaid" : "Mark as paid"); pay.type = "button";
