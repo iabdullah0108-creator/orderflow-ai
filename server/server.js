@@ -2917,6 +2917,203 @@ app.get("/api/orders", authenticateUser, async (req, res) => {
 
 
 
+// ---------------------------------------------------------------------------
+// Stock counters. In Business Knowledge > Products, a number in curly braces is a
+// stock counter, e.g. "{8} small, {10} medium black shirts". When an order is
+// created, edited or cancelled, the matching counters are moved by the ordered
+// quantities. The order items already exist as structured data, so no extra AI
+// output is needed while chatting. One short AI call (only when the products text
+// contains counters) says WHICH counter each ordered item belongs to; the code
+// then changes just those numbers. The AI never rewrites the text.
+// What was taken is saved on the order (orders.stock_applied), so editing an
+// order moves only the difference, cancelling puts the units back, and running
+// it twice changes nothing. If anything fails, the order is unaffected.
+// ---------------------------------------------------------------------------
+const STOCK_LOCKS = new Map();
+const STOCK_MARKER = /\{\s*(\d{1,7})\s*\}/g;
+const STOCK_MAX_COUNTERS = 150;
+
+function stockPlainLine(html) {
+  return String(html || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
+}
+
+// Finds every counter in the saved text. ref identifies a counter by the wording of
+// its line (numbers hidden) plus its position in that line, so it still resolves
+// after other counters change value.
+function stockFindCounters(html) {
+  const text = String(html || "");
+  const out = [];
+  const lineStarts = [0];
+  const breaker = /<\/(?:p|li|div|h[1-6]|tr)>|<br\s*\/?>|\n/gi;
+  let b;
+  while ((b = breaker.exec(text))) lineStarts.push(b.index + b[0].length);
+  lineStarts.push(text.length + 1);
+  let m;
+  STOCK_MARKER.lastIndex = 0;
+  while ((m = STOCK_MARKER.exec(text))) {
+    let li = 0;
+    while (li + 1 < lineStarts.length - 1 && lineStarts[li + 1] <= m.index) li++;
+    out.push({ start: m.index, end: m.index + m[0].length, value: Number(m[1]), line: li });
+  }
+  const perLine = new Map();
+  for (const c of out) {
+    const a = lineStarts[c.line], z = Math.min(lineStarts[c.line + 1], text.length);
+    const raw = text.slice(a, z);
+    c.lineText = stockPlainLine(raw.replace(STOCK_MARKER, "{n}"));
+    const k = c.line;
+    c.ord = perLine.get(k) || 0;
+    perLine.set(k, c.ord + 1);
+    c.ref = c.lineText.slice(0, 200) + "#" + c.ord;
+  }
+  return out;
+}
+
+function stockCounterLines(counters) {
+  const byLine = new Map();
+  counters.forEach((c, i) => {
+    if (!byLine.has(c.line)) byLine.set(c.line, { text: c.lineText, idx: [] });
+    byLine.get(c.line).idx.push(i);
+  });
+  const lines = [];
+  for (const { text, idx } of byLine.values()) {
+    let n = 0;
+    lines.push(text.replace(/\{n\}/g, () => { const i = idx[n++]; return "[" + i + ":{" + counters[i].value + "}]"; }));
+  }
+  return lines;
+}
+
+async function stockMapItems(aiConfig, counters, items) {
+  const lines = stockCounterLines(counters).join("\n").slice(0, 9000);
+  const ordered = items.map((it, i) =>
+    (i + 1) + ". " + String(it.product_name || "").slice(0, 160) +
+    (it.options ? " | " + String(it.options).slice(0, 160) : "") + " | quantity " + it.quantity).join("\n");
+  const prompt = [
+    "You match ordered items to stock counters in a business's product list.",
+    "Each stock counter is shown as [index:{current stock}] inside the line that describes its product or variant.",
+    "Return only JSON: {\"moves\":[{\"counter\":<index>,\"qty\":<units to subtract>}]}",
+    "Rules:",
+    "- Use a counter only when its line clearly describes the ordered item (and its variant, size or option, when the counter belongs to one).",
+    "- qty is the ordered quantity of that item.",
+    "- If no counter clearly matches an item, leave that item out. Never guess.",
+    "- Ignore delivery, fees, discounts and tax lines.",
+    "",
+    "Product lines with stock counters:",
+    lines,
+    "",
+    "Ordered items:",
+    ordered
+  ].join("\n");
+  const text = await generateAIText(aiConfig, prompt, { json: true, maxTokens: 400 });
+  const cleaned = String(text || "").trim().replace(/^```[a-z]*\s*/i, "").replace(/\s*```$/, "");
+  let parsed;
+  try { parsed = JSON.parse(cleaned); } catch (_) { return []; }
+  const maxQty = Math.max(1, ...items.map(it => Number(it.quantity) || 0));
+  const merged = new Map();
+  for (const mv of Array.isArray(parsed && parsed.moves) ? parsed.moves : []) {
+    const idx = Number(mv && mv.counter), qty = Math.floor(Number(mv && mv.qty));
+    if (!Number.isInteger(idx) || idx < 0 || idx >= counters.length) continue;
+    if (!Number.isFinite(qty) || qty < 1 || qty > maxQty * items.length) continue;
+    merged.set(idx, (merged.get(idx) || 0) + qty);
+  }
+  return [...merged.entries()].map(([idx, qty]) => ({ ref: counters[idx].ref, qty }));
+}
+
+function stockApplyDelta(html, deltas) {
+  // deltas: [{ref, change}] where change is negative (take) or positive (put back).
+  const counters = stockFindCounters(html);
+  const byRef = new Map(counters.map(c => [c.ref, c]));
+  const edits = [], done = [];
+  for (const d of deltas) {
+    const c = byRef.get(d.ref);
+    if (!c) { done.push({ ref: d.ref, applied: 0 }); continue; }
+    const next = Math.max(0, c.value + d.change);
+    const applied = next - c.value;
+    done.push({ ref: d.ref, applied });
+    if (applied !== 0) edits.push({ c, next });
+  }
+  edits.sort((a, b) => b.c.start - a.c.start);
+  let out = String(html || "");
+  for (const e of edits) out = out.slice(0, e.c.start) + "{" + e.next + "}" + out.slice(e.c.end);
+  return { html: out, done };
+}
+
+async function reconcileOrderStock(workspaceId, orderId) {
+  if (!supabase || !workspaceId || !orderId) return;
+  // Runs for one order one after another, so a quick edit after creation is never skipped.
+  const lockKey = workspaceId + ":" + orderId;
+  const previous = STOCK_LOCKS.get(lockKey) || Promise.resolve();
+  const current = previous.catch(() => {}).then(() => reconcileOrderStockNow(workspaceId, orderId));
+  STOCK_LOCKS.set(lockKey, current);
+  try { await current; } finally { if (STOCK_LOCKS.get(lockKey) === current) STOCK_LOCKS.delete(lockKey); }
+}
+
+async function reconcileOrderStockNow(workspaceId, orderId) {
+  try {
+    const { data: bk, error: bkError } = await supabase.from("business_knowledge")
+      .select("products_pricing").eq("workspace_id", workspaceId).maybeSingle();
+    if (bkError || !bk || !STOCK_MARKER.test(String(bk.products_pricing || ""))) { STOCK_MARKER.lastIndex = 0; return; }
+    STOCK_MARKER.lastIndex = 0;
+
+    const { data: order, error: orderError } = await supabase.from("orders")
+      .select("id, status, stock_applied").eq("id", orderId).eq("workspace_id", workspaceId).maybeSingle();
+    if (orderError || !order) return;               // also the case when stock_applied does not exist yet
+    const { data: itemRows, error: itemError } = await supabase.from("order_items")
+      .select("product_name, quantity, options").eq("order_id", orderId);
+    if (itemError) return;
+
+    const cancelled = String(order.status || "").toLowerCase() === "cancelled";
+    const items = cancelled ? [] : (itemRows || []).filter(it => Number(it.quantity) > 0);
+    const sig = items.map(it => [String(it.product_name || "").trim().toLowerCase(), String(it.options || "").trim().toLowerCase(), Number(it.quantity)].join("|")).sort().join(";");
+    const applied = order.stock_applied && typeof order.stock_applied === "object" ? order.stock_applied : { sig: "", moves: [] };
+    if ((applied.sig || "") === sig) return;
+
+    let newMoves = [];
+    if (items.length) {
+      const aiConfig = await getWorkspaceAIConfig(workspaceId);
+      if (!aiConfig) return;
+      const counters = stockFindCounters(bk.products_pricing).slice(0, STOCK_MAX_COUNTERS);
+      newMoves = await stockMapItems(aiConfig, counters, items);
+    }
+
+    // Put back what this order took before, then take what it needs now. Retry if the text changed meanwhile.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { data: cur, error: curError } = await supabase.from("business_knowledge")
+        .select("products_pricing, updated_at").eq("workspace_id", workspaceId).maybeSingle();
+      if (curError || !cur) return;
+      const before = String(cur.products_pricing || "");
+      const back = stockApplyDelta(before, (applied.moves || []).map(m => ({ ref: m.ref, change: Number(m.taken) || 0 })));
+      const took = stockApplyDelta(back.html, newMoves.map(m => ({ ref: m.ref, change: -m.qty })));
+      const record = { sig, moves: took.done.map(d => ({ ref: d.ref, taken: -d.applied })).filter(m => m.taken > 0) };
+      if (took.html !== before) {
+        // Only save if nobody saved this text since we read it (compared by its save time).
+        let upd = supabase.from("business_knowledge")
+          .update({ products_pricing: took.html, updated_at: new Date().toISOString() })
+          .eq("workspace_id", workspaceId);
+        upd = cur.updated_at ? upd.eq("updated_at", cur.updated_at) : upd.is("updated_at", null);
+        const { data: updRows, error: updError } = await upd.select("workspace_id");
+        if (updError) return;
+        if (!updRows || !updRows.length) continue;           // someone saved at the same moment: try again on the fresh text
+      }
+      await supabase.from("orders").update({ stock_applied: record }).eq("id", orderId).eq("workspace_id", workspaceId);
+      return;
+    }
+  } catch (error) {
+    console.error("Stock update skipped:", String(error && error.message || error).slice(0, 200));
+  }
+}
+
+// Used after an order changes. Waits a little so the update is not lost when the
+// server stops right after replying, but never lets stock work delay or fail the order.
+async function reconcileOrderStockSafe(workspaceId, orderId) {
+  try {
+    await Promise.race([
+      reconcileOrderStock(workspaceId, orderId),
+      new Promise(resolve => setTimeout(resolve, 9000))
+    ]);
+  } catch (_) { /* never affects the order */ }
+}
+
 app.post("/api/orders", authenticateUser, async (req, res) => {
   if (!supabase) {
     return res.status(503).json({
@@ -3167,6 +3364,10 @@ if (rpcError.includes("INVALID_IDEMPOTENCY_KEY")) {
 
     const duplicate = Boolean(data?.duplicate);
 
+    if (!duplicate && data && data.order && data.order.id) {
+      await reconcileOrderStockSafe(workspace.id, data.order.id);
+    }
+
 // Order confirmations for chat orders are already prepared by the reply
 // composer (formatted confirmation) and by automatic order capture, so no
 // second "confirmed" message is queued here.
@@ -3345,6 +3546,8 @@ if (!supportedCurrencies.includes(orderCurrency)) {
         error: "Could not update the order and replace its invoice."
       });
     }
+
+    await reconcileOrderStockSafe(workspaceId, orderId);
 
     return res.json({
       success: true,
@@ -3727,6 +3930,7 @@ app.patch("/api/orders/:id/status", authenticateUser, async (req, res) => {
         });
       }
 
+      await reconcileOrderStockSafe(workspace.id, req.params.id);
       const cancelUpdate = await queueOrderUpdate(workspace.id, req.params.id, "cancelled");
       return res.json({
         success: true,
@@ -4792,7 +4996,7 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
       .select("id, order_number, status, total, currency, created_at, customer_id")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }))),
     safe(() => loadAll(() => supabase.from("invoices")
-      .select("order_id, invoice_number, status, total_amount, currency, created_at, due_at")
+      .select("order_id, invoice_number, status, total_amount, currency, created_at")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }), dbStats ? 1 : 10)),
     dbStats ? Promise.resolve(null) : Promise.all(["pending", "review", "completed", "cancelled"].map(st =>
       safe(() => count(head("orders", q => q.eq("status", st)))))),
@@ -5225,8 +5429,6 @@ app.post(
 
       // Start the broader business snapshot now; it loads alongside the searches below.
       const clientTimezone = typeof req.body?.timezone === "string" ? req.body.timezone.slice(0, 64) : "UTC";
-      await syncOverdueInvoices(workspaceId);
-
       const overviewPromise = buildAssistantOverview(workspaceId, {
         timezone: clientTimezone,
         currency: workspace.currency
@@ -5602,7 +5804,7 @@ IMPORTANT RULES:
     and totals, and simple "- " bullet lists. Avoid tables and headings unless
     the user asks for a comparison.
     Write an order, invoice or approval status as one **bold** word (for
-    example **Paid** or **Overdue**) so the app can show it as a coloured badge.
+    example **Paid** or **Cancelled**) so the app can colour it.
 
 WORKSPACE DATA:
 
@@ -5931,17 +6133,8 @@ app.get("/api/account", authenticateUser, async (req, res) => {
   try {
     const [wsRes, profRes, memRes] = await Promise.all([
       supabase.from("workspaces")
-        .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id, default_due_days")
-        .eq("id", workspace.id).single()
-        .then(async r => {
-          // Older databases do not have default_due_days yet: load without it.
-          if (r.error && /default_due_days/i.test(String(r.error.message || ""))) {
-            return supabase.from("workspaces")
-              .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id")
-              .eq("id", workspace.id).single();
-          }
-          return r;
-        }),
+        .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id")
+        .eq("id", workspace.id).single(),
       supabase.from("user_profiles").select("full_name, phone, created_at").eq("id", req.user.id).maybeSingle(),
       supabase.from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", workspace.id)
     ]);
@@ -5965,8 +6158,6 @@ app.get("/api/account", authenticateUser, async (req, res) => {
         currency,
         business_type: ws.business_type || "",
         phone: ws.phone || "",
-        default_due_days: Number.isInteger(ws.default_due_days) ? ws.default_due_days : null,
-        due_days_supported: Object.prototype.hasOwnProperty.call(ws, "default_due_days"),
         created_at: ws.created_at,
         updated_at: ws.updated_at
       },
@@ -5999,7 +6190,7 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     else profUpdate.full_name = n;
   }
 
-  const wantsWorkspaceChange = ["name", "country", "business_type", "phone", "currency", "default_due_days"].some(k => body[k] !== undefined);
+  const wantsWorkspaceChange = ["name", "country", "business_type", "phone", "currency"].some(k => body[k] !== undefined);
   if (wantsWorkspaceChange && !isOwner) {
     return res.status(403).json({ success: false, error: "Only the workspace owner can change business details." });
   }
@@ -6025,15 +6216,6 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     if (t && !ACCOUNT_BUSINESS_TYPES.includes(t)) fieldErrors.business_type = "Choose a valid business type.";
     else wsUpdate.business_type = t || null;
   }
-  if (body.default_due_days !== undefined) {
-    // Payment terms for new invoices: null / "" = no due date (due on receipt).
-    if (body.default_due_days === null || body.default_due_days === "") wsUpdate.default_due_days = null;
-    else {
-      const d = Number(body.default_due_days);
-      if (!Number.isInteger(d) || d < 0 || d > 365) fieldErrors.default_due_days = "Payment terms must be between 0 and 365 days.";
-      else wsUpdate.default_due_days = d;
-    }
-  }
   if (body.phone !== undefined) {
     const countryForPhone = wsUpdate.country || null;
     const p = validateAccountPhone(body.phone, null);
@@ -6053,12 +6235,7 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     if (Object.keys(wsUpdate).length) {
       const { error } = await supabase.from("workspaces")
         .update({ ...wsUpdate, updated_at: now }).eq("id", workspace.id);
-      if (error) {
-        if (/default_due_days/i.test(String(error.message || ""))) {
-          return res.status(501).json({ success: false, error: "Payment terms are not set up in the database yet." });
-        }
-        throw error;
-      }
+      if (error) throw error;
     }
     if (Object.keys(profUpdate).length || wsUpdate.phone) {
       const row = { id: req.user.id, ...profUpdate, updated_at: now };
@@ -10913,88 +11090,6 @@ app.post("/api/integrations/n8n/delivery-status", async (req, res) => {
 
 
 
-// ---------------------------------------------------------------------------
-// Due dates. Unpaid invoices past their due date become Overdue (and return to
-// Unpaid when the due date moves into the future). The work is done by the
-// sync_overdue_invoices database function, so it is cheap; the server asks for it
-// when invoices are read (at most once a minute per workspace) and once an hour
-// for everyone. If the function is not installed yet, this quietly does nothing.
-// ---------------------------------------------------------------------------
-const OVERDUE_SYNC_AT = new Map();
-let overdueSyncOffUntil = 0;
-
-async function syncOverdueInvoices(workspaceId) {
-  try {
-    if (!supabase || Date.now() < overdueSyncOffUntil) return;
-    const key = workspaceId || "*";
-    const last = OVERDUE_SYNC_AT.get(key) || 0;
-    if (Date.now() - last < 60000) return;
-    if (OVERDUE_SYNC_AT.size > 1000) OVERDUE_SYNC_AT.clear();
-    OVERDUE_SYNC_AT.set(key, Date.now());
-    const { error } = await supabase.rpc("sync_overdue_invoices", { p_workspace_id: workspaceId || null });
-    if (error) {
-      const missing = error.code === "PGRST202" || error.code === "42883" ||
-        /could not find the function|does not exist/i.test(String(error.message || ""));
-      if (missing) overdueSyncOffUntil = Date.now() + 10 * 60 * 1000;
-      else console.error("Overdue sync failed:", String(error.message || "").slice(0, 200));
-    }
-  } catch (_) { /* never block a request on this */ }
-}
-
-// Owner sets or clears the due date of one invoice. A blank due_at means "on receipt".
-app.patch("/api/invoices/:id/due", authenticateUser, async (req, res) => {
-  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
-  try {
-    const { workspace, error: workspaceError } = await getUserWorkspace(req.user.id);
-    if (workspaceError || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
-
-    const raw = (req.body || {}).due_at;
-    let due = null;
-    if (raw !== null && raw !== undefined && raw !== "") {
-      const t = new Date(String(raw));
-      if (Number.isNaN(t.getTime()) || t.getFullYear() < 2000 || t.getFullYear() > 2100) {
-        return res.status(400).json({ error: "Enter a valid due date." });
-      }
-      due = t.toISOString();
-    }
-
-    const { data: invoice, error: readError } = await supabase
-      .from("invoices")
-      .select("id, status")
-      .eq("id", req.params.id)
-      .eq("workspace_id", workspace.id)
-      .maybeSingle();
-    if (readError) return res.status(503).json({ error: "Could not load the invoice." });
-    if (!invoice) return res.status(404).json({ error: "Invoice not found." });
-    const current = String(invoice.status || "").toLowerCase();
-    if (current === "voided" || current === "cancelled") {
-      return res.status(409).json({ error: "A voided invoice cannot be changed." });
-    }
-
-    const { data, error } = await supabase.rpc("set_invoice_due", {
-      p_workspace_id: workspace.id,
-      p_invoice_id: invoice.id,
-      p_due: due
-    });
-    if (error) {
-      const missing = error.code === "PGRST202" || error.code === "42883" ||
-        /could not find the function|does not exist/i.test(String(error.message || ""));
-      console.error("Invoice due date update failed:", String(error.message || "").slice(0, 200));
-      return res.status(missing ? 501 : 503).json({
-        error: missing ? "Due dates are not set up in the database yet." : "Could not update the due date."
-      });
-    }
-    if (!Number(data)) return res.status(409).json({ error: "The invoice could not be changed." });
-
-    const { data: fresh } = await supabase
-      .from("invoices").select("status, due_at").eq("id", invoice.id).eq("workspace_id", workspace.id).maybeSingle();
-    return res.json({ success: true, due_at: fresh ? fresh.due_at : due, status: fresh ? fresh.status : current });
-  } catch (error) {
-    console.error("Invoice due endpoint failed:", error.message);
-    return res.status(500).json({ error: "Could not update the due date." });
-  }
-});
-
 // Owner marks an invoice paid, or puts it back to unpaid (issued) after a mistake.
 app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
   if (!supabase) return res.status(503).json({ error: "Database is not configured." });
@@ -11057,11 +11152,9 @@ app.post("/api/invoices/lookup", authenticateUser, async (req, res) => {
 
     if (!ids.length) return res.json({ success: true, invoices: [] });
 
-    await syncOverdueInvoices(workspace.id);
-
     const { data, error } = await supabase
       .from("invoices")
-      .select("id, order_id, invoice_number, status, total_amount, currency, created_at, due_at")
+      .select("id, order_id, invoice_number, status, total_amount, currency, created_at")
       .eq("workspace_id", workspace.id)
       .in("order_id", ids)
       .order("created_at", { ascending: false });
@@ -11156,8 +11249,6 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
         error: "No valid workspace access found."
       });
     }
-
-    await syncOverdueInvoices(workspace.id);
 
     // Validate invoice status.
     const allowedStatuses = [
@@ -13184,6 +13275,10 @@ Do not include explanations, markdown fences or extra properties.
         // Already saved by an earlier run: do not message the customer twice.
         await saveAutoOrderState(workspaceId, conv.id, meta, { source_message_id: savedMessage.id, state: "completed", order_id: created.order && created.order.id });
         return { handled: true };
+      }
+
+      if (created && created.order && created.order.id) {
+        await reconcileOrderStockSafe(workspaceId, created.order.id);
       }
 
       if (!conv.customer_id) {
@@ -16128,8 +16223,3 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log(`OrderFlow AI server running on port ${PORT}`);
 
 });
-
-// Mark unpaid invoices past their due date as Overdue once an hour, so counts stay
-// right even for workspaces nobody has opened (the same sweep also runs on reads).
-setInterval(() => { syncOverdueInvoices(null); }, 60 * 60 * 1000).unref();
-setTimeout(() => { syncOverdueInvoices(null); }, 30 * 1000).unref();
