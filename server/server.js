@@ -10897,7 +10897,7 @@ app.get("/api/public/plans", async (req, res) => {
 
     const { data, error } = await supabase
       .from("subscription_plans")
-      .select("id, name, price_monthly, currency, monthly_ai_replies, monthly_orders, active_automations, connected_channels, team_members, is_active")
+      .select("*")
       .eq("is_active", true)
       .order("price_monthly", { ascending: true });
 
@@ -10916,6 +10916,7 @@ app.get("/api/public/plans", async (req, res) => {
         name: p.name,
         price_monthly: Number(p.price_monthly) || 0,
         currency: p.currency || "PKR",
+        price_usd: p.price_usd == null ? null : Number(p.price_usd),
         monthly_ai_replies: p.monthly_ai_replies,
         monthly_orders: p.monthly_orders,
         active_automations: p.active_automations,
