@@ -13538,6 +13538,10 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 :root[data-theme="dark"] .lp-life .st.proc { color: #fbbf24; }
 .lp-sec-try { padding-top: 24px; }
 
+.lp-cur { display: flex; justify-content: center; gap: 4px; width: max-content; margin: -8px auto 22px; padding: 3px; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--surface2, #f0f3f9); }
+.lp-cur button { padding: 6px 16px; border-radius: 999px; border: 0; background: transparent; color: var(--text); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.lp-cur button.on { background: var(--lp-a); color: #fff; }
+.lp-cur button:focus-visible { outline: 2px solid var(--lp-a); outline-offset: 2px; }
 .lp-byok { display: flex; align-items: center; gap: 14px; justify-content: center; margin: -6px auto 26px; flex-wrap: wrap; text-align: left; }
 .lp-byok label { display: grid; gap: 2px; cursor: pointer; } .lp-byok label b { font-size: 15px; } .lp-byok label span { color: var(--muted); font-size: 13.5px; }
 .lp-switch { position: relative; flex: none; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--lp-line); background: color-mix(in srgb, var(--text) 14%, var(--surface)); cursor: pointer; padding: 0; transition: background .2s, border-color .2s; }
@@ -29595,7 +29599,14 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
 (function () {
   var L = document.getElementById("of-landing"); if (!L) return;
   var sw = L.querySelector("#lp-byok"); if (!sw) return;
-  var cur = "$", pct = 35, grid = L.querySelector(".lp-plans");
+  var cur = "$", pct = 35, grid = L.querySelector(".lp-plans"), livePlans = null, liveJ = null, pick = "";
+  /* Currency follows the visitor's region (timezone or browser locale); the visitor can switch it. */
+  function guessCur() {
+    var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    var lang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+    return tz === "Asia/Karachi" || /[-_]PK$/i.test(lang) ? "PKR" : "USD";
+  }
+  try { pick = localStorage.getItem("orderflow-lp-cur") || ""; } catch (e) {}
   function money(n) {
     var v = n % 1 ? n.toFixed(2) : Math.round(n).toLocaleString();
     return /^[A-Z]{3}$/.test(cur) ? cur + " " + v : cur + v;
@@ -29615,7 +29626,12 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   function renderLive(j) {
     var plans = (j.plans || []).filter(function (p) { return p && p.name; });
     if (!plans.length || !grid) return;
-    cur = plans[0].currency || "PKR";
+    livePlans = plans; liveJ = j;
+    var local = plans[0].currency || "PKR";
+    var haveUsd = plans.every(function (p) { return p.price_usd != null; });
+    var want = (pick === "USD" || pick === local) ? pick : guessCur() === "PKR" ? local : "USD";
+    if (want === "USD" && !haveUsd) want = local;
+    cur = want === "USD" ? "$" : local;
     pct = j.byok_discount_percent || 0;
     var row = L.querySelector(".lp-byok");
     if (row) row.style.display = pct ? "" : "none";
@@ -29634,13 +29650,24 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       if (tag) a.append(el("p", "lp-plan-d", tag));
       var feats = el("ul", "lp-plan-f");
       window.ofPlanFeatures(p, { short: true }).forEach(function (t) { feats.append(el("li", "", t)); });
-      var price = el("div", "lp-price"), b = el("b", "", ""); b.setAttribute("data-base", String(p.price_monthly || 0));
+      var price = el("div", "lp-price"), b = el("b", "", ""); b.setAttribute("data-base", String(cur === "$" ? p.price_usd : p.price_monthly || 0));
       price.append(b, el("small", "", "/month"));
       var btn = el("button", "lp-btn " + (i === pop ? "lp-primary" : "lp-soft"), p.price_monthly > 0 ? "Choose " + p.name : "Start free");
       btn.type = "button"; btn.addEventListener("click", function () { var o = Array.prototype.find.call(L.querySelectorAll('[data-lp-auth="signup"]'), function (x) { return !grid.contains(x); }); if (o) o.click(); });
       a.append(price, feats, btn); grid.append(a);
     });
-    var note = L.querySelector(".lp-plan-note"); if (note) note.textContent = "All plans are billed monthly in " + cur + ". Limits shown are the limits in the app.";
+    var note = L.querySelector(".lp-plan-note");
+    if (note) note.textContent = (cur === "$" ? "Prices shown in USD. Checkout is charged in " + local + " at the equivalent amount. " : "All plans are billed monthly in " + local + ". ") + "Limits shown are the limits in the app.";
+    var old = L.querySelector(".lp-cur"); if (old) old.remove();
+    if (haveUsd) {
+      var tg = el("div", "lp-cur"); tg.setAttribute("role", "group"); tg.setAttribute("aria-label", "Currency");
+      [["USD", "USD"], [local, local]].forEach(function (o) {
+        var bt = el("button", (o[0] === "USD") === (cur === "$") ? "on" : "", o[1]); bt.type = "button";
+        bt.addEventListener("click", function () { pick = o[0]; try { localStorage.setItem("orderflow-lp-cur", pick); } catch (e) {} renderLive(liveJ); });
+        tg.append(bt);
+      });
+      grid.parentNode.insertBefore(tg, grid);
+    }
     paint();
   }
   try {
