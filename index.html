@@ -14,6 +14,7 @@ html.of-boot .app { visibility: hidden; }
 html.of-boot #auth-screen { visibility: hidden !important; }
 html.of-signedout:not(.of-auth-open) #auth-screen { display: none !important; }
 html.of-boot #of-landing { visibility: hidden; }
+html.of-boot body > *:not(#of-splash):not(script):not(style):not(link) { visibility: hidden !important; }
 html.of-signedout .app { display: none !important; }
 html.of-signedout body { overflow: hidden; }
 html.of-signedout body > *:not(#auth-screen):not(#of-splash):not(#of-landing):not(.lp-legal):not(script):not(style):not(.toast):not(.iti):not(.iti--container):not(.choices) { display: none !important; }
@@ -40,9 +41,37 @@ html.of-boot #of-splash { display: flex; }
   try { var t = localStorage.getItem("orderflow-theme"); if (t === "ember" || t === "citrus") t = "rose"; if (t === "dark" || t === "light" || t === "forest" || t === "mint" || t === "mono" || t === "rose" || t === "editorial" || t === "aurora" || t === "studio") d.dataset.theme = t === "aurora" ? "dark" : t === "studio" ? "editorial" : t; if (t === "aurora" || t === "studio") d.dataset.skin = t; } catch (e) {}
   d.classList.add("of-boot");
   var released = false;
+  // Plan facts shared by the landing page and the app: sentinel values mean "unlimited" / "all".
+  window.ofPlanUnlimited = function (n) { return Number(n) >= 1000000; };
+  window.ofPlanFeatures = function (plan, opts) {
+    opts = opts || {};
+    var f = function (n) { return Number(n).toLocaleString("en-US"); }, out = [];
+    var ai = Number(plan.monthly_ai_replies), ord = Number(plan.monthly_orders), ch = Number(plan.connected_channels), au = Number(plan.active_automations), tm = Number(plan.team_members);
+    if (ai > 0) out.push(window.ofPlanUnlimited(ai) ? "Unlimited AI messages" : f(ai) + (ai === 1 ? " AI message a month" : " AI messages a month"));
+    if (ord > 0) out.push(window.ofPlanUnlimited(ord) ? "Unlimited extracted orders" : f(ord) + (ord === 1 ? " extracted order a month" : " extracted orders a month"));
+    if (ch > 0) out.push(ch >= 99 ? "All channels" : f(ch) + (ch === 1 ? " connected channel" : " connected channels"));
+    if (au > 0 && !opts.short) out.push(f(au) + (au === 1 ? " active automation" : " active automations"));
+    if (tm > 1) out.push(f(tm) + " team seats"); else if (tm === 1 && !opts.short) out.push("1 team member");
+    var key = String(plan.name || "").trim().toLowerCase();
+    var extra = { starter: ["Auto-FAQ replies"], growth: ["Auto-FAQ replies", "Smart Assistant", "CSV export"], scale: ["Auto-FAQ replies", "Smart Assistant", "CSV export", "Multi-user team seats", "Webhooks"] }[key] || [];
+    extra.forEach(function (x) { if (!(tm > 1 && /team seats/i.test(x))) out.push(x); });
+    return out;
+  };
+  // Workspace gate: nothing that talks to the workspace starts until a session exists.
+  var wsOpen = false, wsQueue = [];
+  window.ofWorkspaceOpen = function () { return wsOpen; };
+  window.ofWhenSignedIn = function (fn) {
+    if (wsOpen) { try { fn(); } catch (e) { console.error(e); } } else wsQueue.push(fn);
+  };
   window.ofAuthReady = function (showAuth) {
     d.classList.remove("of-boot");
     d.classList.toggle("of-signedout", !!showAuth);
+    d.classList.toggle("of-in", !showAuth);
+    if (!showAuth && !wsOpen) {
+      wsOpen = true;
+      var q = wsQueue; wsQueue = [];
+      q.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+    } else if (showAuth) wsOpen = false;
     if (released) return;
     // Signed out: keep the splash until the marketing page has loaded, so the sign-in card never flashes first.
     if (showAuth && !window.__ofLandingReady) { window.__ofPendingRelease = true; setTimeout(release, 3000); return; }
@@ -13519,7 +13548,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 .lp-plan { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px 22px; border-radius: 18px; border: 1px solid var(--lp-line); background: var(--lp-card); }
 .lp-plan.pop { border-color: var(--lp-a); box-shadow: 0 18px 44px -26px color-mix(in srgb, var(--lp-a) 60%, transparent); }
 .lp-plan-tag { position: absolute; top: -11px; left: 22px; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--lp-a); color: var(--on-accent, #fff); }
-.lp-plan h3 { font-size: 18px; font-weight: 750; } .lp-plan-d { color: var(--muted); font-size: 14px; flex: 1; }
+.lp-plan h3 { font-size: 18px; font-weight: 750; } .lp-plan-d { color: var(--muted); font-size: 14px; flex: none; min-height: 3em; }
 .lp-price { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 6px; } .lp-price b { font-size: 36px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .lp-price small { color: var(--muted); font-size: 14px; }
 .lp-price b.disc { color: var(--lp-ok); }
 .lp-plan .lp-btn { justify-content: center; width: 100%; }
@@ -13545,7 +13574,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 .lp-card.span3 { flex-direction: row; align-items: center; gap: 28px; }
 @media (max-width: 640px) { .lp-card.span3 { flex-direction: column; align-items: stretch; gap: 10px; } }
 
-.lp-plan-f { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; flex: 1; font-size: 13.5px; color: var(--muted); }
+.lp-plan-f { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 6px; flex: 1; font-size: 13.5px; color: var(--muted); }
 .lp-plan-f li::before { content: "\2713"; margin-right: 8px; color: var(--accent); font-weight: 700; }
 .lp-plans.live { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .lp-plans.live .lp-price { flex-wrap: wrap; } .lp-plans.live .lp-price b { font-size: 30px; white-space: nowrap; }
@@ -13758,10 +13787,10 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
         <label for="lp-byok"><b>I will use my own AI key</b><span>Optional. Bring your own key and save 35% on any paid plan.</span></label>
       </div>
       <div class="lp-plans lp-reveal">
-        <article class="lp-plan"><h3>Free</h3><p class="lp-plan-d">Start here and see the whole flow.</p><div class="lp-price"><b data-base="0">$0</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Start free</button></article>
-        <article class="lp-plan"><h3>Starter</h3><p class="lp-plan-d">For a small shop getting its first regular customers.</p><div class="lp-price"><b data-base="19">$19</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Starter</button></article>
-        <article class="lp-plan pop"><span class="lp-plan-tag">Most popular</span><h3>Growth</h3><p class="lp-plan-d">For busy teams with steady daily conversations.</p><div class="lp-price"><b data-base="49">$49</b><small>/month</small></div><button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Choose Growth</button></article>
-        <article class="lp-plan"><h3>Scale</h3><p class="lp-plan-d">For high-volume businesses selling all day.</p><div class="lp-price"><b data-base="119">$119</b><small>/month</small></div><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Scale</button></article>
+        <article class="lp-plan"><h3>Free</h3><p class="lp-plan-d">Solo sellers testing the workflow on real chats.</p><div class="lp-price"><b data-base="0">$0</b><small>/month</small></div><ul class="lp-plan-f"><li>50 AI messages a month</li><li>30 extracted orders a month</li><li>1 connected channel</li></ul><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Start free</button></article>
+        <article class="lp-plan"><h3>Starter</h3><p class="lp-plan-d">Early-stage WhatsApp, Instagram or email stores.</p><div class="lp-price"><b data-base="19">$19</b><small>/month</small></div><ul class="lp-plan-f"><li>1,000 AI messages a month</li><li>300 extracted orders a month</li><li>2 connected channels</li><li>Auto-FAQ replies</li></ul><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Starter</button></article>
+        <article class="lp-plan pop"><span class="lp-plan-tag">Most popular</span><h3>Growth</h3><p class="lp-plan-d">Busy D2C brands and small wholesalers.</p><div class="lp-price"><b data-base="49">$49</b><small>/month</small></div><ul class="lp-plan-f"><li>5,000 AI messages a month</li><li>1,500 extracted orders a month</li><li>All channels</li><li>Auto-FAQ replies</li><li>Smart Assistant</li><li>CSV export</li></ul><button class="lp-btn lp-primary" type="button" data-lp-auth="signup">Choose Growth</button></article>
+        <article class="lp-plan"><h3>Scale</h3><p class="lp-plan-d">High-volume distributors and multi-agent teams.</p><div class="lp-price"><b data-base="119">$119</b><small>/month</small></div><ul class="lp-plan-f"><li>20,000 AI messages a month</li><li>Unlimited extracted orders</li><li>All channels</li><li>Auto-FAQ replies</li><li>Smart Assistant</li><li>CSV export</li><li>Multi-user team seats</li><li>Webhooks</li></ul><button class="lp-btn lp-soft" type="button" data-lp-auth="signup">Choose Scale</button></article>
       </div>
       <p class="lp-plan-note">All plans are billed monthly. Full plan details are shown in the app.</p>
     </section>
@@ -15503,6 +15532,8 @@ function notify(message, opts) {
 }
 
 function showView(name) {
+  // Workspace screens only open for a signed-in session; a call made earlier waits for it.
+  if (!window.ofWorkspaceOpen()) { window.ofWhenSignedIn(() => showView(name)); return; }
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const view = $("view-" + name);
   if (view) view.classList.add("active");
@@ -20191,15 +20222,17 @@ window.ofSetTheme = setTheme;
 // Show saved conversations immediately; the Gmail sync runs afterwards
 // and refreshes the list only if it brought something new. Orders and
 // customers load the first time their tab is opened.
-startActiveInboxRealtime();
-renderApprovals();
-loadLiveConversations().finally(() => {
-  updateCounts();
-  syncGmailAndRefreshInbox();
-});
+window.ofWhenSignedIn(() => {
+  startActiveInboxRealtime();
+  renderApprovals();
+  loadLiveConversations().finally(() => {
+    updateCounts();
+    syncGmailAndRefreshInbox();
+  });
 
-setInterval(() => { if (document.visibilityState === "visible") updateCounts(); }, 15000);
-setInterval(syncGmailAndRefreshInbox, 60000);
+  setInterval(() => { if (document.visibilityState === "visible") updateCounts(); }, 15000);
+  setInterval(syncGmailAndRefreshInbox, 60000);
+});
 
 
   
@@ -24880,10 +24913,12 @@ greetingBox.style.animation =
 }
 
 // First greeting after a short delay
-setTimeout(showNextAssistantGreeting, 1200);
+window.ofWhenSignedIn(() => {
+  setTimeout(showNextAssistantGreeting, 1200);
 
-// Rotate greetings periodically
-setInterval(showNextAssistantGreeting, 6500);
+  // Rotate greetings periodically
+  setInterval(showNextAssistantGreeting, 6500);
+});
 
 
 
@@ -25452,11 +25487,7 @@ function openPlanConfirmation(plan) {
   }
 
   const features = [
-    `${Number(plan.monthly_ai_replies).toLocaleString("en-PK")} AI replies per month`,
-    `${Number(plan.monthly_orders).toLocaleString("en-PK")} orders per month`,
-    `${plan.active_automations} active automations`,
-    `${plan.connected_channels} connected channels`,
-    `${plan.team_members} team members`,
+    ...window.ofPlanFeatures(plan),
     "Customers and invoice management",
     "Business Knowledge and Smart Inbox"
   ];
@@ -25688,11 +25719,7 @@ function renderSubscriptionPlans() {
       (isCurrent ? " current" : "");
 
     const features = [
-      `${Number(plan.monthly_ai_replies).toLocaleString("en-PK")} AI replies per month`,
-      `${Number(plan.monthly_orders).toLocaleString("en-PK")} orders per month`,
-      `${plan.active_automations} active automations`,
-      `${plan.connected_channels} connected channels`,
-      `${plan.team_members} team members`,
+      ...window.ofPlanFeatures(plan),
       "Customers and invoice management",
       "Business Knowledge and Smart Inbox"
     ];
@@ -25864,11 +25891,12 @@ function renderCurrentSubscription(result) {
     const barElement = document.getElementById(barId);
     const captionElement = document.getElementById(captionId);
 
-    if (subscription.is_unlimited) {
+    if (subscription.is_unlimited || window.ofPlanUnlimited(limit)) {
       if (valueElement) valueElement.innerHTML = "Unlimited";
       if (barElement) barElement.style.width = "0%";
-      if (captionElement) captionElement.textContent =
-        "Unlimited usage included in your subscription";
+      if (captionElement) captionElement.textContent = subscription.is_unlimited
+        ? "Unlimited usage included in your subscription"
+        : "Unlimited on your plan";
       return;
     }
 
@@ -26021,7 +26049,7 @@ function renderCurrentSubscription(result) {
 
 /* Load subscription data */
 
-loadSubscriptionPlans();
+window.ofWhenSignedIn(loadSubscriptionPlans);
 
 
 
@@ -26495,7 +26523,7 @@ window.ofChooseWhatsAppMode = function () {
       kpi("Average order value", "invoices", d.aov ? money(d.aov, d.cur) : "—", txt(d.otherCur ? `Excludes cancelled · ${d.otherCur} order${d.otherCur === 1 ? "" : "s"} in other currencies not included` : "Excludes cancelled orders"), null),
       kpi("New conversations", "inbox", String(newConv), delta(newConv, prevConv, "vs " + L), d.buckets.map(b => b.convs), "var(--violet)"),
       kpi("Resolved", "checks", resolvedPct + "%", txt(`${resolvedAll} of ${totalConvAll} conversations`), null),
-      kpi("AI replies · this period", "sparkles", Number(usage.ai_replies || 0).toLocaleString(), txt(!plan ? "Subscription data unavailable" : unl ? "Unlimited on your plan" : `${Math.max((plan.monthly_ai_replies || 0) - (usage.ai_replies || 0), 0).toLocaleString()} left on your plan`), null)
+      kpi("AI replies · this period", "sparkles", Number(usage.ai_replies || 0).toLocaleString(), txt(!plan ? "Subscription data unavailable" : (unl || window.ofPlanUnlimited(plan.monthly_ai_replies)) ? "Unlimited on your plan" : `${Math.max((plan.monthly_ai_replies || 0) - (usage.ai_replies || 0), 0).toLocaleString()} left on your plan`), null)
     );
     ["analytics-conversations", "analytics-reviews", "analytics-resolved", "analytics-drafts"].forEach(id => { const e = $(id); if (e) e.textContent = ""; });
 
@@ -26543,8 +26571,8 @@ window.ofChooseWhatsAppMode = function () {
     else {
       us.append(
         meter("AI replies", Number(usage.ai_replies || 0), Number(plan?.monthly_ai_replies || 0), unl, "Drafts and replies generated by the AI"),
-        meter("Orders created", Number(usage.orders || 0), Number(plan?.monthly_orders || 0), unl, "Orders added this billing period"),
-        meter("Channels connected", S.conns.filter(c => c.status === "connected").length, Number(plan?.connected_channels || 0), unl, "Gmail, WhatsApp and Instagram"),
+        meter("Orders created", Number(usage.orders || 0), Number(plan?.monthly_orders || 0), unl || window.ofPlanUnlimited(plan?.monthly_orders), "Orders added this billing period"),
+        meter("Channels connected", S.conns.filter(c => c.status === "connected").length, Number(plan?.connected_channels || 0), unl || Number(plan?.connected_channels) >= 99, "Gmail, WhatsApp and Instagram"),
       );
       if (plan?.active_automations != null) us.append(el("p", "ofx-note", `Your plan includes up to ${Number(plan.active_automations).toLocaleString()} active automation${Number(plan.active_automations) === 1 ? "" : "s"}.`));
     }
@@ -29602,10 +29630,10 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       var a = el("article", "lp-plan" + (i === pop ? " pop" : ""));
       if (i === pop) a.append(el("span", "lp-plan-tag", "Most popular"));
       a.append(el("h3", "", p.name));
+      var tag = { free: "Solo sellers testing the workflow on real chats.", starter: "Early-stage WhatsApp, Instagram or email stores.", growth: "Busy D2C brands and small wholesalers.", scale: "High-volume distributors and multi-agent teams." }[String(p.name || "").trim().toLowerCase()];
+      if (tag) a.append(el("p", "lp-plan-d", tag));
       var feats = el("ul", "lp-plan-f");
-      [[num(p.monthly_ai_replies), "AI replies a month", "AI reply a month"], [num(p.monthly_orders), "orders a month", "order a month"], [num(p.connected_channels), "connected channels", "connected channel"], [num(p.active_automations), "active automations", "active automation"], [num(p.team_members), "team members", "team member"]].forEach(function (f) {
-        if (f[0]) feats.append(el("li", "", f[0].toLocaleString() + " " + (f[0] === 1 ? f[2] : f[1])));
-      });
+      window.ofPlanFeatures(p, { short: true }).forEach(function (t) { feats.append(el("li", "", t)); });
       var price = el("div", "lp-price"), b = el("b", "", ""); b.setAttribute("data-base", String(p.price_monthly || 0));
       price.append(b, el("small", "", "/month"));
       var btn = el("button", "lp-btn " + (i === pop ? "lp-primary" : "lp-soft"), p.price_monthly > 0 ? "Choose " + p.name : "Start free");
