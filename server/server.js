@@ -4792,7 +4792,7 @@ async function buildAssistantOverview(workspaceId, opts = {}) {
       .select("id, order_number, status, total, currency, created_at, customer_id")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }))),
     safe(() => loadAll(() => supabase.from("invoices")
-      .select("order_id, invoice_number, status, total_amount, currency, created_at")
+      .select("order_id, invoice_number, status, total_amount, currency, created_at, due_at")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }), dbStats ? 1 : 10)),
     dbStats ? Promise.resolve(null) : Promise.all(["pending", "review", "completed", "cancelled"].map(st =>
       safe(() => count(head("orders", q => q.eq("status", st)))))),
@@ -5225,6 +5225,8 @@ app.post(
 
       // Start the broader business snapshot now; it loads alongside the searches below.
       const clientTimezone = typeof req.body?.timezone === "string" ? req.body.timezone.slice(0, 64) : "UTC";
+      await syncOverdueInvoices(workspaceId);
+
       const overviewPromise = buildAssistantOverview(workspaceId, {
         timezone: clientTimezone,
         currency: workspace.currency
@@ -5929,8 +5931,17 @@ app.get("/api/account", authenticateUser, async (req, res) => {
   try {
     const [wsRes, profRes, memRes] = await Promise.all([
       supabase.from("workspaces")
-        .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id")
-        .eq("id", workspace.id).single(),
+        .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id, default_due_days")
+        .eq("id", workspace.id).single()
+        .then(async r => {
+          // Older databases do not have default_due_days yet: load without it.
+          if (r.error && /default_due_days/i.test(String(r.error.message || ""))) {
+            return supabase.from("workspaces")
+              .select("id, name, country, currency, business_type, phone, created_at, updated_at, owner_id")
+              .eq("id", workspace.id).single();
+          }
+          return r;
+        }),
       supabase.from("user_profiles").select("full_name, phone, created_at").eq("id", req.user.id).maybeSingle(),
       supabase.from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", workspace.id)
     ]);
@@ -5954,6 +5965,8 @@ app.get("/api/account", authenticateUser, async (req, res) => {
         currency,
         business_type: ws.business_type || "",
         phone: ws.phone || "",
+        default_due_days: Number.isInteger(ws.default_due_days) ? ws.default_due_days : null,
+        due_days_supported: Object.prototype.hasOwnProperty.call(ws, "default_due_days"),
         created_at: ws.created_at,
         updated_at: ws.updated_at
       },
@@ -5986,7 +5999,7 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     else profUpdate.full_name = n;
   }
 
-  const wantsWorkspaceChange = ["name", "country", "business_type", "phone", "currency"].some(k => body[k] !== undefined);
+  const wantsWorkspaceChange = ["name", "country", "business_type", "phone", "currency", "default_due_days"].some(k => body[k] !== undefined);
   if (wantsWorkspaceChange && !isOwner) {
     return res.status(403).json({ success: false, error: "Only the workspace owner can change business details." });
   }
@@ -6012,6 +6025,15 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     if (t && !ACCOUNT_BUSINESS_TYPES.includes(t)) fieldErrors.business_type = "Choose a valid business type.";
     else wsUpdate.business_type = t || null;
   }
+  if (body.default_due_days !== undefined) {
+    // Payment terms for new invoices: null / "" = no due date (due on receipt).
+    if (body.default_due_days === null || body.default_due_days === "") wsUpdate.default_due_days = null;
+    else {
+      const d = Number(body.default_due_days);
+      if (!Number.isInteger(d) || d < 0 || d > 365) fieldErrors.default_due_days = "Payment terms must be between 0 and 365 days.";
+      else wsUpdate.default_due_days = d;
+    }
+  }
   if (body.phone !== undefined) {
     const countryForPhone = wsUpdate.country || null;
     const p = validateAccountPhone(body.phone, null);
@@ -6031,7 +6053,12 @@ app.put("/api/account", authenticateUser, async (req, res) => {
     if (Object.keys(wsUpdate).length) {
       const { error } = await supabase.from("workspaces")
         .update({ ...wsUpdate, updated_at: now }).eq("id", workspace.id);
-      if (error) throw error;
+      if (error) {
+        if (/default_due_days/i.test(String(error.message || ""))) {
+          return res.status(501).json({ success: false, error: "Payment terms are not set up in the database yet." });
+        }
+        throw error;
+      }
     }
     if (Object.keys(profUpdate).length || wsUpdate.phone) {
       const row = { id: req.user.id, ...profUpdate, updated_at: now };
@@ -10886,6 +10913,88 @@ app.post("/api/integrations/n8n/delivery-status", async (req, res) => {
 
 
 
+// ---------------------------------------------------------------------------
+// Due dates. Unpaid invoices past their due date become Overdue (and return to
+// Unpaid when the due date moves into the future). The work is done by the
+// sync_overdue_invoices database function, so it is cheap; the server asks for it
+// when invoices are read (at most once a minute per workspace) and once an hour
+// for everyone. If the function is not installed yet, this quietly does nothing.
+// ---------------------------------------------------------------------------
+const OVERDUE_SYNC_AT = new Map();
+let overdueSyncOffUntil = 0;
+
+async function syncOverdueInvoices(workspaceId) {
+  try {
+    if (!supabase || Date.now() < overdueSyncOffUntil) return;
+    const key = workspaceId || "*";
+    const last = OVERDUE_SYNC_AT.get(key) || 0;
+    if (Date.now() - last < 60000) return;
+    if (OVERDUE_SYNC_AT.size > 1000) OVERDUE_SYNC_AT.clear();
+    OVERDUE_SYNC_AT.set(key, Date.now());
+    const { error } = await supabase.rpc("sync_overdue_invoices", { p_workspace_id: workspaceId || null });
+    if (error) {
+      const missing = error.code === "PGRST202" || error.code === "42883" ||
+        /could not find the function|does not exist/i.test(String(error.message || ""));
+      if (missing) overdueSyncOffUntil = Date.now() + 10 * 60 * 1000;
+      else console.error("Overdue sync failed:", String(error.message || "").slice(0, 200));
+    }
+  } catch (_) { /* never block a request on this */ }
+}
+
+// Owner sets or clears the due date of one invoice. A blank due_at means "on receipt".
+app.patch("/api/invoices/:id/due", authenticateUser, async (req, res) => {
+  if (!supabase) return res.status(503).json({ error: "Database is not configured." });
+  try {
+    const { workspace, error: workspaceError } = await getUserWorkspace(req.user.id);
+    if (workspaceError || !workspace) return res.status(403).json({ error: "No valid workspace access found." });
+
+    const raw = (req.body || {}).due_at;
+    let due = null;
+    if (raw !== null && raw !== undefined && raw !== "") {
+      const t = new Date(String(raw));
+      if (Number.isNaN(t.getTime()) || t.getFullYear() < 2000 || t.getFullYear() > 2100) {
+        return res.status(400).json({ error: "Enter a valid due date." });
+      }
+      due = t.toISOString();
+    }
+
+    const { data: invoice, error: readError } = await supabase
+      .from("invoices")
+      .select("id, status")
+      .eq("id", req.params.id)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+    if (readError) return res.status(503).json({ error: "Could not load the invoice." });
+    if (!invoice) return res.status(404).json({ error: "Invoice not found." });
+    const current = String(invoice.status || "").toLowerCase();
+    if (current === "voided" || current === "cancelled") {
+      return res.status(409).json({ error: "A voided invoice cannot be changed." });
+    }
+
+    const { data, error } = await supabase.rpc("set_invoice_due", {
+      p_workspace_id: workspace.id,
+      p_invoice_id: invoice.id,
+      p_due: due
+    });
+    if (error) {
+      const missing = error.code === "PGRST202" || error.code === "42883" ||
+        /could not find the function|does not exist/i.test(String(error.message || ""));
+      console.error("Invoice due date update failed:", String(error.message || "").slice(0, 200));
+      return res.status(missing ? 501 : 503).json({
+        error: missing ? "Due dates are not set up in the database yet." : "Could not update the due date."
+      });
+    }
+    if (!Number(data)) return res.status(409).json({ error: "The invoice could not be changed." });
+
+    const { data: fresh } = await supabase
+      .from("invoices").select("status, due_at").eq("id", invoice.id).eq("workspace_id", workspace.id).maybeSingle();
+    return res.json({ success: true, due_at: fresh ? fresh.due_at : due, status: fresh ? fresh.status : current });
+  } catch (error) {
+    console.error("Invoice due endpoint failed:", error.message);
+    return res.status(500).json({ error: "Could not update the due date." });
+  }
+});
+
 // Owner marks an invoice paid, or puts it back to unpaid (issued) after a mistake.
 app.patch("/api/invoices/:id/payment", authenticateUser, async (req, res) => {
   if (!supabase) return res.status(503).json({ error: "Database is not configured." });
@@ -10948,9 +11057,11 @@ app.post("/api/invoices/lookup", authenticateUser, async (req, res) => {
 
     if (!ids.length) return res.json({ success: true, invoices: [] });
 
+    await syncOverdueInvoices(workspace.id);
+
     const { data, error } = await supabase
       .from("invoices")
-      .select("id, order_id, invoice_number, status, total_amount, currency, created_at")
+      .select("id, order_id, invoice_number, status, total_amount, currency, created_at, due_at")
       .eq("workspace_id", workspace.id)
       .in("order_id", ids)
       .order("created_at", { ascending: false });
@@ -11045,6 +11156,8 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
         error: "No valid workspace access found."
       });
     }
+
+    await syncOverdueInvoices(workspace.id);
 
     // Validate invoice status.
     const allowedStatuses = [
@@ -16015,3 +16128,8 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log(`OrderFlow AI server running on port ${PORT}`);
 
 });
+
+// Mark unpaid invoices past their due date as Overdue once an hour, so counts stay
+// right even for workspaces nobody has opened (the same sweep also runs on reads).
+setInterval(() => { syncOverdueInvoices(null); }, 60 * 60 * 1000).unref();
+setTimeout(() => { syncOverdueInvoices(null); }, 30 * 1000).unref();
