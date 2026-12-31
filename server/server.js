@@ -5197,6 +5197,10 @@ app.post(
 
       const workspaceId = workspace.id;
 
+      if (!(await workspacePlanAllows(workspaceId, "smart_assistant"))) {
+        return res.status(403).json({ success: false, code: "plan_feature", error: PLAN_FEATURE_MESSAGES.smart_assistant });
+      }
+
       // Load this workspace's AI configuration.
       let aiConfig;
 
@@ -5595,6 +5599,8 @@ IMPORTANT RULES:
     short paragraphs, **bold** for key values such as order numbers, names
     and totals, and simple "- " bullet lists. Avoid tables and headings unless
     the user asks for a comparison.
+    Write an order, invoice or approval status as one **bold** word (for
+    example **Paid** or **Overdue**) so the app can show it as a coloured badge.
 
 WORKSPACE DATA:
 
@@ -5713,6 +5719,88 @@ function inboxText(value, max = 10000) {
 
 function validChannel(value) {
   return ["gmail", "whatsapp", "instagram", "website"].includes(value);
+}
+
+// ---------------------------------------------------------------------------
+// Plan access. The plan row in subscription_plans decides what a workspace may
+// use: numeric limits (connected_channels) and on/off features (the "features"
+// JSON column, e.g. {"auto_faq": true, "smart_assistant": false}). A feature key
+// that is missing means allowed, and any lookup failure also means allowed, so
+// a database hiccup or an older schema can never lock a workspace out.
+// Workspaces flagged is_unlimited are exempt from everything.
+// ---------------------------------------------------------------------------
+const PLAN_ACCESS_CACHE = new Map();
+const PLAN_ACCESS_TTL_MS = 20000;
+
+async function getPlanAccess(workspaceId) {
+  const hit = PLAN_ACCESS_CACHE.get(workspaceId);
+  if (hit && hit.expires > Date.now()) return hit.value;
+  let value = { unlimited: true, plan: null };
+  try {
+    const { data: sub, error } = await supabase
+      .from("workspace_subscriptions")
+      .select("plan_id, is_unlimited")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (!error && sub) {
+      if (sub.is_unlimited) {
+        value = { unlimited: true, plan: null };
+      } else {
+        const { data: plan, error: planError } = await supabase
+          .from("subscription_plans")
+          .select("*")
+          .eq("id", sub.plan_id)
+          .maybeSingle();
+        if (!planError && plan) value = { unlimited: false, plan };
+      }
+    }
+  } catch (_) { /* fail open */ }
+  if (PLAN_ACCESS_CACHE.size > 500) PLAN_ACCESS_CACHE.clear();
+  PLAN_ACCESS_CACHE.set(workspaceId, { value, expires: Date.now() + PLAN_ACCESS_TTL_MS });
+  return value;
+}
+
+function planAllowsFeature(access, key) {
+  if (!access || access.unlimited || !access.plan) return true;
+  const f = access.plan.features;
+  if (!f || typeof f !== "object" || Array.isArray(f)) return true;
+  return f[key] !== false;
+}
+
+async function workspacePlanAllows(workspaceId, key) {
+  return planAllowsFeature(await getPlanAccess(workspaceId), key);
+}
+
+const PLAN_FEATURE_MESSAGES = {
+  auto_faq: "Auto-reply to FAQs is not included in your current plan. Upgrade your plan in Subscription to turn it on.",
+  smart_assistant: "The Smart Assistant is not included in your current plan. Upgrade your plan in Subscription to use it."
+};
+
+// Returns true (after sending the error) when connecting this channel would go
+// over the plan's channel limit. Reconnecting a channel the workspace already has is always allowed.
+async function channelLimitBlocked(workspaceId, channel, res) {
+  try {
+    const access = await getPlanAccess(workspaceId);
+    if (access.unlimited || !access.plan) return false;
+    const limit = Number(access.plan.connected_channels);
+    if (!Number.isFinite(limit) || limit <= 0 || limit >= 99) return false;
+    const { data, error } = await supabase
+      .from("provider_connections")
+      .select("channel, status")
+      .eq("workspace_id", workspaceId)
+      .in("status", ["connected", "pending"]);
+    if (error) return false;
+    const used = new Set((data || []).map(r => r.channel));
+    if (used.has(channel) || used.size < limit) return false;
+    res.status(403).json({
+      success: false,
+      code: "plan_limit",
+      error: "Your plan allows " + limit + " connected channel" + (limit === 1 ? "" : "s") + ". Upgrade your plan in Subscription to connect more."
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function requireWorkspace(req, res) {
@@ -5990,6 +6078,7 @@ app.get(
     try {
       const workspace = await requireWorkspace(req, res);
       if (!workspace) return;
+      if (await channelLimitBlocked(workspace.id, "gmail", res)) return;
 
       if (!process.env.GOOGLE_CLIENT_ID ||
           !process.env.GOOGLE_CLIENT_SECRET) {
@@ -6061,6 +6150,7 @@ app.get(
     try {
       const workspace = await requireWorkspace(req, res);
       if (!workspace) return;
+      if (await channelLimitBlocked(workspace.id, "instagram", res)) return;
 
       const appId = process.env.META_APP_ID;
       const configId = process.env.META_LOGIN_CONFIG_ID;
@@ -6153,6 +6243,7 @@ app.get(
     try {
       const workspace = await requireWorkspace(req, res);
       if (!workspace) return;
+      if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
       const appId = process.env.META_APP_ID;
       const configId = process.env.META_WHATSAPP_CONFIG_ID;
@@ -6201,6 +6292,7 @@ app.post(
     try {
       const workspace = await requireWorkspace(req, res);
       if (!workspace) return;
+      if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
       const { code, wabaId, phoneNumberId, businessId } =
         req.body || {};
@@ -6598,6 +6690,7 @@ app.post(
     try {
       const workspace = await requireWorkspace(req, res);
       if (!workspace) return;
+      if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
       const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
       const wahaKey = process.env.WAHA_API_KEY;
@@ -12084,6 +12177,7 @@ async function syncGmailWorkspace(workspaceId, options = {}) {
 // ---------------------------------------------------------------------------
 async function isAutoReplyFaqEnabled(workspaceId, channel) {
   try {
+    if (!(await workspacePlanAllows(workspaceId, "auto_faq"))) return false;
     const { data, error } = await supabase
       .from("provider_connections")
       .select("metadata")
@@ -13167,8 +13261,10 @@ app.get("/api/automation-settings", authenticateUser, async (req, res) => {
     if (rowsError) return res.status(503).json({ error: "Could not load automation settings." });
     const rows = data || [];
     const connected = rows.filter(r => r.status === "connected");
-    const on = connected.some(r => r.metadata && r.metadata.auto_reply_faqs === true);
+    const faqAllowed = await workspacePlanAllows(workspace.id, "auto_faq");
+    const on = faqAllowed && connected.some(r => r.metadata && r.metadata.auto_reply_faqs === true);
     return res.json({
+      plan_allows_auto_faq: faqAllowed,
       auto_reply_faqs: on,
       auto_order_capture: connected.some(r => r.metadata && r.metadata.auto_order_capture === true),
       order_update_mode: readOrderUpdateMode(connected),
@@ -13205,6 +13301,9 @@ app.put("/api/automation-settings", authenticateUser, async (req, res) => {
       newConf = Math.round(n) / 100;
     }
     const enable = hasToggle ? req.body.auto_reply_faqs : null;
+    if (enable === true && !(await workspacePlanAllows(workspace.id, "auto_faq"))) {
+      return res.status(403).json({ success: false, code: "plan_feature", error: PLAN_FEATURE_MESSAGES.auto_faq });
+    }
     const { data: rows, error: rowsError } = await supabase
       .from("provider_connections")
       .select("id, metadata")
