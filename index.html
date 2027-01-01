@@ -8409,9 +8409,13 @@ button.btn-approve {
     const subtotal = inv.subtotal != null ? Number(inv.subtotal) : sub;
     const lines = [];
     lines.push("<li>Subtotal: <strong>" + esc(fmt(subtotal, cur)) + "</strong></li>");
-    if (Number(inv.discount_amount)) lines.push("<li>Discount: −" + esc(fmt(inv.discount_amount, cur)) + "</li>");
-    if (Number(inv.tax_amount)) lines.push("<li>Tax: " + esc(fmt(inv.tax_amount, cur)) + "</li>");
-    if (Number(inv.shipping_amount)) lines.push("<li>Shipping: " + esc(fmt(inv.shipping_amount, cur)) + "</li>");
+    const chargeRows = window.ofInvoiceCharges && window.ofInvoiceCharges(inv);
+    if (chargeRows) chargeRows.forEach(c => lines.push("<li>" + esc(c.label) + ": " + (c.amount < 0 ? "−" : "") + esc(fmt(Math.abs(c.amount), cur)) + "</li>"));
+    else {
+      if (Number(inv.discount_amount)) lines.push("<li>Discount: −" + esc(fmt(inv.discount_amount, cur)) + "</li>");
+      if (Number(inv.tax_amount)) lines.push("<li>Tax: " + esc(fmt(inv.tax_amount, cur)) + "</li>");
+      if (Number(inv.shipping_amount)) lines.push("<li>Shipping: " + esc(fmt(inv.shipping_amount, cur)) + "</li>");
+    }
     const total = inv.total_amount != null ? Number(inv.total_amount) : sub;
     const itemLis = items.map(i => {
       const opt = i.options ? " <em>(" + esc(i.options) + ")</em>" : "";
@@ -13688,18 +13692,18 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
 :root[data-theme="dark"] .of-dec-ok, :root[data-skin="aurora"] .of-dec-ok { color: #4ade80; }
 :root[data-theme="dark"] .of-dec-no, :root[data-skin="aurora"] .of-dec-no { color: #ff8a8a; }
 html[data-of-role="member"] [data-view="knowledge"], html[data-of-role="member"] [data-view="subscriptions"] { display: none !important; }
-.oft-fee-form { padding: 0 24px 22px; display: grid; gap: 14px; }
-.oft-fee-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.oft-fee-f { display: grid; gap: 6px; min-width: 0; }
-.oft-fee-f label { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-.oft-fee-f input { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; min-width: 0; }
-.oft-fee-f input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
-.oft-fee-f input[aria-invalid="true"] { border-color: #dc2626; }
+.oft-ch-list { display: grid; gap: 10px; padding: 0 24px 16px; }
+.oft-ch-row { display: grid; grid-template-columns: 130px minmax(0,1fr) 150px 120px 38px; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.oft-ch-row select, .oft-ch-row input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; min-width: 0; width: 100%; }
+.oft-ch-row select:focus, .oft-ch-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.oft-ch-row [aria-invalid="true"] { border-color: #dc2626; }
+.oft-ch-row .oft-fee-err { grid-column: 1 / -1; margin-top: -2px; }
+.oft-plus::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat !important; }
 .oft-fee-err { color: #dc2626; font-size: 12px; }
 :root[data-theme="dark"] .oft-fee-err, :root[data-skin="aurora"] .oft-fee-err { color: #ff8a8a; }
-.oft-fee-actions { display: flex; justify-content: flex-end; }
+.oft-fee-actions { display: flex; justify-content: flex-end; padding: 0 24px 22px; }
 #new-order-fees-hint { margin: 8px 0 0; }
-@media (max-width: 640px) { .oft-fee-form { padding: 0 16px 18px; } .oft-fee-row { grid-template-columns: 1fr; } .oft-fee-actions .oft-btn { width: 100%; } }
+@media (max-width: 640px) { .oft-ch-list { padding: 0 16px 14px; } .oft-ch-row { grid-template-columns: 1fr 1fr 38px; } .oft-ch-row > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; } .oft-ch-row > :nth-child(1) { grid-column: 1 / 3; } .oft-ch-row > :nth-child(5) { grid-column: 3; grid-row: 1; } .oft-ch-row > :nth-child(3) { grid-row: 3; } .oft-ch-row > :nth-child(4) { grid-row: 3; } .oft-fee-actions { padding: 0 16px 18px; } .oft-fee-actions .oft-btn { width: 100%; } }
 </style>
 </head>
 <body>
@@ -17482,9 +17486,7 @@ function printInvoice(invoice) {
     <div class="ps">${party("From", invoice.business_name || "Business", [invoice.business_email, invoice.business_phone, invoice.business_address])}${party("Bill to", invoice.customer_name || "Customer", [invoice.customer_email, invoice.customer_phone, invoice.customer_address])}</div>
     <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No items recorded.</td></tr>'}</tbody></table>
     <div class="t"><div><span>Subtotal</span><span>${ofInvoiceEsc(money(invoice.subtotal))}</span></div>
-    ${Number(invoice.discount_amount) ? `<div><span>Discount</span><span>−${ofInvoiceEsc(money(invoice.discount_amount))}</span></div>` : ""}
-    ${Number(invoice.tax_amount) ? `<div><span>Tax</span><span>${ofInvoiceEsc(money(invoice.tax_amount))}</span></div>` : ""}
-    ${Number(invoice.shipping_amount) ? `<div><span>Shipping</span><span>${ofInvoiceEsc(money(invoice.shipping_amount))}</span></div>` : ""}
+    ${(() => { const cr = window.ofInvoiceCharges && window.ofInvoiceCharges(invoice); return cr ? cr.map(c => `<div><span>${ofInvoiceEsc(c.label)}</span><span>${c.amount < 0 ? "−" : ""}${ofInvoiceEsc(money(Math.abs(c.amount)))}</span></div>`).join("") : `${Number(invoice.discount_amount) ? `<div><span>Discount</span><span>−${ofInvoiceEsc(money(invoice.discount_amount))}</span></div>` : ""}${Number(invoice.tax_amount) ? `<div><span>Tax</span><span>${ofInvoiceEsc(money(invoice.tax_amount))}</span></div>` : ""}${Number(invoice.shipping_amount) ? `<div><span>Shipping</span><span>${ofInvoiceEsc(money(invoice.shipping_amount))}</span></div>` : ""}`; })()}
     <div class="g"><span>Total</span><span>${ofInvoiceEsc(money(invoice.total_amount))}</span></div></div>
     <div class="f">Thank you for your business.</div></body></html>`;
 
@@ -17614,9 +17616,13 @@ function showInvoiceDetails(invoice) {
     totals.append(row);
   };
   line("Subtotal", invoice.subtotal);
-  if (Number(invoice.discount_amount)) line("Discount", -Math.abs(Number(invoice.discount_amount)));
-  if (Number(invoice.tax_amount)) line("Tax", invoice.tax_amount);
-  if (Number(invoice.shipping_amount)) line("Shipping", invoice.shipping_amount);
+  const chargeRows = window.ofInvoiceCharges && window.ofInvoiceCharges(invoice);
+  if (chargeRows) chargeRows.forEach(c => line(c.label, c.amount));
+  else {
+    if (Number(invoice.discount_amount)) line("Discount", -Math.abs(Number(invoice.discount_amount)));
+    if (Number(invoice.tax_amount)) line("Tax", invoice.tax_amount);
+    if (Number(invoice.shipping_amount)) line("Shipping", invoice.shipping_amount);
+  }
   line("Total", invoice.total_amount, "grand");
   body.append(totals);
 
@@ -28369,15 +28375,15 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   if (window.ofWhenSignedIn) window.ofWhenSignedIn(start); else document.addEventListener("DOMContentLoaded", start);
 })();
 
-/* Round 24: Settings > Shipping and tax defaults (owner edits; everyone's new orders use them) */
+/* Round 24: Settings > Extra charges (owner edits up to 5 discounts, taxes and fees; new orders use them) */
 (function () {
   "use strict";
-  var F = null, root = null, loaded = false, loading = false;
+  var C = null, MAX = 5, CAN = false, root = null, loaded = false, loading = false, rows = [];
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   async function call(method, body) {
     var sess = await window.supabaseClient.auth.getSession();
     var t = sess && sess.data && sess.data.session && sess.data.session.access_token; if (!t) throw new Error("Please sign in again.");
-    var r = await fetch("/api/order-fees", { method: method, headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+    var r = await fetch("/api/order-charges", { method: method, headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
     var d = await r.json().catch(function () { return {}; });
     if (!r.ok) { var e = new Error(d.error || "Request failed"); e.fields = d.fields; e.status = r.status; throw e; }
     return d;
@@ -28386,60 +28392,78 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     var h = document.getElementById("new-order-fees-hint"); if (!h) return;
     var title = document.getElementById("create-order-title");
     var creating = title && /^create/i.test(title.textContent.trim());
-    var parts = [];
-    if (F && F.shipping_fee > 0) parts.push(F.shipping_label || "shipping");
-    if (F && F.tax_rate > 0) parts.push((F.tax_label || "tax") + " " + F.tax_rate + "%");
-    if (creating && parts.length) { h.textContent = "Added when you save: " + parts.join(" and ") + ". You can edit the order afterwards."; h.hidden = false; } else h.hidden = true;
+    var names = (C || []).map(function (c) { return c.label + (c.mode === "percent" ? " " + c.value + "%" : ""); });
+    if (creating && names.length) { h.textContent = "Added when you save: " + names.join(", ") + ". You can edit the order afterwards."; h.hidden = false; } else h.hidden = true;
   }
-  function field(label, id, attrs) {
-    var w = el("div", "oft-fee-f"), l = el("label", "", label); l.htmlFor = id;
-    var i = el("input"); i.id = id; Object.keys(attrs || {}).forEach(function (k) { i.setAttribute(k, attrs[k]); });
+  function opt(v, t) { var o = el("option", "", t); o.value = v; return o; }
+  function buildRow(r, idx, onChange, onDelete) {
+    var row = el("div", "oft-ch-row");
+    var kind = el("select"); kind.setAttribute("aria-label", "Type");
+    kind.append(opt("discount", "Discount"), opt("tax", "Tax"), opt("fee", "Fee")); kind.value = r.kind;
+    var name = el("input"); name.type = "text"; name.maxLength = 40; name.placeholder = "Name shown on the order"; name.value = r.label; name.setAttribute("aria-label", "Name");
+    var mode = el("select"); mode.setAttribute("aria-label", "Fixed amount or percentage");
+    mode.append(opt("fixed", "Fixed"), opt("percent", "Percent")); mode.value = r.mode;
+    var val = el("input"); val.type = "number"; val.inputMode = "decimal"; val.min = "0"; val.step = "0.01"; val.placeholder = r.mode === "percent" ? "%" : "0.00"; val.value = r.value || ""; val.setAttribute("aria-label", "Value");
+    var del = el("button", "oft-btn oft-del"); del.type = "button"; del.title = "Remove charge"; del.setAttribute("aria-label", "Remove charge");
     var er = el("small", "oft-fee-err"); er.hidden = true;
-    w.append(l, i, er); return { w: w, i: i, er: er };
+    function sync() { r.kind = kind.value; r.label = name.value; r.mode = mode.value; r.value = val.value; val.placeholder = r.mode === "percent" ? "%" : "0.00"; onChange(); }
+    [kind, name, mode, val].forEach(function (x) { x.addEventListener("input", sync); x.addEventListener("change", sync); });
+    del.addEventListener("click", function () { onDelete(idx); });
+    if (!CAN) [kind, name, mode, val, del].forEach(function (x) { x.disabled = true; });
+    row.append(kind, name, mode, val, del, er);
+    row._err = function (f) {
+      er.textContent = f ? (f.label || f.value || "") : ""; er.hidden = !f;
+      name.setAttribute("aria-invalid", f && f.label ? "true" : "false"); val.setAttribute("aria-invalid", f && f.value ? "true" : "false");
+    };
+    return row;
   }
   function build() {
     root.textContent = "";
-    var head = el("div", "oft-head"), left = el("div");
-    left.append(el("h2", "", "Shipping and tax"), el("p", "", "Set a default shipping fee and tax rate. They are added to each new order and invoice from now on. Existing orders stay as they are. Use 0 to turn either off."));
-    head.append(left); root.append(head);
+    var head = el("div", "oft-head"), left = el("div"), tools = el("div", "oft-tools");
+    left.append(el("h2", "", "Extra charges and discounts"), el("p", "", "Add discounts, taxes or fees. Every new order and invoice gets them automatically. Existing orders stay as they are. Discounts come off the items first, then tax and fees are added."));
+    var add = el("button", "oft-btn oft-add oft-plus", "Add charge"); add.type = "button"; add.disabled = !CAN;
+    tools.append(add); head.append(left, tools); root.append(head);
     var mg = el("div", "oft-msg"); mg.hidden = true; mg.setAttribute("role", "status"); root.append(mg);
     function msg(t, k) { if (!t) { mg.hidden = true; return; } mg.className = "oft-msg " + k; mg.textContent = t; mg.hidden = false; }
-    var form = el("form", "oft-fee-form"); form.noValidate = true;
-    var sf = field("Shipping fee", "oft-ship", { type: "number", inputmode: "decimal", min: "0", step: "0.01", placeholder: "0" });
-    var sl = field("Shipping name on orders", "oft-ship-l", { type: "text", maxlength: "40", placeholder: "Name shown on the order" });
-    var tr = field("Tax rate (%)", "oft-tax", { type: "number", inputmode: "decimal", min: "0", max: "100", step: "0.01", placeholder: "0" });
-    var tl = field("Tax name on orders", "oft-tax-l", { type: "text", maxlength: "40", placeholder: "Name shown on the order" });
-    sf.i.value = F.shipping_fee || 0; sl.i.value = F.shipping_label || ""; tr.i.value = F.tax_rate || 0; tl.i.value = F.tax_label || "";
-    var g1 = el("div", "oft-fee-row"); g1.append(sf.w, sl.w);
-    var g2 = el("div", "oft-fee-row"); g2.append(tr.w, tl.w);
-    var note = el("p", "oft-hint", "Tax is worked out on the items only, not on shipping. Orders a customer confirms in chat keep the total the customer agreed to.");
-    var row = el("div", "oft-fee-actions"), save = el("button", "oft-btn oft-primary", "Save"); save.type = "submit";
-    row.append(save); form.append(g1, g2, note, row); root.append(form);
-    if (!F.can_edit) { form.querySelectorAll("input,button").forEach(function (x) { x.disabled = true; }); }
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault(); msg(""); [sf, sl, tr, tl].forEach(function (f) { f.er.hidden = true; f.i.removeAttribute("aria-invalid"); });
+    var list = el("div", "oft-ch-list"); root.append(list);
+    var empty = el("div", "oft-empty", "No extra charges yet. Orders are saved with just their items."); empty.style.margin = "0 24px 18px";
+    var form = el("div", "oft-fee-actions"), save = el("button", "oft-btn oft-primary", "Save"); save.type = "button"; save.disabled = !CAN;
+    var note = el("p", "oft-hint", "Percentages are worked out on the items (after any discounts). Orders a customer confirms in chat keep the total the customer agreed to.");
+    note.style.margin = "0 24px 12px";
+    form.append(save); root.append(empty, note, form);
+    var rowEls = [];
+    function draw() {
+      list.textContent = ""; rowEls = [];
+      rows.forEach(function (r, i) { var re = buildRow(r, i, function () { msg(""); }, function (k) { rows.splice(k, 1); draw(); msg(""); }); rowEls.push(re); list.append(re); });
+      empty.hidden = rows.length > 0; add.disabled = !CAN || rows.length >= MAX;
+      add.title = rows.length >= MAX ? "You can add up to " + MAX + " charges" : "";
+    }
+    add.addEventListener("click", function () { if (rows.length >= MAX) return; rows.push({ kind: "discount", label: "", mode: "percent", value: "" }); draw(); var last = list.lastChild; if (last) last.querySelector("input").focus(); msg(""); });
+    save.addEventListener("click", async function () {
+      msg(""); rowEls.forEach(function (x) { x._err(null); });
       save.disabled = true; save.textContent = "Saving…";
       try {
-        F = await call("PUT", { shipping_fee: sf.i.value, shipping_label: sl.i.value, tax_rate: tr.i.value, tax_label: tl.i.value });
-        msg("Saved. New orders and invoices will use these.", "ok"); hint();
-        sf.i.value = F.shipping_fee || 0; sl.i.value = F.shipping_label || ""; tr.i.value = F.tax_rate || 0; tl.i.value = F.tax_label || "";
+        var d = await call("PUT", { charges: rows.map(function (r) { return { kind: r.kind, label: r.label, mode: r.mode, value: r.value }; }) });
+        C = d.charges; rows = C.map(function (c) { return { kind: c.kind, label: c.label, mode: c.mode, value: String(c.value) }; });
+        draw(); msg("Saved. New orders and invoices will use these.", "ok"); hint();
       } catch (er) {
-        var m = { shipping_fee: sf, shipping_label: sl, tax_rate: tr, tax_label: tl };
-        Object.keys(er.fields || {}).forEach(function (k) { if (m[k]) { m[k].er.textContent = er.fields[k]; m[k].er.hidden = false; m[k].i.setAttribute("aria-invalid", "true"); } });
-        msg(er.status === 501 ? "Shipping and tax are not set up in the database yet." : er.message, "bad");
+        Object.keys(er.fields || {}).forEach(function (k) { if (rowEls[k]) rowEls[k]._err(er.fields[k]); });
+        msg(er.status === 501 ? "Extra charges are not set up in the database yet." : (er.fields && er.fields.list) || er.message, "bad");
       }
-      save.disabled = false; save.textContent = "Save";
+      save.disabled = !CAN; save.textContent = "Save";
     });
+    draw();
   }
+  async function fetchIt() { var d = await call("GET"); C = d.charges || []; MAX = d.max || 5; CAN = !!d.can_edit; rows = C.map(function (c) { return { kind: c.kind, label: c.label, mode: c.mode, value: String(c.value) }; }); }
   async function load(force) {
     if (!root || loading || (loaded && !force)) return;
     if (!(window.ofAccountData && window.ofAccountData.role === "owner")) { root.hidden = true; return; }
     loading = true;
-    try { F = await call("GET"); loaded = true; root.hidden = false; build(); hint(); }
+    try { await fetchIt(); loaded = true; root.hidden = false; build(); hint(); }
     catch (e) { root.hidden = true; }
     loading = false;
   }
-  async function early() { try { F = await call("GET"); hint(); } catch (_) {} }
+  async function early() { try { var d = await call("GET"); C = d.charges || []; hint(); } catch (_) {} }
   function mount() {
     var v = document.getElementById("view-settings"); if (!v || document.getElementById("of-fees-panel")) return;
     var anchor = document.getElementById("of-team-panel") || document.getElementById("of-account-panel") || v.querySelector(".page-heading"); if (!anchor) return;
@@ -28448,10 +28472,16 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     if (window.MutationObserver) new MutationObserver(check).observe(v, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("of-account", check);
     var modal = document.getElementById("create-order-modal");
-    if (modal && window.MutationObserver) new MutationObserver(function () { if (!modal.hidden) { if (F) hint(); else early(); } }).observe(modal, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
+    if (modal && window.MutationObserver) new MutationObserver(function () { if (!modal.hidden) { if (C) hint(); else early(); } }).observe(modal, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
     check();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+  // Shared by the invoice views: the invoice's own charge rows (name, signed amount), or null for older invoices.
+  window.ofInvoiceCharges = function (inv) {
+    var c = inv && inv.charges;
+    if (!Array.isArray(c) || !c.length) return null;
+    return c.map(function (x) { return { label: String(x.label || ""), amount: (x.kind === "discount" ? -1 : 1) * Math.abs(Number(x.amount) || 0) }; });
+  };
 })();
 
 /* Round 20: redesigned header + profile menu */
