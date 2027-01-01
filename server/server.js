@@ -3120,6 +3120,68 @@ async function reconcileOrderStockSafe(workspaceId, orderId) {
 // workspace as a Member. Seats come from the plan (subscription_plans.team_members,
 // counting the owner and anyone still pending). Only the owner can see or change this.
 // ---------------------------------------------------------------------------
+// ---- Default shipping fee and tax for new orders (set by the owner in Settings) ----
+const FEE_COLS = "order_shipping_fee, order_shipping_label, order_tax_rate, order_tax_label";
+function cleanFeeLabel(v) { return String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40); }
+function normalizeFees(row) {
+  const ship = Number(row && row.order_shipping_fee);
+  const rate = Number(row && row.order_tax_rate);
+  return {
+    shipping_fee: Number.isFinite(ship) && ship > 0 ? Math.round(ship * 100) / 100 : 0,
+    shipping_label: cleanFeeLabel(row && row.order_shipping_label),
+    tax_rate: Number.isFinite(rate) && rate > 0 && rate <= 100 ? Math.round(rate * 100) / 100 : 0,
+    tax_label: cleanFeeLabel(row && row.order_tax_label)
+  };
+}
+// Fails open: a missing column (db_fees.sql not run) simply means "no default fees".
+async function getOrderFees(workspaceId) {
+  try {
+    const { data, error } = await supabase.from("workspaces").select(FEE_COLS).eq("id", workspaceId).maybeSingle();
+    if (error || !data) return { ...normalizeFees(null), ready: !error };
+    return { ...normalizeFees(data), ready: true };
+  } catch (_) { return { ...normalizeFees(null), ready: false }; }
+}
+// Returns the extra lines (shipping, tax) to add after the customer's items. Tax is worked out on the items only.
+function feeLines(fees, items) {
+  const out = [];
+  if (fees.shipping_fee > 0) out.push({ product_name: fees.shipping_label || "Shipping", quantity: 1, unit_price: fees.shipping_fee, options: "" });
+  if (fees.tax_rate > 0) {
+    const sub = items.reduce((t, i) => t + i.quantity * i.unit_price, 0);
+    const tax = Math.round(sub * fees.tax_rate) / 100;
+    if (tax > 0) out.push({ product_name: fees.tax_label || "Tax", quantity: 1, unit_price: Math.round(tax * 100) / 100, options: "" });
+  }
+  return out;
+}
+
+app.get("/api/order-fees", authenticateUser, async (req, res) => {
+  const workspace = await requireWorkspace(req, res); if (!workspace) return;
+  const f = await getOrderFees(workspace.id);
+  return res.json({ success: true, ...f, can_edit: workspace.role === "owner" });
+});
+
+app.put("/api/order-fees", authenticateUser, async (req, res) => {
+  const workspace = await requireOwnerWorkspace(req, res, "change shipping and tax"); if (!workspace) return;
+  const b = req.body || {};
+  const ship = b.shipping_fee === "" || b.shipping_fee == null ? 0 : Number(b.shipping_fee);
+  const rate = b.tax_rate === "" || b.tax_rate == null ? 0 : Number(b.tax_rate);
+  const sl = cleanFeeLabel(b.shipping_label), tl = cleanFeeLabel(b.tax_label);
+  const errors = {};
+  if (!Number.isFinite(ship) || ship < 0 || ship > 100000000) errors.shipping_fee = "Enter 0 or a positive amount.";
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) errors.tax_rate = "Enter a rate between 0 and 100.";
+  if (ship > 0 && !sl) errors.shipping_label = "Enter the name to show on orders.";
+  if (rate > 0 && !tl) errors.tax_label = "Enter the name to show on orders.";
+  if (Object.keys(errors).length) return res.status(400).json({ success: false, error: "Please check the highlighted fields.", fields: errors });
+  const { error } = await supabase.from("workspaces").update({
+    order_shipping_fee: Math.round(ship * 100) / 100, order_shipping_label: sl || null,
+    order_tax_rate: Math.round(rate * 100) / 100, order_tax_label: tl || null
+  }).eq("id", workspace.id);
+  if (error) {
+    const missing = /column|schema cache/i.test(String(error.message || ""));
+    return res.status(missing ? 501 : 503).json({ success: false, error: missing ? "Shipping and tax are not set up in the database yet." : "Could not save." });
+  }
+  return res.json({ success: true, ...(await getOrderFees(workspace.id)), can_edit: true });
+});
+
 const TEAM_INVITES = new Map();
 const TEAM_EMAIL = /^[^\s@<>()\[\],;:"]+@[^\s@<>()\[\],;:"]+\.[^\s@<>()\[\],;:"]{2,}$/;
 const TEAM_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -3383,19 +3445,13 @@ app.post("/api/orders", authenticateUser, async (req, res) => {
 
 
 
-    // Conversation-linked orders are restricted to the workspace owner.
+    // Conversation-linked orders need a valid conversation id and idempotency key.
 const isConversationOrder =
   conversation_id !== undefined || idempotency_key !== undefined;
 
 if (isConversationOrder) {
   const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-  if (workspace.role !== "owner") {
-    return res.status(403).json({
-      error: "Only the workspace owner can save orders from Smart Inbox."
-    });
-  }
 
   if (
     typeof conversation_id !== "string" ||
@@ -3522,6 +3578,12 @@ if (!supportedCurrencies.includes(orderCurrency)) {
         options: (item.options || "").trim().slice(0, 500)
       });
     }
+
+    // New manual and saved-from-inbox orders get the owner's default shipping and tax lines.
+    // Orders the customer confirmed in chat are excluded: their total was already agreed in the chat.
+    const feeSettings = await getOrderFees(workspace.id);
+    const extraLines = feeLines(feeSettings, validatedItems);
+    if (extraLines.length && validatedItems.length + extraLines.length <= 50) validatedItems.push(...extraLines);
 
     // Create the order, order items, invoice and invoice
     // item snapshots together in one database transaction.
@@ -4331,10 +4393,6 @@ app.post("/api/draft-reply", authenticateUser, async (req, res) => {
     if (workspaceError || !workspace) {
       return res.status(403).json({ error: "No valid workspace access found." });
     }
-    if (workspace.role !== "owner") {
-      return res.status(403).json({ error: "Only the workspace owner can generate replies." });
-    }
-
     // Load AI settings and Business Knowledge at the same time.
     const [aiConfigSettled, knowledgeSettled] = await Promise.allSettled([
       getWorkspaceAIConfig(workspace.id),
@@ -4661,10 +4719,6 @@ app.post("/api/extract-order", authenticateUser, async (req, res) => {
     if (workspaceError || !workspace) {
       return res.status(403).json({ error: "No valid workspace access found." });
     }
-    if (workspace.role !== "owner") {
-      return res.status(403).json({ error: "Only the workspace owner can extract order drafts." });
-    }
-
     let aiConfig;
     try {
       aiConfig = await getWorkspaceAIConfig(workspace.id);
@@ -6246,6 +6300,16 @@ async function channelLimitBlocked(workspaceId, channel, res) {
   }
 }
 
+async function requireOwnerWorkspace(req, res, what) {
+  const workspace = await requireWorkspace(req, res);
+  if (!workspace) return null;
+  if (workspace.role !== "owner") {
+    res.status(403).json({ success: false, error: "Only the workspace owner can " + (what || "do this") + "." });
+    return null;
+  }
+  return workspace;
+}
+
 async function requireWorkspace(req, res) {
   try {
     // Your existing getUserWorkspace() returns { workspace, error }.
@@ -6519,7 +6583,7 @@ app.get(
   authenticateUser,
   async (req, res) => {
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "connect channels");
       if (!workspace) return;
       if (await channelLimitBlocked(workspace.id, "gmail", res)) return;
 
@@ -6591,7 +6655,7 @@ app.get(
   authenticateUser,
   async (req, res) => {
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "connect channels");
       if (!workspace) return;
       if (await channelLimitBlocked(workspace.id, "instagram", res)) return;
 
@@ -6684,7 +6748,7 @@ app.get(
   authenticateUser,
   async (req, res) => {
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "connect channels");
       if (!workspace) return;
       if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
@@ -6733,7 +6797,7 @@ app.post(
     let connectionId = null;
 
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "connect channels");
       if (!workspace) return;
       if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
@@ -7131,7 +7195,7 @@ app.post(
   authenticateUser,
   async (req, res) => {
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "connect channels");
       if (!workspace) return;
       if (await channelLimitBlocked(workspace.id, "whatsapp", res)) return;
 
@@ -7449,7 +7513,7 @@ app.post(
   authenticateUser,
   async (req, res) => {
     try {
-      const workspace = await requireWorkspace(req, res);
+      const workspace = await requireOwnerWorkspace(req, res, "disconnect channels");
       if (!workspace) return;
 
       const wahaUrl = process.env.WAHA_API_URL?.replace(/\/+$/, "");
@@ -9206,13 +9270,6 @@ app.post(
         return res.status(403).json({
           success: false,
           error: "No valid workspace access found."
-        });
-      }
-
-      if (workspace.role !== "owner") {
-        return res.status(403).json({
-          success: false,
-          error: "Only the workspace owner can extract order drafts."
         });
       }
 
