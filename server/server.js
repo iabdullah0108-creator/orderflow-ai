@@ -3114,6 +3114,245 @@ async function reconcileOrderStockSafe(workspaceId, orderId) {
   } catch (_) { /* never affects the order */ }
 }
 
+// ---------------------------------------------------------------------------
+// Team members. The owner invites people by email (Supabase sends the invite
+// email). The invited person opens the link, chooses a password, and lands in this
+// workspace as a Member. Seats come from the plan (subscription_plans.team_members,
+// counting the owner and anyone still pending). Only the owner can see or change this.
+// ---------------------------------------------------------------------------
+const TEAM_INVITES = new Map();
+const TEAM_EMAIL = /^[^\s@<>()\[\],;:"]+@[^\s@<>()\[\],;:"]+\.[^\s@<>()\[\],;:"]{2,}$/;
+const TEAM_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function requireTeamOwner(req, res) {
+  if (!supabase) { res.status(503).json({ error: "Database is not configured." }); return null; }
+  const { workspace, error } = await getUserWorkspace(req.user.id);
+  if (error || !workspace) { res.status(403).json({ error: "No valid workspace access found." }); return null; }
+  if (workspace.role !== "owner") { res.status(403).json({ error: "Only the workspace owner can manage the team." }); return null; }
+  return workspace;
+}
+
+async function teamSeatInfo(workspaceId) {
+  const access = await getPlanAccess(workspaceId);
+  const { count } = await supabase.from("workspace_members")
+    .select("user_id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
+  let limit = null;
+  if (!access.unlimited && access.plan) {
+    const n = Number(access.plan.team_members);
+    if (Number.isFinite(n) && n >= 1 && n < 999) limit = Math.floor(n);
+  }
+  return { used: count || 0, limit, plan_name: access.plan ? access.plan.name : null };
+}
+
+function teamMemberState(authUser, workspaceId) {
+  const meta = (authUser && authUser.user_metadata) || {};
+  const invitedHere = meta.invited_to_workspace === workspaceId;
+  return invitedHere && meta.password_set !== true ? "pending" : "active";
+}
+
+async function teamFindAuthUserByEmail(email) {
+  for (let page = 1; page <= 5; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = (data && data.users) || [];
+    const hit = users.find(u => String(u.email || "").toLowerCase() === email);
+    if (hit) return hit;
+    if (users.length < 1000) break;
+  }
+  return null;
+}
+
+// True once db_team.sql has been run: new accounts that come from an invitation must NOT get a
+// workspace of their own, which the database does for everyone else.
+let teamReadyCached = false;
+async function teamInvitesReady() {
+  if (teamReadyCached) return true;
+  try {
+    const { data, error } = await supabase.rpc("team_invites_ready");
+    if (!error && data === true) { teamReadyCached = true; return true; }
+  } catch (_) {}
+  return false;
+}
+
+// Sends the invite and adds the membership. Returns { status, user_id } or { problem: {code, error} }.
+async function teamInvite(workspace, email) {
+  if (!(await teamInvitesReady())) {
+    return { problem: { status: 501, error: "Team invitations are not set up in the database yet." } };
+  }
+  const appUrl = String(process.env.APP_URL || "").replace(/\/+$/, "");
+  if (!appUrl) return { problem: { status: 500, error: "The app address (APP_URL) is not set on the server, so invitations cannot be sent." } };
+
+  const { data: invited, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email, {
+    redirectTo: appUrl,
+    data: { invited_to_workspace: workspace.id, invited_workspace_name: String(workspace.name || "").slice(0, 120), invited_role: "member" }
+  });
+
+  if (inviteError || !invited || !invited.user) {
+    const msg = String(inviteError && inviteError.message || "");
+    const exists = (inviteError && (inviteError.code === "email_exists" || inviteError.status === 422)) || /already.*registered|already been registered|exists/i.test(msg);
+    if (!exists) {
+      console.error("Team invite failed:", msg.slice(0, 200));
+      const limited = (inviteError && inviteError.status === 429) || /rate limit/i.test(msg);
+      return { problem: { status: limited ? 429 : 502, error: limited ? "Too many emails were sent recently. Please wait a few minutes and try again." : "The invitation email could not be sent. Please try again." } };
+    }
+    // The email already has an account. If it has no workspace (for example a removed member), add it directly.
+    const existing = await teamFindAuthUserByEmail(email);
+    if (!existing) return { problem: { status: 409, error: "This email already has an account that could not be added." } };
+    const { data: theirs } = await supabase.from("workspace_members").select("workspace_id").eq("user_id", existing.id).limit(1);
+    if (theirs && theirs.length) {
+      return { problem: { status: 409, error: "This email already belongs to an OrderFlow workspace. Ask them to use a different email address." } };
+    }
+    const { error: addError } = await supabase.from("workspace_members").insert({ workspace_id: workspace.id, user_id: existing.id, role: "member" });
+    if (addError) return { problem: { status: 503, error: "Could not add this member." } };
+    WORKSPACE_CACHE.delete(existing.id);
+    return { status: "added", user_id: existing.id };
+  }
+
+  const { error: memberError } = await supabase.from("workspace_members")
+    .insert({ workspace_id: workspace.id, user_id: invited.user.id, role: "member" });
+  if (memberError) {
+    console.error("Team member insert failed:", String(memberError.message || "").slice(0, 200));
+    try { await supabase.auth.admin.deleteUser(invited.user.id); } catch (_) {}
+    return { problem: { status: 503, error: "Could not add this member." } };
+  }
+  // Safety net: an invited person must not own a workspace of their own.
+  const { data: own } = await supabase.from("workspace_members").select("workspace_id, role").eq("user_id", invited.user.id);
+  if ((own || []).some(r => r.role === "owner")) {
+    console.error("Team invite: the invited user received their own workspace; undoing.");
+    try { await supabase.auth.admin.deleteUser(invited.user.id); } catch (_) {}
+    teamReadyCached = false;
+    return { problem: { status: 501, error: "Team invitations are not set up in the database yet." } };
+  }
+  WORKSPACE_CACHE.delete(invited.user.id);
+  return { status: "invited", user_id: invited.user.id };
+}
+
+app.get("/api/team", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireTeamOwner(req, res); if (!workspace) return;
+    const { data: rows, error } = await supabase.from("workspace_members")
+      .select("user_id, role, created_at").eq("workspace_id", workspace.id).order("created_at", { ascending: true }).limit(100);
+    if (error) return res.status(503).json({ error: "Could not load the team." });
+    const ids = (rows || []).map(r => r.user_id);
+    const names = new Map();
+    if (ids.length) {
+      const { data: profiles } = await supabase.from("user_profiles").select("id, full_name").in("id", ids);
+      (profiles || []).forEach(p => { if (p.full_name) names.set(p.id, p.full_name); });
+    }
+    const members = await Promise.all((rows || []).map(async r => {
+      let email = "", state = "active", name = names.get(r.user_id) || "";
+      try {
+        const { data } = await supabase.auth.admin.getUserById(r.user_id);
+        const u = data && data.user;
+        if (u) {
+          email = u.email || "";
+          if (!name) name = String((u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || "");
+          state = r.role === "owner" ? "active" : teamMemberState(u, workspace.id);
+        }
+      } catch (_) { /* show the member without details */ }
+      return { user_id: r.user_id, email, name, role: r.role === "owner" ? "owner" : "member", status: state, is_you: r.user_id === req.user.id, joined_at: r.created_at };
+    }));
+    const seats = await teamSeatInfo(workspace.id);
+    return res.json({ success: true, members, seats, can_invite: seats.limit === null || seats.used < seats.limit });
+  } catch (error) {
+    console.error("Team list failed:", error.message);
+    return res.status(500).json({ error: "Could not load the team." });
+  }
+});
+
+app.post("/api/team/invite", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireTeamOwner(req, res); if (!workspace) return;
+    const email = String((req.body || {}).email || "").trim().toLowerCase();
+    if (!email || email.length > 254 || !TEAM_EMAIL.test(email)) return res.status(400).json({ error: "Enter a valid email address." });
+    if (email === String(req.user.email || "").toLowerCase()) return res.status(400).json({ error: "That is your own email address." });
+
+    const now = Date.now();
+    const recent = (TEAM_INVITES.get(workspace.id) || []).filter(t => now - t < 3600000);
+    if (recent.length >= 10) return res.status(429).json({ error: "You have sent several invitations recently. Please try again in a while." });
+
+    const seats = await teamSeatInfo(workspace.id);
+    if (seats.limit !== null && seats.used >= seats.limit) {
+      return res.status(403).json({
+        success: false, code: "plan_limit",
+        error: "Your plan includes " + seats.limit + " team seat" + (seats.limit === 1 ? "" : "s") + " and all are in use. Upgrade your plan in Subscription to add more people."
+      });
+    }
+
+    const result = await teamInvite(workspace, email);
+    if (result.problem) return res.status(result.problem.status).json({ error: result.problem.error });
+    recent.push(now); TEAM_INVITES.set(workspace.id, recent);
+    return res.status(201).json({
+      success: true, status: result.status,
+      message: result.status === "added"
+        ? "They already have an account and can sign in now."
+        : "Invitation sent. They will get an email with a link to choose a password."
+    });
+  } catch (error) {
+    console.error("Team invite endpoint failed:", error.message);
+    return res.status(500).json({ error: "Could not send the invitation." });
+  }
+});
+
+app.post("/api/team/:userId/resend", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireTeamOwner(req, res); if (!workspace) return;
+    const userId = String(req.params.userId || "");
+    if (!TEAM_UUID.test(userId)) return res.status(400).json({ error: "Invalid member." });
+    const { data: row } = await supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id).eq("user_id", userId).maybeSingle();
+    if (!row || row.role === "owner") return res.status(404).json({ error: "Member not found." });
+    const { data: au } = await supabase.auth.admin.getUserById(userId);
+    const u = au && au.user;
+    if (!u || teamMemberState(u, workspace.id) !== "pending") return res.status(409).json({ error: "This person has already joined." });
+
+    const now = Date.now();
+    const recent = (TEAM_INVITES.get(workspace.id) || []).filter(t => now - t < 3600000);
+    if (recent.length >= 10) return res.status(429).json({ error: "You have sent several invitations recently. Please try again in a while." });
+
+    // A pending person has never used the account, so it is replaced by a fresh invitation.
+    const email = String(u.email || "").toLowerCase();
+    await supabase.from("workspace_members").delete().eq("workspace_id", workspace.id).eq("user_id", userId);
+    WORKSPACE_CACHE.delete(userId);
+    try { await supabase.auth.admin.deleteUser(userId); } catch (_) {}
+    const result = await teamInvite(workspace, email);
+    if (result.problem) return res.status(result.problem.status).json({ error: result.problem.error });
+    recent.push(now); TEAM_INVITES.set(workspace.id, recent);
+    return res.json({ success: true, message: "Invitation sent again." });
+  } catch (error) {
+    console.error("Team resend failed:", error.message);
+    return res.status(500).json({ error: "Could not resend the invitation." });
+  }
+});
+
+app.delete("/api/team/:userId", authenticateUser, async (req, res) => {
+  try {
+    const workspace = await requireTeamOwner(req, res); if (!workspace) return;
+    const userId = String(req.params.userId || "");
+    if (!TEAM_UUID.test(userId)) return res.status(400).json({ error: "Invalid member." });
+    if (userId === req.user.id) return res.status(400).json({ error: "You cannot remove yourself." });
+    const { data: row, error: rowError } = await supabase.from("workspace_members")
+      .select("user_id, role").eq("workspace_id", workspace.id).eq("user_id", userId).maybeSingle();
+    if (rowError) return res.status(503).json({ error: "Could not remove this member." });
+    if (!row) return res.status(404).json({ error: "Member not found." });
+    if (row.role === "owner") return res.status(400).json({ error: "The owner cannot be removed." });
+
+    let pending = false;
+    try {
+      const { data: au } = await supabase.auth.admin.getUserById(userId);
+      pending = !!(au && au.user && teamMemberState(au.user, workspace.id) === "pending");
+    } catch (_) {}
+
+    const { error: delError } = await supabase.from("workspace_members").delete().eq("workspace_id", workspace.id).eq("user_id", userId);
+    if (delError) return res.status(503).json({ error: "Could not remove this member." });
+    WORKSPACE_CACHE.delete(userId);
+    if (pending) { try { await supabase.auth.admin.deleteUser(userId); } catch (_) {} }
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Team remove failed:", error.message);
+    return res.status(500).json({ error: "Could not remove this member." });
+  }
+});
+
 app.post("/api/orders", authenticateUser, async (req, res) => {
   if (!supabase) {
     return res.status(503).json({
