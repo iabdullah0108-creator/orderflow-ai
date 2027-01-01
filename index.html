@@ -13679,6 +13679,27 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
   .oft-acts { order: 4; margin-left: auto; }
   .oft-modal-r .oft-btn { flex: 1; }
 }
+.of-dec-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.of-dec-ic { display: inline-flex; flex: none; width: 21px; height: 21px; margin: 0 0 0 -2px; background: transparent; }
+.of-dec-ic svg { width: 100%; height: 100%; display: block; }
+.of-dec-go { color: currentColor; }
+.of-dec-ok { color: #16a34a; }
+.of-dec-no { color: #dc2626; }
+:root[data-theme="dark"] .of-dec-ok, :root[data-skin="aurora"] .of-dec-ok { color: #4ade80; }
+:root[data-theme="dark"] .of-dec-no, :root[data-skin="aurora"] .of-dec-no { color: #ff8a8a; }
+html[data-of-role="member"] [data-view="knowledge"], html[data-of-role="member"] [data-view="subscriptions"] { display: none !important; }
+.oft-fee-form { padding: 0 24px 22px; display: grid; gap: 14px; }
+.oft-fee-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.oft-fee-f { display: grid; gap: 6px; min-width: 0; }
+.oft-fee-f label { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.oft-fee-f input { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; min-width: 0; }
+.oft-fee-f input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.oft-fee-f input[aria-invalid="true"] { border-color: #dc2626; }
+.oft-fee-err { color: #dc2626; font-size: 12px; }
+:root[data-theme="dark"] .oft-fee-err, :root[data-skin="aurora"] .oft-fee-err { color: #ff8a8a; }
+.oft-fee-actions { display: flex; justify-content: flex-end; }
+#new-order-fees-hint { margin: 8px 0 0; }
+@media (max-width: 640px) { .oft-fee-form { padding: 0 16px 18px; } .oft-fee-row { grid-template-columns: 1fr; } .oft-fee-actions .oft-btn { width: 100%; } }
 </style>
 </head>
 <body>
@@ -14584,6 +14605,7 @@ html.of-auth-open #auth-screen { animation: lpUp .45s cubic-bezier(.2,.7,.2,1) b
         <span>Order total</span>
         <strong id="new-order-total">PKR 0</strong>
       </div>
+      <p id="new-order-fees-hint" class="oft-hint" hidden></p>
 
       <p id="create-order-error" class="form-error" hidden></p>
 
@@ -18917,20 +18939,34 @@ if (channelLogo) {
         }
       }
 
+      function decisionButton(cls, label, kind, fullLabel) {
+        const btn = make("button", cls);
+        btn.type = "button";
+        btn.dataset.ofLabel = fullLabel;
+        const ic = make("span", "of-dec-ic of-dec-" + kind);
+        ic.setAttribute("aria-hidden", "true");
+        ic.innerHTML = kind === "go"
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M10.2 8.6v6.8l5.4-3.4z"/></svg>'
+          : kind === "ok"
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.4l2.8 2.8L16.2 9.6"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+        btn.append(ic, document.createTextNode(label));
+        btn.classList.add("of-dec-btn");
+        btn.setAttribute("aria-label", fullLabel);
+        return btn;
+      }
+
       if (a.status === "pending") {
-        const start = make("button", "btn btn-soft btn-start", "Start review");
-        start.type = "button";
+        const start = decisionButton("btn btn-soft btn-start", "Review", "go", "Start review");
         start.addEventListener("click", () => review("in_review", start));
         actions.append(start);
       }
 
       if (a.status === "pending" || a.status === "in_review") {
-        const approve = make("button", "btn btn-approve", "Approve decision");
-        approve.type = "button";
+        const approve = decisionButton("btn btn-approve", "Approve", "ok", "Approve decision");
         approve.addEventListener("click", () => review("approved", approve));
 
-        const reject = make("button", "btn btn-soft of-hold of-hold-undo", "Reject decision");
-        reject.type = "button";
+        const reject = decisionButton("btn btn-soft of-hold of-hold-undo", "Reject", "no", "Reject decision");
         reject.addEventListener("click", () => review("rejected", reject));
 
         actions.append(approve, reject);
@@ -28281,7 +28317,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
       var note = el("div", "oft-msg info"); note.style.marginBottom = "18px";
       note.append(document.createTextNode("All " + limit + " seats on the " + (seats.plan_name || "current") + " plan are in use. "));
       var up = el("button", "oft-link", "See plans"); up.type = "button";
-      up.addEventListener("click", function () { var b = document.querySelector('[data-view="billing"],[data-view="subscription"]'); if (b) b.click(); });
+      up.addEventListener("click", function () { var b = document.querySelector('[data-view="subscriptions"]'); if (b) b.click(); });
       note.append(up); root.insertBefore(note, ul);
     }
   }
@@ -28310,6 +28346,109 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
     if (window.MutationObserver) new MutationObserver(check).observe(v, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("of-account", function () { check(); });
     try { window.supabaseClient.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") { S.data = null; S.loaded = false; S.open = false; p.hidden = true; } }); } catch (_) {}
+    check();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+})();
+
+/* Members only see the screens they can use: hide owner-only areas in the navigation. */
+(function () {
+  "use strict";
+  function apply(role) { if (role) document.documentElement.setAttribute("data-of-role", role); }
+  document.addEventListener("of-account", function (e) { apply(e.detail && e.detail.role); });
+  function start() {
+    (async function () {
+      try {
+        var sess = await window.supabaseClient.auth.getSession();
+        var t = sess && sess.data && sess.data.session && sess.data.session.access_token; if (!t) return;
+        var r = await fetch("/api/account", { headers: { Authorization: "Bearer " + t } });
+        if (!r.ok) return; var d = await r.json(); apply(d && d.role);
+      } catch (_) {}
+    })();
+  }
+  if (window.ofWhenSignedIn) window.ofWhenSignedIn(start); else document.addEventListener("DOMContentLoaded", start);
+})();
+
+/* Round 24: Settings > Shipping and tax defaults (owner edits; everyone's new orders use them) */
+(function () {
+  "use strict";
+  var F = null, root = null, loaded = false, loading = false;
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  async function call(method, body) {
+    var sess = await window.supabaseClient.auth.getSession();
+    var t = sess && sess.data && sess.data.session && sess.data.session.access_token; if (!t) throw new Error("Please sign in again.");
+    var r = await fetch("/api/order-fees", { method: method, headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || "Request failed"); e.fields = d.fields; e.status = r.status; throw e; }
+    return d;
+  }
+  function hint() {
+    var h = document.getElementById("new-order-fees-hint"); if (!h) return;
+    var title = document.getElementById("create-order-title");
+    var creating = title && /^create/i.test(title.textContent.trim());
+    var parts = [];
+    if (F && F.shipping_fee > 0) parts.push(F.shipping_label || "shipping");
+    if (F && F.tax_rate > 0) parts.push((F.tax_label || "tax") + " " + F.tax_rate + "%");
+    if (creating && parts.length) { h.textContent = "Added when you save: " + parts.join(" and ") + ". You can edit the order afterwards."; h.hidden = false; } else h.hidden = true;
+  }
+  function field(label, id, attrs) {
+    var w = el("div", "oft-fee-f"), l = el("label", "", label); l.htmlFor = id;
+    var i = el("input"); i.id = id; Object.keys(attrs || {}).forEach(function (k) { i.setAttribute(k, attrs[k]); });
+    var er = el("small", "oft-fee-err"); er.hidden = true;
+    w.append(l, i, er); return { w: w, i: i, er: er };
+  }
+  function build() {
+    root.textContent = "";
+    var head = el("div", "oft-head"), left = el("div");
+    left.append(el("h2", "", "Shipping and tax"), el("p", "", "Set a default shipping fee and tax rate. They are added to each new order and invoice from now on. Existing orders stay as they are. Use 0 to turn either off."));
+    head.append(left); root.append(head);
+    var mg = el("div", "oft-msg"); mg.hidden = true; mg.setAttribute("role", "status"); root.append(mg);
+    function msg(t, k) { if (!t) { mg.hidden = true; return; } mg.className = "oft-msg " + k; mg.textContent = t; mg.hidden = false; }
+    var form = el("form", "oft-fee-form"); form.noValidate = true;
+    var sf = field("Shipping fee", "oft-ship", { type: "number", inputmode: "decimal", min: "0", step: "0.01", placeholder: "0" });
+    var sl = field("Shipping name on orders", "oft-ship-l", { type: "text", maxlength: "40", placeholder: "Name shown on the order" });
+    var tr = field("Tax rate (%)", "oft-tax", { type: "number", inputmode: "decimal", min: "0", max: "100", step: "0.01", placeholder: "0" });
+    var tl = field("Tax name on orders", "oft-tax-l", { type: "text", maxlength: "40", placeholder: "Name shown on the order" });
+    sf.i.value = F.shipping_fee || 0; sl.i.value = F.shipping_label || ""; tr.i.value = F.tax_rate || 0; tl.i.value = F.tax_label || "";
+    var g1 = el("div", "oft-fee-row"); g1.append(sf.w, sl.w);
+    var g2 = el("div", "oft-fee-row"); g2.append(tr.w, tl.w);
+    var note = el("p", "oft-hint", "Tax is worked out on the items only, not on shipping. Orders a customer confirms in chat keep the total the customer agreed to.");
+    var row = el("div", "oft-fee-actions"), save = el("button", "oft-btn oft-primary", "Save"); save.type = "submit";
+    row.append(save); form.append(g1, g2, note, row); root.append(form);
+    if (!F.can_edit) { form.querySelectorAll("input,button").forEach(function (x) { x.disabled = true; }); }
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault(); msg(""); [sf, sl, tr, tl].forEach(function (f) { f.er.hidden = true; f.i.removeAttribute("aria-invalid"); });
+      save.disabled = true; save.textContent = "Saving…";
+      try {
+        F = await call("PUT", { shipping_fee: sf.i.value, shipping_label: sl.i.value, tax_rate: tr.i.value, tax_label: tl.i.value });
+        msg("Saved. New orders and invoices will use these.", "ok"); hint();
+        sf.i.value = F.shipping_fee || 0; sl.i.value = F.shipping_label || ""; tr.i.value = F.tax_rate || 0; tl.i.value = F.tax_label || "";
+      } catch (er) {
+        var m = { shipping_fee: sf, shipping_label: sl, tax_rate: tr, tax_label: tl };
+        Object.keys(er.fields || {}).forEach(function (k) { if (m[k]) { m[k].er.textContent = er.fields[k]; m[k].er.hidden = false; m[k].i.setAttribute("aria-invalid", "true"); } });
+        msg(er.status === 501 ? "Shipping and tax are not set up in the database yet." : er.message, "bad");
+      }
+      save.disabled = false; save.textContent = "Save";
+    });
+  }
+  async function load(force) {
+    if (!root || loading || (loaded && !force)) return;
+    if (!(window.ofAccountData && window.ofAccountData.role === "owner")) { root.hidden = true; return; }
+    loading = true;
+    try { F = await call("GET"); loaded = true; root.hidden = false; build(); hint(); }
+    catch (e) { root.hidden = true; }
+    loading = false;
+  }
+  async function early() { try { F = await call("GET"); hint(); } catch (_) {} }
+  function mount() {
+    var v = document.getElementById("view-settings"); if (!v || document.getElementById("of-fees-panel")) return;
+    var anchor = document.getElementById("of-team-panel") || document.getElementById("of-account-panel") || v.querySelector(".page-heading"); if (!anchor) return;
+    var p = el("div", "panel oft"); p.id = "of-fees-panel"; p.hidden = true; root = p; anchor.after(p);
+    function check() { if (v.classList.contains("active")) load(); }
+    if (window.MutationObserver) new MutationObserver(check).observe(v, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("of-account", check);
+    var modal = document.getElementById("create-order-modal");
+    if (modal && window.MutationObserver) new MutationObserver(function () { if (!modal.hidden) { if (F) hint(); else early(); } }).observe(modal, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
     check();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
@@ -28585,7 +28724,7 @@ window.ofDraftMissingInfoReply = function (draft, convId) {
   function fire(b) { b._ofGo = true; try { b.click(); } finally { b._ofGo = false; } }
   function commit(b) {
     if (!hasUndo(b)) { fire(b); return; }
-    var label = (b.textContent || "").trim();
+    var label = (b.dataset.ofLabel || b.textContent || "").trim();
     var bar = document.createElement("div"); bar.className = "of-undo"; bar.setAttribute("role", "status");
     var tx = document.createElement("span"); tx.className = "of-undo-t"; tx.textContent = label;
     var un = document.createElement("button"); un.type = "button"; un.className = "of-undo-b"; un.textContent = "Undo";
