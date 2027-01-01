@@ -3120,66 +3120,73 @@ async function reconcileOrderStockSafe(workspaceId, orderId) {
 // workspace as a Member. Seats come from the plan (subscription_plans.team_members,
 // counting the owner and anyone still pending). Only the owner can see or change this.
 // ---------------------------------------------------------------------------
-// ---- Default shipping fee and tax for new orders (set by the owner in Settings) ----
-const FEE_COLS = "order_shipping_fee, order_shipping_label, order_tax_rate, order_tax_label";
-function cleanFeeLabel(v) { return String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40); }
-function normalizeFees(row) {
-  const ship = Number(row && row.order_shipping_fee);
-  const rate = Number(row && row.order_tax_rate);
-  return {
-    shipping_fee: Number.isFinite(ship) && ship > 0 ? Math.round(ship * 100) / 100 : 0,
-    shipping_label: cleanFeeLabel(row && row.order_shipping_label),
-    tax_rate: Number.isFinite(rate) && rate > 0 && rate <= 100 ? Math.round(rate * 100) / 100 : 0,
-    tax_label: cleanFeeLabel(row && row.order_tax_label)
-  };
+// ---- Extra charges for new orders: discounts, taxes and fees (owner sets up to 5 in Settings) ----
+// Amounts are worked out in the database (apply_order_charges) from the order's items, so they are always exact.
+const CHARGE_KINDS = ["discount", "tax", "fee"];
+const CHARGE_MODES = ["fixed", "percent"];
+const MAX_CHARGES = 5;
+function cleanChargeLabel(v) { return String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40); }
+// Returns { charges, fields } where fields holds per-row errors keyed by row number.
+function normalizeCharges(input) {
+  const list = Array.isArray(input) ? input : [];
+  const fields = {};
+  if (list.length > MAX_CHARGES) fields.list = "You can add up to " + MAX_CHARGES + " charges.";
+  const charges = list.slice(0, MAX_CHARGES).map((c, i) => {
+    const kind = CHARGE_KINDS.includes(c && c.kind) ? c.kind : "fee";
+    const mode = CHARGE_MODES.includes(c && c.mode) ? c.mode : "fixed";
+    const label = cleanChargeLabel(c && c.label);
+    const raw = c && c.value;
+    const value = raw === "" || raw == null ? NaN : Number(raw);
+    const errs = {};
+    if (!label) errs.label = "Enter a name.";
+    if (!Number.isFinite(value) || value <= 0) errs.value = "Enter an amount above 0.";
+    else if (mode === "percent" && value > 100) errs.value = "A percentage can't be above 100.";
+    else if (value > 100000000) errs.value = "That amount is too large.";
+    if (Object.keys(errs).length) fields[i] = errs;
+    return { label, kind, mode, value: Number.isFinite(value) ? Math.round(value * 100) / 100 : 0 };
+  });
+  return { charges, fields };
 }
-// Fails open: a missing column (db_fees.sql not run) simply means "no default fees".
-async function getOrderFees(workspaceId) {
+// Fails open: a missing column (db_charges.sql not run) simply means "no extra charges".
+async function getOrderCharges(workspaceId) {
   try {
-    const { data, error } = await supabase.from("workspaces").select(FEE_COLS).eq("id", workspaceId).maybeSingle();
-    if (error || !data) return { ...normalizeFees(null), ready: !error };
-    return { ...normalizeFees(data), ready: true };
-  } catch (_) { return { ...normalizeFees(null), ready: false }; }
+    const { data, error } = await supabase.from("workspaces").select("order_charges").eq("id", workspaceId).maybeSingle();
+    if (error || !data) return { charges: [], ready: !error };
+    const n = normalizeCharges(data.order_charges);
+    return { charges: Object.keys(n.fields).length ? [] : n.charges, ready: true };
+  } catch (_) { return { charges: [], ready: false }; }
 }
-// Returns the extra lines (shipping, tax) to add after the customer's items. Tax is worked out on the items only.
-function feeLines(fees, items) {
-  const out = [];
-  if (fees.shipping_fee > 0) out.push({ product_name: fees.shipping_label || "Shipping", quantity: 1, unit_price: fees.shipping_fee, options: "" });
-  if (fees.tax_rate > 0) {
-    const sub = items.reduce((t, i) => t + i.quantity * i.unit_price, 0);
-    const tax = Math.round(sub * fees.tax_rate) / 100;
-    if (tax > 0) out.push({ product_name: fees.tax_label || "Tax", quantity: 1, unit_price: Math.round(tax * 100) / 100, options: "" });
-  }
-  return out;
+// Applies charges to an order (and its current invoice) in one database step.
+// charges = list for a new order, or null to re-apply the list stored on the order after an edit.
+async function applyOrderCharges(workspaceId, orderId, charges) {
+  try {
+    const { data, error } = await supabase.rpc("apply_order_charges", { p_workspace_id: workspaceId, p_order_id: orderId, p_charges: charges });
+    if (error) {
+      // The function is not installed yet (db_charges.sql not run): nothing to apply.
+      if (/apply_order_charges|schema cache|does not exist|PGRST202/i.test(String(error.message || error.code || ""))) return { skipped: true };
+      console.error("Applying order charges failed:", String(error.message || "").slice(0, 200));
+      return { failed: true };
+    }
+    return { result: data };
+  } catch (e) { console.error("Applying order charges failed:", e.message); return { failed: true }; }
 }
 
-app.get("/api/order-fees", authenticateUser, async (req, res) => {
+app.get("/api/order-charges", authenticateUser, async (req, res) => {
   const workspace = await requireWorkspace(req, res); if (!workspace) return;
-  const f = await getOrderFees(workspace.id);
-  return res.json({ success: true, ...f, can_edit: workspace.role === "owner" });
+  const c = await getOrderCharges(workspace.id);
+  return res.json({ success: true, ...c, max: MAX_CHARGES, can_edit: workspace.role === "owner" });
 });
 
-app.put("/api/order-fees", authenticateUser, async (req, res) => {
-  const workspace = await requireOwnerWorkspace(req, res, "change shipping and tax"); if (!workspace) return;
-  const b = req.body || {};
-  const ship = b.shipping_fee === "" || b.shipping_fee == null ? 0 : Number(b.shipping_fee);
-  const rate = b.tax_rate === "" || b.tax_rate == null ? 0 : Number(b.tax_rate);
-  const sl = cleanFeeLabel(b.shipping_label), tl = cleanFeeLabel(b.tax_label);
-  const errors = {};
-  if (!Number.isFinite(ship) || ship < 0 || ship > 100000000) errors.shipping_fee = "Enter 0 or a positive amount.";
-  if (!Number.isFinite(rate) || rate < 0 || rate > 100) errors.tax_rate = "Enter a rate between 0 and 100.";
-  if (ship > 0 && !sl) errors.shipping_label = "Enter the name to show on orders.";
-  if (rate > 0 && !tl) errors.tax_label = "Enter the name to show on orders.";
-  if (Object.keys(errors).length) return res.status(400).json({ success: false, error: "Please check the highlighted fields.", fields: errors });
-  const { error } = await supabase.from("workspaces").update({
-    order_shipping_fee: Math.round(ship * 100) / 100, order_shipping_label: sl || null,
-    order_tax_rate: Math.round(rate * 100) / 100, order_tax_label: tl || null
-  }).eq("id", workspace.id);
+app.put("/api/order-charges", authenticateUser, async (req, res) => {
+  const workspace = await requireOwnerWorkspace(req, res, "change extra charges"); if (!workspace) return;
+  const n = normalizeCharges((req.body || {}).charges);
+  if (Object.keys(n.fields).length) return res.status(400).json({ success: false, error: "Please check the highlighted fields.", fields: n.fields });
+  const { error } = await supabase.from("workspaces").update({ order_charges: n.charges }).eq("id", workspace.id);
   if (error) {
     const missing = /column|schema cache/i.test(String(error.message || ""));
-    return res.status(missing ? 501 : 503).json({ success: false, error: missing ? "Shipping and tax are not set up in the database yet." : "Could not save." });
+    return res.status(missing ? 501 : 503).json({ success: false, error: missing ? "Extra charges are not set up in the database yet." : "Could not save." });
   }
-  return res.json({ success: true, ...(await getOrderFees(workspace.id)), can_edit: true });
+  return res.json({ success: true, charges: n.charges, max: MAX_CHARGES, can_edit: true });
 });
 
 const TEAM_INVITES = new Map();
@@ -3579,12 +3586,6 @@ if (!supportedCurrencies.includes(orderCurrency)) {
       });
     }
 
-    // New manual and saved-from-inbox orders get the owner's default shipping and tax lines.
-    // Orders the customer confirmed in chat are excluded: their total was already agreed in the chat.
-    const feeSettings = await getOrderFees(workspace.id);
-    const extraLines = feeLines(feeSettings, validatedItems);
-    if (extraLines.length && validatedItems.length + extraLines.length <= 50) validatedItems.push(...extraLines);
-
     // Create the order, order items, invoice and invoice
     // item snapshots together in one database transaction.
   const rpcName = isConversationOrder
@@ -3665,7 +3666,20 @@ if (rpcError.includes("INVALID_IDEMPOTENCY_KEY")) {
 
     const duplicate = Boolean(data?.duplicate);
 
+    let chargesFailed = false;
     if (!duplicate && data && data.order && data.order.id) {
+      // New manual and saved-from-inbox orders get the owner's extra charges.
+      // Orders the customer confirmed in chat are excluded: their total was already agreed in the chat.
+      const settings = await getOrderCharges(workspace.id);
+      if (settings.charges.length) {
+        const applied = await applyOrderCharges(workspace.id, data.order.id, settings.charges);
+        if (applied.failed) chargesFailed = true;
+        else if (applied.result && applied.result.applied) {
+          const r = applied.result;
+          data.order = { ...data.order, total: r.total, charges: r.charges };
+          if (data.invoice) data.invoice = { ...data.invoice, subtotal: r.subtotal, discount_amount: r.discount, tax_amount: r.tax, shipping_amount: r.fees, total_amount: r.total, charges: r.charges };
+        }
+      }
       await reconcileOrderStockSafe(workspace.id, data.order.id);
     }
 
@@ -3677,6 +3691,7 @@ return res.status(duplicate ? 200 : 201).json({
     ? "This order submission was already saved."
     : "Order and invoice created successfully.",
   duplicate,
+  charges_failed: chargesFailed,
   order: data.order,
   invoice: data.invoice
 });
@@ -3848,10 +3863,13 @@ if (!supportedCurrencies.includes(orderCurrency)) {
       });
     }
 
+    // The edit replaced the invoice with an items-only one: re-apply the charges saved on this order.
+    const reapplied = await applyOrderCharges(workspaceId, orderId, null);
     await reconcileOrderStockSafe(workspaceId, orderId);
 
     return res.json({
       success: true,
+      charges_failed: !!reapplied.failed,
       message: "Order and invoice updated successfully.",
       order_id: data.order_id,
       invoice_id: data.invoice_id,
@@ -11680,9 +11698,20 @@ app.get("/api/invoices", authenticateUser, async (req, res) => {
       );
     }
 
+    // The search function may not return the charges column: fetch it for this page (fails open).
+    let chargesById = new Map();
+    if (invoices.some(i => i && i.charges === undefined)) {
+      try {
+        const { data: cr, error: crErr } = await supabase.from("invoices").select("id, charges")
+          .eq("workspace_id", workspace.id).in("id", invoices.map(i => i.id).filter(Boolean));
+        if (!crErr) chargesById = new Map((cr || []).map(r => [r.id, r.charges]));
+      } catch (_) {}
+    }
+
     // Attach order numbers and return the requested page.
     const enrichedInvoices = invoices.map(invoice => ({
       ...invoice,
+      ...(invoice.charges === undefined && chargesById.has(invoice.id) ? { charges: chargesById.get(invoice.id) } : {}),
       order_number: invoice.order_id
         ? orderNumberMap.get(invoice.order_id) || null
         : null
